@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { GitFork, Pencil } from 'lucide-react'
+import { ExternalLink, GitFork, Pencil } from 'lucide-react'
 
-import type { CatalogComponent } from '@/generated/CatalogModels'
+import type { Actor, CatalogComponent } from '@/generated/CatalogModels'
 import {
   CONNECTION_TYPE_LABELS,
   CONSTRUCTION_METHOD_LABELS,
@@ -53,6 +53,30 @@ function ValueChip({
   )
 }
 
+/** An actor as one line: "name, organization". The server drops the name
+ * for visitors who are not signed in (8.101), so they see the organization
+ * only; an actor with neither is not shown. */
+function actorText(actor: Actor): string {
+  return [actor.name, actor.organization].filter(Boolean).join(', ')
+}
+
+function ActorChip({ actor }: { actor: Actor }) {
+  const text = actorText(actor)
+  if (!actor.url) return <ValueChip className="whitespace-normal break-words">{text}</ValueChip>
+  return (
+    <a
+      href={actor.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={actor.url}
+      className="inline-flex max-w-full items-center gap-1 rounded-md bg-secondary/25 px-2 py-0.5 text-left text-xs font-semibold text-foreground underline-offset-2 hover:underline"
+    >
+      <span className="whitespace-normal break-words">{text}</span>
+      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+    </a>
+  )
+}
+
 type LineageStatus = 'active' | 'exited'
 
 const formatDate = formatDateAtPrecision
@@ -72,6 +96,7 @@ export default function ComponentProvenanceCard({
   const { identity } = catalog
   const parentIds = parentIdentityIds(identity)
   const origin = identity.origin
+  const actors = (origin?.performed_by ?? []).filter((actor) => actorText(actor) !== '')
   const { me, moderates } = useMe()
   const [editOpen, setEditOpen] = useState(false)
   // moderator(D); the creator while nothing was ever published (8.9, 8.193) --- the backend decides
@@ -253,6 +278,23 @@ export default function ComponentProvenanceCard({
               {vocabLabel(DGNB_CLASS_LABELS, origin.detachability.class)}
             </ValueChip>
           </MetadataRow>
+        )}
+        {actors.length > 0 && (
+          <MetadataRow label="By">
+            <div className="flex max-w-[16rem] flex-wrap justify-end gap-1">
+              {actors.map((actor, index) => <ActorChip key={index} actor={actor} />)}
+            </div>
+          </MetadataRow>
+        )}
+        {(isNonEmptyString(origin?.method) || isNonEmptyString(origin?.notes)) && (
+          <div className="space-y-0.5 border-b border-border/60 py-1.5 text-xs text-muted-foreground">
+            {isNonEmptyString(origin?.method) && (
+              <p className="line-clamp-3" title={origin?.method ?? undefined}>{origin?.method}</p>
+            )}
+            {isNonEmptyString(origin?.notes) && (
+              <p className="line-clamp-3 whitespace-pre-line" title={origin?.notes ?? undefined}>{origin?.notes}</p>
+            )}
+          </div>
         )}
         {(identity.past_cycles ?? []).length > 0 && (
           <MetadataRow label="Earlier cycles">

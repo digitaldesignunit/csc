@@ -202,15 +202,29 @@ def empty(value: Any) -> bool:
 
 def normal(value: Any) -> Any:
     """``value`` without empty members, so a stored (dumped) block and the
-    same block built here compare equal. An account actor counts by its
-    account and role only: the server fills its profile fields on write."""
+    same block built here compare equal."""
     if isinstance(value, dict):
-        if value.get('kind') == 'user' and value.get('user_id'):
-            value = {k: value.get(k) for k in ('kind', 'user_id', 'role')}
         return {k: normal(v) for k, v in value.items() if not empty(v)}
     if isinstance(value, list):
         return [normal(v) for v in value]
     return value
+
+
+def as_given(given: Dict[str, Any],
+             stored: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """``stored`` as ``given`` names it: an account actor counts by the
+    fields ``given`` holds for it, since the server fills its empty fields
+    from the account's profile on write (8.133 e)."""
+    if not isinstance(stored, dict):
+        return stored
+    theirs = list(stored.get('performed_by') or [])
+    for i, (mine, their) in enumerate(zip(given.get('performed_by') or [],
+                                          theirs)):
+        if (isinstance(mine, dict) and isinstance(their, dict)
+                and mine.get('kind') == their.get('kind') == 'user'
+                and mine.get('user_id') == their.get('user_id')):
+            theirs[i] = {k: their.get(k) for k in mine}
+    return {**stored, 'performed_by': theirs}
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -322,7 +336,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
         if not args.no_origin:
             new = merged_origin(source_origin, target.get('origin'), keep)
-            if normal(new) == normal(target.get('origin')):
+            if normal(new) == normal(as_given(new, target.get('origin'))):
                 print('  origin: already the same')
             else:
                 if 'origin' in (target.get('inherited_fields') or []):
