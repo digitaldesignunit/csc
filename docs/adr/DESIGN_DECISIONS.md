@@ -337,6 +337,16 @@ into one **metadata object**.
 original drawing --> `basis: drawing` (step 6d). The 2024-07-24 deinstallation applies to all 16
 `dbu_zirkus` pieces (step 10).
 
+**Facts confirmed (user, 2026-12-01):** the rubble of `ddu_build_with_debris` was collected by a studio member
+on 2025-08-28 from the stockpile of SHW Messel, a recycling plant for mineral construction and demolition waste
+(Am Bahnhof 14, 64409 Messel; 49.92324112195716, 8.75374988308388). That collection is the origin event: `kind`
+stays `demolition`, `at` 2025-08-28 with precision `day`, `place` SHW Messel; `construction_work` stays empty (the
+demolished works are unknown). It applies to all 70 components of the dataset, the installed ones and the one
+first recorded in 2026-08 included. `performed_by`: the studio member (their account) and the plant as an organization
+(Suedhessische Wertstoffrueckgewinnungs GmbH, https://shw-messel.de/), both without a role (none of the five fits). `place`: SHW
+Messel with the address and the coordinates above. `method`: "Collected by hand from the stockpile of delivered
+demolition concrete at a recycling plant, before crushing." `notes` stays empty.
+
 ### Open --- to grill
 
 O1 closed by 8.23, O2 by 8.24, O3 by 8.29, O5 by 8.31, O6 by 8.32, O7 by 8.33, O8 by 8.34, O9 by 8.35, O10 by 8.40, O15 by 8.42, O18 by 8.44, O11 by 8.93, O17 by 8.41, O13 by 8.37, O14 by 8.36, O16 by 8.38, O12 by 8.122, O26 by 8.139, O4 by 8.124.

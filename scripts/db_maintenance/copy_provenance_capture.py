@@ -2,6 +2,7 @@
 """
 Copy the provenance (``origin``) of one component and the capture details of
 its first version (v0) to every other component of a dataset, through the API.
+Or, with ``--origin-file``, write one given origin to every component.
 
 Going through the API keeps every rule of a web edit: validation, the change
 log (8.36), lineage propagation to inheriting children (8.31) and the freeze
@@ -28,6 +29,14 @@ v0 is the snapshot with ``version`` 0, or the correction that replaced it.
 Withdrawn components and the source itself are skipped. Without ``--apply``
 nothing is written: the run prints what it would change.
 
+``--origin-file FILE`` takes the place of ``--source``: FILE holds one
+``origin`` block as JSON, written to every component of the dataset, its
+``place`` included (``position_in_work`` stays as each component has it). An
+actor of kind ``user`` needs only ``kind`` and ``user_id``; the server fills
+the rest from that account's profile. No capture field is copied then (there
+is no source); ``--set-capture`` still works. Use it when every component
+shares one origin, e.g. a batch collected on one day at one place.
+
 Sign-in: ``CSC_TOKEN`` (a bearer token, e.g. from ``POST /auth/token``), else
 the script asks for username and password. The account must moderate the
 dataset (or be an admin).
@@ -39,6 +48,10 @@ Usage::
         --source <identity id> \\
         --contractor "<company>" --contractor-url https://...
     # the same with --apply to write
+
+    python scripts/db_maintenance/copy_provenance_capture.py \\
+        --server https://api.2ndchances.build --dataset <dataset> \\
+        --origin-file .dev/<origin>.json
 """
 
 from __future__ import annotations
@@ -136,9 +149,10 @@ def label(identity: Dict[str, Any]) -> str:
 
 
 def merged_origin(source: Dict[str, Any],
-                  target: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+                  target: Optional[Dict[str, Any]],
+                  keep: Tuple[str, ...] = KEEP_FROM_TARGET) -> Dict[str, Any]:
     out = copy.deepcopy(source)
-    for key in KEEP_FROM_TARGET:
+    for key in keep:
         # the target's own value, also when empty (the copy never fills it)
         out[key] = copy.deepcopy(target.get(key)) if target else None
     return out
@@ -188,8 +202,11 @@ def empty(value: Any) -> bool:
 
 def normal(value: Any) -> Any:
     """``value`` without empty members, so a stored (dumped) block and the
-    same block built here compare equal."""
+    same block built here compare equal. An account actor counts by its
+    account and role only: the server fills its profile fields on write."""
     if isinstance(value, dict):
+        if value.get('kind') == 'user' and value.get('user_id'):
+            value = {k: value.get(k) for k in ('kind', 'user_id', 'role')}
         return {k: normal(v) for k, v in value.items() if not empty(v)}
     if isinstance(value, list):
         return [normal(v) for v in value]
@@ -200,8 +217,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--server', required=True)
     parser.add_argument('--dataset', required=True)
-    parser.add_argument('--source', required=True,
+    whence = parser.add_mutually_exclusive_group(required=True)
+    whence.add_argument('--source',
                         help='identity id of the component to copy from')
+    whence.add_argument('--origin-file',
+                        help='a JSON file with one origin block, written to '
+                             'every component, place included')
     parser.add_argument('--capture-fields', default=','.join(DEFAULT_CAPTURE),
                         help='v0 capture fields to copy (comma list; '
                              'markers and fixtures are never copied)')
@@ -230,12 +251,28 @@ def main(argv: Optional[List[str]] = None) -> int:
     if bad:
         raise SystemExit(f'never copied (one scan only): {", ".join(bad)}')
 
+    given_origin = None
+    if args.origin_file:
+        if args.no_origin or args.contractor:
+            raise SystemExit('--origin-file does not combine with --no-origin'
+                             ' or --contractor (put the actor in the file)')
+        with open(args.origin_file, encoding='utf-8') as handle:
+            given_origin = json.load(handle)
+        if not isinstance(given_origin, dict) or not given_origin.get('kind'):
+            raise SystemExit(f'{args.origin_file}: not an origin block '
+                             '(a JSON object with a kind)')
+
     api = Api(args.server, sign_in(args.server))
-    source = api.get(f'/identities/{args.source}', expand='none')
-    if source.get('dataset') != args.dataset:
-        raise SystemExit(f'the source is in dataset {source.get("dataset")!r}'
-                         f', not {args.dataset!r}')
-    source_origin = source.get('origin')
+    if given_origin is not None:
+        source = None
+        source_origin = given_origin
+    else:
+        source = api.get(f'/identities/{args.source}', expand='none')
+        if source.get('dataset') != args.dataset:
+            raise SystemExit(f'the source is in dataset '
+                             f'{source.get("dataset")!r}, not '
+                             f'{args.dataset!r}')
+        source_origin = source.get('origin')
     if not args.no_origin and not source_origin:
         raise SystemExit('the source has no provenance (origin) to copy')
     if args.contractor and not args.no_origin:
@@ -249,23 +286,26 @@ def main(argv: Optional[List[str]] = None) -> int:
                 if not ok:
                     raise SystemExit(f'source origin FAILED: {message}')
             source_origin = updated
-    source_v0 = first_version(api, args.source)
+    source_v0 = first_version(api, args.source) if source else None
     source_capture = (source_v0 or {}).get('capture') or {}
     wanted_capture = {f: source_capture[f] for f in capture_fields
                       if not empty(source_capture.get(f))}
     wanted_capture.update(set_capture)
-    print(f'source {label(source)}')
+    keep = ('position_in_work',) if given_origin is not None         else KEEP_FROM_TARGET
+    print(f'source {label(source)}' if source
+          else f'origin from {args.origin_file}')
     if not args.no_origin:
-        shown = {k: v for k, v in source_origin.items()
-                 if k not in KEEP_FROM_TARGET}
-        print('  origin (without place, position_in_work):')
-        print('   ', json.dumps(shown, ensure_ascii=True)[:600])
+        shown = {k: v for k, v in source_origin.items() if k not in keep}
+        print(f'  origin (without {", ".join(keep)}):')
+        print('   ', json.dumps(shown, ensure_ascii=True)[:900])
     print('  v0 capture:', json.dumps(wanted_capture, ensure_ascii=True)
           if wanted_capture else '(none of the chosen fields is set)')
 
+    # every component of the dataset: also those that left circulation
+    # (installed, split ...) and those without a published snapshot
     targets = api.get('/identities', dataset=args.dataset, expand='none',
-                      page=0, size=0)
-    if not set_capture:
+                      circulation='all', status='any', page=0, size=0)
+    if source and not set_capture:
         # a copy leaves the source alone; set values go to every v0
         targets = [t for t in targets if t['_id'] != args.source]
     print(f'{len(targets)} components in {args.dataset}'
@@ -281,7 +321,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             continue
 
         if not args.no_origin:
-            new = merged_origin(source_origin, target.get('origin'))
+            new = merged_origin(source_origin, target.get('origin'), keep)
             if normal(new) == normal(target.get('origin')):
                 print('  origin: already the same')
             else:
