@@ -1747,6 +1747,10 @@ GET /id/{uuid}      frontend route AND API route, permanent --- never renamed, n
   the component page with "no current snapshot"; purged --> **410**; unknown --> 404 --- except for a
   signed-in caller with `contributor` in some dataset: the page "this tag is not in the catalog
   yet" with *New component* and *Cut from components* (the snapshot form, section 7.6; decision 8.87).
+- A snapshot id the caller may see --> the component page of that snapshot,
+  `/components/{identity}?snapshot={snapshot id}` (web page only; decision 8.201). A withdrawn snapshot the caller
+  sees only as a tombstone --> `/components/{identity}` without `?snapshot=`. A snapshot the caller may not see counts
+  as unknown.
 - Visibility rules (section 3.6) apply after the redirect. A component the viewer cannot see does
   **not** hide behind a 404 (decision 8.11) --- whoever scans a tag holds the component: anonymous -->
   a page "this component is not public" with a sign-in link (callback to the component); logged in
