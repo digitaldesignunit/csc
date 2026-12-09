@@ -65,7 +65,7 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* === Light theme (based on #f2f2f2 / #ef509c / #0000ff / #000000) === */
+/* === Light theme (based on #f2f2f2 / #ef509c / #002cff / #000000) === */
 :root {
   --radius: 0.625rem;
 
@@ -82,7 +82,7 @@
   /* brand */
   --primary: #ef509c;          /* pink */
   --primary-foreground: #ffffff;
-  --secondary: #0000ff;        /* blue */
+  --secondary: #002cff;        /* DDU blue */
   --secondary-foreground: #ffffff;
   --accent: #ef509c;
   --accent-foreground: #ffffff;
@@ -102,7 +102,7 @@
 
   /* charts (derived, accessible on light) */
   --chart-1: #ef509c;  /* pink */
-  --chart-2: #0000ff;  /* blue */
+  --chart-2: #002cff;  /* DDU blue */
   --chart-3: #8a8a8a;  /* gray */
   --chart-4: #00c2ff;  /* cyan-ish for variety */
   --chart-5: #ffa600;  /* amber */

@@ -347,7 +347,7 @@ def test_all_four_mails_share_the_template_and_escape_what_they_insert():
         assert 'https://csc.example.org/privacy' in mail.text
         assert 'https://csc.example.org/privacy' in mail.html
         assert 'You received this email because' in mail.text
-        assert '#ef509c' in mail.html and '#0000ff' in mail.html   # the site's accents (8.138)
+        assert '#ef509c' in mail.html and '#002cff' in mail.html   # the site's accents (8.138)
     verification, reset, invitation, member = mails
     assert verification.reply_to is None and reset.reply_to is None
     # nothing to say about replies where nobody gets them (no SMTP_REPLY_TO)

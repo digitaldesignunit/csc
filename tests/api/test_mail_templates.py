@@ -150,7 +150,7 @@ def test_a_template_that_lacks_a_value_fails_loudly():
 def test_the_site_theme_and_nothing_from_outside(kind):
     html = sample_mail(CONFIG, kind, 'a@example.org').html
     for colour in ('#f2f2f2', '#ffffff', '#000000', '#d9d9d9', '#333333',
-                   '#ef509c', '#0000ff'):
+                   '#ef509c', '#002cff'):
         assert colour in html, colour
     # the wordmark is text; no logo, no image, no outside resource
     assert 'Catalog of Second Chances' in html
@@ -168,7 +168,7 @@ def test_the_site_theme_and_nothing_from_outside(kind):
 def test_the_button_text_is_black_because_white_on_magenta_is_too_pale():
     assert contrast('#ffffff', '#ef509c') < 4.5          # fails for 16 px text
     assert contrast('#000000', '#ef509c') >= 4.5
-    assert contrast('#0000ff', '#ffffff') >= 4.5          # links
+    assert contrast('#002cff', '#ffffff') >= 4.5          # links
     assert contrast('#333333', '#ffffff') >= 4.5           # muted text
     for kind in KINDS:
         html = sample_mail(CONFIG, kind, 'a@example.org').html

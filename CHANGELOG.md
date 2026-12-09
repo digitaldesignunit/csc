@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4.8] - unreleased
+
+### Changed
+
+- **DDU Blue:** the light theme and the links of the e-mails use the corporate DDU Blue `#002CFF` in place of
+  `#0000ff`. The dark theme keeps its lighter blue.
+
 ## [0.6.4.7] - 2026-12-09
 
 Leftovers of the web after 0.6.4.5, cache headers for the snapshot files, and a security pass. No Grasshopper
