@@ -381,6 +381,173 @@ def test_a_draw_takes_pieces_and_the_batch_runs_out(world):
     assert _violations(db) == []
 
 
+def _withdraw_current(w, batch_id):
+    sid = _identity(w['db'], batch_id)['current_snapshot_id']
+    done = w['api'].post(f'/snapshots/{sid}/withdraw',
+                         json={'reason': 'a wrong scan'}, headers=w['m'])
+    assert done.status_code == 200, done.text
+    assert _identity(w['db'], batch_id)['current_snapshot_id'] is None
+
+
+def test_a_batch_stays_a_batch_when_its_current_snapshot_is_withdrawn(world):
+    """8.205: without a current snapshot the size comes from the newest
+    snapshot that was ever published, so the batch is still drawn from."""
+    api, db = world['api'], world['db']
+    batch = _published(world, quantity=10)
+    _publish(world, _draw(world, batch, 3).json())
+    assert _remaining(world, batch) == 7
+    _withdraw_current(world, batch)
+
+    assert _remaining(world, batch) == 7
+    over = _draw(world, batch, 8)
+    assert over.status_code == 409 and 'Only 7 of 10' in over.json()['detail']
+    # with no current snapshot there is no authored proxy to copy: the draw
+    # brings its own geometry
+    assert _draw(world, batch, 7).status_code == 422
+    second = _draw(world, batch, 7, geometry={'proxies': [BOX]})
+    assert second.status_code == 201, second.text
+    # a draw: it took the batch for its one parent, with its quantity
+    assert second.json()['snapshot']['quantity'] == 7
+    _publish(world, second.json())
+    assert _remaining(world, batch) == 0
+    assert _identity(db, batch)['exit']['kind'] == 'split'
+    assert _draw(world, batch, 1).status_code == 409
+    assert [v for v in _violations(db)] == []
+
+    # withdrawing that draw gives the pieces back, still with no current snapshot
+    gone = api.post(f"/identities/{second.json()['identity']['_id']}/withdraw",
+                    json={'reason': 'by mistake'}, headers=world['m'])
+    assert gone.status_code == 200, gone.text
+    assert _remaining(world, batch) == 7
+    assert _identity(db, batch)['exit'] is None
+    assert _violations(db) == []
+
+
+def test_a_piece_without_a_current_snapshot_is_no_batch(world):
+    """The fallback reads a quantity above one only: a single piece whose
+    snapshot was withdrawn has no ``remaining``, and a draft that was never
+    published counts for nothing."""
+    single = _published(world, quantity=1)
+    _withdraw_current(world, single)
+    assert _remaining(world, single) is None
+    draft = _new(world, quantity=5)
+    assert draft.status_code == 201, draft.text
+    never = draft.json()['identity']['_id']
+    assert _identity(world['db'], never)['current_snapshot_id'] is None
+    assert _remaining(world, never) is None
+
+
+def test_a_new_snapshot_of_such_a_batch_keeps_its_quantity(world):
+    """8.205 (2): the rule of I32 / 8.115 b reads the same size as the batch
+    does, so it holds without a current snapshot too."""
+    api = world['api']
+    batch = _published(world, quantity=10)
+    _withdraw_current(world, batch)
+    geometry = {'proxies': [BOX]}
+    refused = api.post(f'/identities/{batch}/snapshots', json={
+        'geometry': geometry, 'quantity': 4}, headers=world['m'])
+    assert refused.status_code == 422, refused.text
+    assert 'I32' in refused.json()['detail']
+    assert 'records 10' in refused.json()['detail']
+    kept = api.post(f'/identities/{batch}/snapshots', json={
+        'geometry': geometry}, headers=world['m'])
+    assert kept.status_code == 201, kept.text
+    assert kept.json()['quantity'] == 10           # kept, not reset to 1
+
+
+def test_a_new_state_of_an_all_withdrawn_piece_is_pinned_to_its_quantity(world):
+    """8.205 (2): the pin reads the newest snapshot ever published, so a
+    single piece cannot become a batch by way of a withdrawal, and a component
+    never published (drafts only) stays free."""
+    api, db = world['api'], world['db']
+    geometry = {'proxies': [BOX]}
+    batch = _published(world, quantity=10)
+    _withdraw_current(world, batch)
+    got = api.post(f'/identities/{batch}/snapshots', json={
+        'geometry': geometry}, headers=world['m'])
+    assert got.status_code == 201, got.text
+    assert got.json()['quantity'] == 10
+    single = _published(world, quantity=1)
+    _withdraw_current(world, single)
+    refused = api.post(f'/identities/{single}/snapshots', json={
+        'geometry': geometry, 'quantity': 3}, headers=world['m'])
+    assert refused.status_code == 422, refused.text
+    assert 'I32' in refused.json()['detail']
+    never = _new(world, quantity=5).json()
+    db['component_snapshots'].update_one(
+        {'_id': never['snapshot']['_id']}, {'$set': {'status': 'rejected'}})
+    free = api.post(f"/identities/{never['identity']['_id']}/snapshots", json={
+        'geometry': geometry, 'quantity': 2}, headers=world['m'])
+    assert free.status_code == 201, free.text
+    assert free.json()['quantity'] == 2
+
+
+def test_a_batch_whose_newest_snapshot_was_corrected(world):
+    """The size of the correction counts, not that of the state it replaced."""
+    api = world['api']
+    batch = _published(world, quantity=10)
+    first = _identity(world['db'], batch)['current_snapshot_id']
+    fix = api.post(f'/snapshots/{first}/supersede',
+                   json={'geometry': {'proxies': [BOX]}, 'quantity': 12},
+                   headers=world['c'])
+    assert fix.status_code == 201, fix.text
+    sid = fix.json()['_id']
+    assert api.post(f'/snapshots/{sid}/submit',
+                    headers=world['c']).status_code == 200
+    assert api.post(f'/snapshots/{sid}/publish?promote=1',
+                    headers=world['m']).status_code == 200
+    assert _remaining(world, batch) == 12
+    _withdraw_current(world, batch)
+    assert _remaining(world, batch) == 12
+
+
+def test_a_first_draw_of_such_a_batch_leaves_its_exit_and_reservation(world):
+    api, db = world['api'], world['db']
+    batch = _published(world, quantity=5)
+    assert api.post(f'/identities/{batch}/reserve',
+                    headers=world['o']).status_code == 200
+    _withdraw_current(world, batch)
+    drawn = _draw(world, batch, 2, headers=world['o'],
+                  geometry={'proxies': [BOX]})
+    assert drawn.status_code == 201, drawn.text
+    _publish(world, drawn.json(), author=world['o'])
+    held = _identity(db, batch)
+    assert held['exit'] is None                    # 3 pieces remain
+    assert held['reserved'] == world['oid']
+    assert _remaining(world, batch) == 3
+
+
+def test_a_merge_never_takes_such_a_batch(world):
+    batch = _published(world, quantity=5)
+    other = _published(world, quantity=1)
+    _withdraw_current(world, batch)
+    merge = world['api'].post('/identities', json={
+        'dataset': 'dbu_zirkus', 'parent_identities': [batch, other],
+        'original_function': 'IfcWall', 'material': world['material'],
+        'snapshot': {'geometry': {'proxies': [BOX]}}}, headers=world['c'])
+    assert merge.status_code == 409, merge.text
+    assert 'batch' in merge.json()['detail']
+
+
+def test_the_remaining_check_holds_at_publish_without_a_current_snapshot(world):
+    api, db = world['api'], world['db']
+    batch = _published(world, quantity=10)
+    _withdraw_current(world, batch)
+    geometry = {'proxies': [BOX]}
+    first = _draw(world, batch, 6, geometry=geometry)
+    second = _draw(world, batch, 6, geometry=geometry)
+    assert first.status_code == 201 and second.status_code == 201
+    _publish(world, first.json())
+    sid = second.json()['snapshot']['_id']
+    assert api.post(f'/snapshots/{sid}/submit',
+                    headers=world['c']).status_code == 200
+    refused = api.post(f'/snapshots/{sid}/publish', headers=world['m'])
+    assert refused.status_code == 409, refused.text
+    assert db['component_snapshots'].find_one({'_id': sid})['status']         == 'pending'
+    assert _remaining(world, batch) == 4
+    assert _violations(db) == []
+
+
 def test_the_remaining_check_holds_at_publish(world):
     api, db = world['api'], world['db']
     batch = _published(world, quantity=10)

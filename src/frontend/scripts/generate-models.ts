@@ -9,6 +9,7 @@
  * - `/schema/catalog-shared` --> `CatalogSharedTypes.ts` (frames, location, mesh types)
  * - `/schema/catalog-compose` --> `CatalogModels` (passport body with snapshots[])
  * - `/schema/catalog-row` --> `CatalogRow` in `CatalogModels.ts` (list rows)
+ * - `/schema/component-row` --> `ComponentRow` in `CatalogModels.ts` (the single row, 8.202)
  * - `/schema/location-map` --> `LocationMap` in `CatalogModels.ts` (location map points)
  * - `/schema/similar-pieces` --> `SimilarPieces` in `CatalogModels.ts` (nearest pieces by descriptor)
  * - `/schema/snapshot-summary` --> `SnapshotSummaryItem` in `SnapshotModels.ts`
@@ -136,6 +137,8 @@ async function run() {
     })
 
     await appendModelFromSchema('/schema/catalog-row', 'CatalogRow', 'CatalogModels.ts')
+
+    await appendModelFromSchema('/schema/component-row', 'ComponentRow', 'CatalogModels.ts')
 
     await appendModelFromSchema('/schema/location-map', 'LocationMap', 'CatalogModels.ts')
 

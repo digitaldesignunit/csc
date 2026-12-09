@@ -5,6 +5,7 @@ import { primarySnapshot, type CatalogShallowRow } from '@/generated/catalogExtr
 import type { SnapshotSummaryItem } from '@/generated/SnapshotModels'
 import { isPublished } from '@/components/components/componentDetailShared'
 import ComponentAccessNotice from '@/components/components/ComponentAccessNotice'
+import ForgetRecentComponent from '@/components/layout/ForgetRecentComponent'
 import ComponentSnapshotVersionList from '@/components/components/ComponentSnapshotVersionList'
 import { isTombstone } from '@/lib/backend'
 import { newestVersionRow } from '@/lib/newestVersion'
@@ -55,7 +56,12 @@ export default async function ComponentDetailPage({
     return <ComponentAccessNotice kind="no-access" />
   }
   if (res.status === 410) {
-    return <ComponentAccessNotice kind="purged" />
+    return (
+      <>
+        <ForgetRecentComponent id={component_id} />
+        <ComponentAccessNotice kind="purged" />
+      </>
+    )
   }
   if (res.status === 404) {
     notFound()

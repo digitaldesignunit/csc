@@ -1,5 +1,5 @@
 // Auto-generated from backend OpenAPI schema
-// Generated on: 2026-11-08T17:18:32.817Z
+// Generated on: 2026-12-07T12:28:24.381Z
 // Source: http://127.0.0.1:8792/schema/catalog-compose
 
 import type {
@@ -282,6 +282,44 @@ export interface CatalogRow {
   complexity?: number | null;
   fragment?: boolean;
   quantity?: number;
+  color?: number[] | null;
+  location?: GeoLocation | null;
+  bbx?: number[] | null;
+  frame?: Frame | null;
+  etag?: string | null;
+  created: string;
+  lastmodified: string;
+}
+
+
+export interface ComponentRow {
+  _id: string;
+  catalog_number: number;
+  original_function: string;
+  material: string;
+  material_class: string;
+  trade_name?: string | null;
+  dataset: string;
+  origin?: Origin | null;
+  exit?: Exit | null;
+  reserved?: string;
+  reserved_by_username?: string | null;
+  is_reserved?: boolean;
+  is_public?: boolean;
+  has_preview?: boolean | null; // whether the current snapshot has a rendered preview (list rows only; absent elsewhere)
+  current_snapshot_id?: string | null;
+  fit?: FitAbout | FitCanHold | null; // how close the component is to the asked size, while the list has a dimension search (fit_mode); absent otherwise
+  distance_m?: number | null; // distance in metres from the near point of the list (near_lat, near_lon) to the component, on the layer asked (near_layer); absent without a near search
+  identity_id: string;
+  version?: number | null;
+  status?: 'draft' | 'pending' | 'published' | 'rejected' | 'withdrawn' | null;
+  name?: string | null;
+  effective_from?: string | null;
+  effective_from_precision?: 'exact' | 'day' | 'month' | 'year' | 'unknown' | null;
+  shape_class?: 'linear' | 'planar' | 'block' | 'irregular' | 'composite' | null;
+  complexity?: number | null;
+  fragment?: boolean;
+  quantity?: number | null;
   color?: number[] | null;
   location?: GeoLocation | null;
   bbx?: number[] | null;

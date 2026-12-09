@@ -8,7 +8,6 @@ Point cloud files of a snapshot.
 """
 
 import asyncio
-import hashlib
 import os
 from typing import Annotated
 
@@ -21,7 +20,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import JSONResponse, Response
 
 from apps.catalog.models import User
 from utility import read_upload_limited
@@ -32,11 +31,14 @@ from apps.catalog.geometry_mesh_export import (
 from .auth import get_current_active_user
 from .geometry_hooks import derive_sync
 from .access import load_snapshot
-from .catalog_common import not_modified_response
+from .public_access import snapshot_file_headers
 from logging_setup import get_logger
 from .snapshot_common import (
     OptionalUser,
     _mesh_etag,
+    derived_etag,
+    snapshot_file_not_modified,
+    snapshot_file_response,
     _write_bytes,
     mark_file,
 )
@@ -82,23 +84,16 @@ async def get_snapshot_point_cloud_ply(
     doc = (await load_snapshot(request, current_user, snapshot_id)).record
     path = _point_cloud_path(request, snapshot_id, index)
     filename = f'{snapshot_id}_point_cloud_{index}.ply'
-    if_none_match = request.headers.get('if-none-match')
 
     if os.path.isfile(path):
         etag = _mesh_etag(path)
-        if if_none_match and if_none_match == etag:
-            return not_modified_response(etag)
-        return FileResponse(
-            path,
-            media_type='model/ply',
-            filename=filename,
-            headers={
-                'ETag': etag,
-                'Cache-Control': 'private, max-age=86400',
-                'Content-Disposition': f'attachment; filename="{filename}"',
-            },
-        )
+        return snapshot_file_not_modified(request, etag)             or snapshot_file_response(
+                path, media_type='model/ply', filename=filename, etag=etag)
 
+    etag = derived_etag(doc, 'point-cloud', index)
+    not_modified = snapshot_file_not_modified(request, etag)
+    if not_modified is not None:
+        return not_modified
     try:
         pc = get_inline_point_cloud_primitive(doc, index)
         ply_bytes = await run_in_threadpool(export_inline_point_cloud_ply, pc)
@@ -113,16 +108,12 @@ async def get_snapshot_point_cloud_ply(
             detail='Failed to export point cloud as PLY',
         )
 
-    etag = doc.get('etag') or hashlib.sha256(ply_bytes).hexdigest()[:32]
-    if if_none_match and if_none_match == etag:
-        return not_modified_response(etag)
     return Response(
         content=ply_bytes,
         media_type='model/ply',
         headers={
-            'ETag': etag,
             'Content-Disposition': f'attachment; filename="{filename}"',
-            'Cache-Control': 'private, max-age=3600',
+            **snapshot_file_headers(etag),
         },
     )
 

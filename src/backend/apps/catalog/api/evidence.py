@@ -132,6 +132,7 @@ class PendingEvidenceItem(BaseModel):
     material: Optional[str] = None
     dataset: Optional[str] = None
     identity_published: bool = True
+    identity_withdrawn: bool = False    # no publish: the route answers 409 (8.190)
     pending_snapshot_id: Optional[str] = None
 
 
@@ -418,7 +419,7 @@ async def list_pending_evidence(
             cache[iid] = await identities.find_one(
                 {'_id': iid}, {'catalog_number': 1, 'original_function': 1,
                                'material': 1, 'dataset': 1,
-                               'current_snapshot_id': 1})
+                               'current_snapshot_id': 1, 'withdrawn': 1})
         identity = cache[iid]
         if identity is None or identity.get('dataset') not in moderated:
             continue
@@ -440,6 +441,7 @@ async def list_pending_evidence(
             original_function=identity.get('original_function'),
             material=identity.get('material'),
             dataset=identity.get('dataset'), identity_published=published,
+            identity_withdrawn=bool(identity.get('withdrawn')),
             pending_snapshot_id=waiting).model_dump(mode='json'))
     return JSONResponse(status_code=200, content=items)
 

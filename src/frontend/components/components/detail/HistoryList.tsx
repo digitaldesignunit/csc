@@ -21,7 +21,7 @@ import {
   vocabLabel,
 } from '@/generated/Vocab'
 import { formatResult, quantityLabel } from '@/lib/evidence/format'
-import { formatDay, mergeHistory, type HistoryEvent, type Layers, type LineageEvent } from '@/lib/componentDetail'
+import { formatDay, mergeHistory, snapshotEventNotes, type HistoryEvent, type Layers, type LineageEvent } from '@/lib/componentDetail'
 
 export type TimelineEvent = HistoryEvent & {
   planned?: boolean
@@ -100,10 +100,7 @@ function Row({ event }: { event: TimelineEvent | LineageEvent }) {
       text = (
         <>
           Snapshot v{e.version}{e.name ? ` ${e.name}` : ''}
-          {e.status && e.status !== 'published' ? `, ${e.status}` : ''}
-          {e.corrected ? ', corrected' : ''}
-          {e.corrects ? ', a correction' : ''}
-          {e.withdrawn ? ', withdrawn' : ''}
+          {snapshotEventNotes(e)}
         </>
       )
       break

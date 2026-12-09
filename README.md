@@ -29,8 +29,8 @@ framework
 
 ## Current Versions
 
-- **CSC**: 0.6.4.6 --- backend, web frontend and Grasshopper interface are released together
-  under one version (tag `v0.6.4.6`); the single source is the `VERSION` file.
+- **CSC**: 0.6.4.7 --- backend, web frontend and Grasshopper interface are released together
+  under one version (tag `v0.6.4.7`); the single source is the `VERSION` file.
 
 See `CHANGELOG.md` for release notes.
 

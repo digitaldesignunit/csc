@@ -27,7 +27,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 
 from apps.catalog.models import User
 from utility import read_upload_limited
@@ -41,7 +41,6 @@ from .auth import get_current_active_user
 from limiter import local_limiter, signed_in_or_ip
 from .geometry_hooks import derive_sync
 from .access import load_snapshot
-from .catalog_common import not_modified_response
 from logging_setup import get_logger
 from .snapshot_common import (
     MESH_RATE,
@@ -50,7 +49,10 @@ from .snapshot_common import (
     _mesh_etag,
     _mesh_export_attachment_response,
     _write_bytes,
+    derived_etag,
     mark_file,
+    snapshot_file_not_modified,
+    snapshot_file_response,
 )
 
 
@@ -107,6 +109,10 @@ async def get_snapshot_mesh_preview(
             detail='primitive_index must be >= 0',
         )
     doc = (await load_snapshot(request, current_user, snapshot_id)).record
+    etag = derived_etag(doc, 'mesh-preview', primitive_index, fmt)
+    not_modified = snapshot_file_not_modified(request, etag)
+    if not_modified is not None:
+        return not_modified
     try:
         mesh = get_inline_mesh_primitive(doc, primitive_index)
         body = await run_in_threadpool(export_inline_mesh, mesh, fmt)  # type: ignore[arg-type]
@@ -123,7 +129,7 @@ async def get_snapshot_mesh_preview(
 
     ext = mesh_export_extension(fmt)  # type: ignore[arg-type]
     filename = f'{snapshot_id}_mesh_{primitive_index}_preview.{ext}'
-    return _mesh_export_attachment_response(body, filename, fmt)
+    return _mesh_export_attachment_response(body, filename, fmt, etag)
 
 
 @router.get(
@@ -186,22 +192,17 @@ async def get_snapshot_mesh(
     ext = mesh_export_extension(fmt)  # type: ignore[arg-type]
     filename = f'{snapshot_id}_{primitive_index}_{resolution}.{ext}'
 
+    ply_etag = _mesh_etag(path)
     if fmt == 'ply':
-        etag = _mesh_etag(path)
-        if_none_match = request.headers.get('if-none-match')
-        if if_none_match and if_none_match == etag:
-            return not_modified_response(etag)
-        return FileResponse(
-            path,
-            media_type='model/ply',
-            filename=filename,
-            headers={
-                'ETag': etag,
-                'Cache-Control': 'private, max-age=86400',
-                'Content-Disposition': f'attachment; filename="{filename}"',
-            },
-        )
+        return snapshot_file_not_modified(request, ply_etag)             or snapshot_file_response(
+                path, media_type='model/ply', filename=filename,
+                etag=ply_etag)
 
+    # the OBJ is made from the PLY: the file's ETag, and the format
+    etag = derived_etag({'etag': ply_etag}, 'obj')
+    not_modified = snapshot_file_not_modified(request, etag)
+    if not_modified is not None:
+        return not_modified
     if os.path.getsize(path) > OBJ_CONVERSION_MAX_BYTES:
         raise HTTPException(
             status_code=413,
@@ -224,7 +225,7 @@ async def get_snapshot_mesh(
             status_code=500,
             detail='Failed to convert mesh file to OBJ',
         )
-    return _mesh_export_attachment_response(body, filename, fmt)
+    return _mesh_export_attachment_response(body, filename, fmt, etag)
 
 
 @router.put(

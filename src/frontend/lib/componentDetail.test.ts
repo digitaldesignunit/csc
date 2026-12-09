@@ -21,7 +21,9 @@ import {
   formatDay,
   lineageEvents,
   mergeHistory,
+  snapshotEventNotes,
   statusChip,
+  stateChips,
   versionOffers,
   type ActionsInput,
   type HistoryEvent,
@@ -36,10 +38,31 @@ test('days are shown at day precision, never with seconds', () => {
   assert.equal(formatDay(null), '')
 })
 
-test('the circulation chip: in place, not in place, in circulation, the exit', () => {
+test('a withdrawn component has one state chip, "Withdrawn", in place of status and circulation (8.203)', () => {
+  const published = { status: 'published' }
+  assert.deepEqual(stateChips({}, published).map((c) => c.label), ['Published', 'In circulation'])
+  const withdrawn = { withdrawn: { at: '2026-01-02T00:00:00Z', reason: 'a wrong scan' } }
+  assert.deepEqual(stateChips(withdrawn, { status: 'withdrawn' }).map((c) => c.label), ['Withdrawn'])
+  assert.deepEqual(
+    stateChips({ withdrawn: { ...withdrawn.withdrawn, duplicate_of: 'x' }, exit: { kind: 'installed' } }, published)
+      .map((c) => c.label),
+    ['Withdrawn as duplicate'],
+  )
+})
+
+test('a withdrawn snapshot names its status once in the History list (8.203)', () => {
+  assert.equal(snapshotEventNotes({ status: 'withdrawn', withdrawn: true }), ', withdrawn')
+  assert.equal(snapshotEventNotes({ status: 'withdrawn' }), ', withdrawn')
+  assert.equal(snapshotEventNotes({ status: 'published', withdrawn: true }), ', withdrawn')
+  assert.equal(snapshotEventNotes({ status: 'published' }), '')
+  assert.equal(snapshotEventNotes({ status: 'pending', corrects: true }), ', pending, a correction')
+  assert.equal(snapshotEventNotes({ status: 'withdrawn', withdrawn: true, corrected: true }), ', withdrawn, corrected')
+})
+
+test('the circulation chip: in place, recovered, in circulation, the exit', () => {
   assert.equal(circulationChip({ origin: { kind: 'deinstallation', planned: true } }).label, 'In place')
-  assert.equal(circulationChip({ origin: { kind: 'deinstallation', planned: false } }).label, 'Not in place')
-  assert.equal(circulationChip({ origin: { kind: 'demolition', planned: false } }).label, 'Not in place')
+  assert.equal(circulationChip({ origin: { kind: 'deinstallation', planned: false } }).label, 'Recovered')
+  assert.equal(circulationChip({ origin: { kind: 'demolition', planned: false } }).label, 'Recovered')
   assert.equal(circulationChip({ origin: { kind: 'offcut' } }).label, 'In circulation')
   assert.equal(circulationChip({}).label, 'In circulation')
   const exited = circulationChip({
@@ -303,18 +326,25 @@ const WITHDRAWN_VERSIONS = [
   { _id: 'b', version: 1, status: 'withdrawn' },
 ]
 
-test('an element whose versions are all withdrawn was published once (8.193): state, exit, no deletion, no cut', () => {
+test('a component whose snapshots are all withdrawn was published once (8.193): state, exit, cut, no deletion', () => {
   const got = availableActions(input({
     isModerator: true, isContributor: true, versions: WITHDRAWN_VERSIONS,
     identity: { current_snapshot_id: null, origin: { kind: 'offcut' } },
   }))
   assert.ok(got.record.includes('state'))
-  // the backend would cut it (published once), but the cut form cannot read a parent without a
-  // current version (`?expand=shallow` answers 404), so the control waits for one
-  assert.ok(!got.record.includes('cut'))
+  // the backend cuts it (published once, `cut_refusal`) and `?expand=shallow` answers for it (8.202)
+  assert.ok(got.record.includes('cut'))
   assert.ok(got.moderate.includes('exit'))
   assert.ok(got.moderate.includes('withdraw-component'))
   assert.ok(!got.moderate.includes('delete-component'))
+})
+
+test('a batch whose current snapshot was withdrawn is drawn from, not cut (8.205)', () => {
+  const got = availableActions(input({
+    isContributor: true, versions: WITHDRAWN_VERSIONS,
+    identity: { current_snapshot_id: null, remaining: 4, origin: { kind: 'offcut' } },
+  }))
+  assert.ok(got.record.includes('draw') && !got.record.includes('cut'))
 })
 
 test('a never published element is deleted, not withdrawn (8.192, #47 case 5)', () => {

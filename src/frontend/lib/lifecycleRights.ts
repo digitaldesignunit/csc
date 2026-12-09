@@ -78,6 +78,27 @@ export function snapshotButtons(input: CallerFacts & {
   }
 }
 
+/** What a withdrawn component tells the caller who wants a version moved forward (8.203). */
+export const REINSTATE_FIRST = 'Reinstate the component first.'
+
+/**
+ * The buttons of a version that only the withdrawal of its component holds
+ * back (8.190): the caller would have them on a component in circulation. The
+ * menu shows them disabled with `REINSTATE_FIRST` instead of leaving the
+ * caller to wonder where Publish went. Empty for a component that is not
+ * withdrawn.
+ */
+export function heldByWithdrawal(input: Parameters<typeof snapshotButtons>[0]): Partial<Record<keyof SnapshotButtons, true>> {
+  if (!input.identityWithdrawn) return {}
+  const open = snapshotButtons({ ...input, identityWithdrawn: false })
+  const shut = snapshotButtons(input)
+  const held: Partial<Record<keyof SnapshotButtons, true>> = {}
+  for (const key of ['submit', 'publish', 'promote', 'reinstate'] as const) {
+    if (open[key] && !shut[key]) held[key] = true
+  }
+  return held
+}
+
 export type EvidenceButtons = {
   submit: boolean
   recall: boolean

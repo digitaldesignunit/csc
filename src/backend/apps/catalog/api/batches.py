@@ -3,7 +3,9 @@
 Batches and draws (data model spec section 3.1.6, I32; decisions 8.105,
 8.110).
 
-A **batch** is an identity whose current snapshot has ``quantity > 1``. A
+A **batch** is an identity whose current snapshot has ``quantity > 1``; without
+a current snapshot (it was withdrawn, 8.17) the newest snapshot that was ever
+published decides (8.205). A
 **draw** is a child naming the batch as its only parent; it takes
 ``quantity`` pieces out. ``remaining = quantity - drawn`` is derived from
 the published children and never stored.
@@ -57,13 +59,24 @@ async def batch_locks(ids):
 
 async def current_quantity(request: Request, identity: Dict[str, Any]
                            ) -> Optional[int]:
-    """The quantity of the identity's current snapshot, None without one."""
+    """The quantity the identity was recorded with: that of its current
+    snapshot, and without one that of the newest snapshot that was ever
+    published and not superseded by a correction (published or later
+    withdrawn, 8.205); None when there is neither (only drafts).
+
+    ``batch_size`` and the rule that a new snapshot keeps the recorded
+    quantity (I32, 8.115 b) both read it, so they never disagree."""
     current = identity.get('current_snapshot_id')
-    if not current:
-        return None
+    if current:
+        snap = await request.app.mongodb_component_snapshots.find_one(
+            {'_id': current}, {'quantity': 1})
+        if snap:
+            return int(snap.get('quantity') or 1)
     snap = await request.app.mongodb_component_snapshots.find_one(
-        {'_id': current}, {'quantity': 1})
-    return int((snap or {}).get('quantity') or 1) if snap else None
+        {'identity_id': identity['_id'], 'superseded_by': None,
+         'status': {'$in': list(EVER_PUBLISHED_STATUSES)}},
+        {'quantity': 1}, sort=[('version', -1)])
+    return int(snap.get('quantity') or 1) if snap else None
 
 
 async def batch_size(request: Request, identity: Dict[str, Any]

@@ -15,7 +15,7 @@ The JSON Schema routes that the code generators read.
     -> JSON Schema for POST /identities/{id}/snapshots (Grasshopper)
 
 * the row, summary and queue schemas of the catalog, snapshot lists and
-  queues (`/schema/catalog-row`, `/schema/snapshot-summary`,
+  queues (`/schema/catalog-row`, `/schema/component-row`, `/schema/snapshot-summary`,
   `/schema/pending-snapshot`, `/schema/my-snapshot`)
 """
 
@@ -27,6 +27,7 @@ from fastapi.responses import JSONResponse
 
 from apps.catalog.read_models import (
     CatalogRow,
+    ComponentRow,
     LocationMap,
     SimilarPieces,
     CatalogSharedTypesEnvelope,
@@ -73,6 +74,16 @@ async def get_catalog_shared_json_schema():
 async def get_catalog_row_json_schema():
     """Used by frontend `generate:models` (see `CatalogModels.ts`)."""
     schema = CatalogRow.model_json_schema(by_alias=True)
+    return JSONResponse(status_code=200, content=schema)
+
+
+@router.get(
+    '/schema/component-row',
+    summary='JSON Schema for GET /identities/{id}?expand=shallow (ComponentRow)',
+)
+async def get_component_row_json_schema():
+    """Used by frontend `generate:models` (see `CatalogModels.ts`)."""
+    schema = ComponentRow.model_json_schema(by_alias=True)
     return JSONResponse(status_code=200, content=schema)
 
 

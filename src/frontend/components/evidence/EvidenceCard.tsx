@@ -222,7 +222,7 @@ export default function EvidenceCard({
             </p>
           )}
 
-          <VerificationPanel record={record} dataset={dataset} onChanged={onChanged} />
+          <VerificationPanel record={record} dataset={dataset} identityWithdrawn={identityWithdrawn} onChanged={onChanged} />
           <div>
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Files</p>
             <EvidenceAttachments record={record} dataset={dataset} identityWithdrawn={identityWithdrawn}

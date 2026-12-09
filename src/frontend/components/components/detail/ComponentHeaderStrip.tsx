@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import ChipView from '@/components/common/ChipView'
 import IdChip from '@/components/common/IdChip'
-import { circulationChip, conditionChip, statusChip } from '@/lib/componentDetail'
+import { conditionChip, stateChips } from '@/lib/componentDetail'
 import { conditionBadge } from '@/lib/evidence/format'
 import { generateGrasshopperPanelXML } from '@/lib/utils'
 import { isReserved, snapshotDisplayName } from '../componentDetailShared'
@@ -74,8 +74,7 @@ export default function ComponentHeaderStrip({ catalog, snapshots, versionsKnown
           </h1>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <ChipView chip={{ label: identity.dataset, tone: 'neutral', title: 'Dataset' }} />
-            <ChipView chip={statusChip(snapshot)} />
-            <ChipView chip={circulationChip(identity)} />
+            {stateChips(identity, snapshot).map((chip) => <ChipView key={chip.label} chip={chip} />)}
             {reserved && <ChipView chip={{ label: 'Reserved', tone: 'neutral', title: 'Reserved for a project' }} />}
             <ChipView chip={conditionChip(condition.grade)} href="#properties" />
           </div>

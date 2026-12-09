@@ -602,7 +602,7 @@ async def get_identity(
                                      as_of)
 
     if expand == 'shallow':
-        row = await shallow_row_for_identity(request, identity_id)
+        row = await shallow_row_for_identity(request, identity_doc)
         return JSONResponse(status_code=200,
                             content=for_viewer(row, current_user))
 
@@ -629,13 +629,13 @@ async def get_identity(
         )
 
     current_snapshot_id = identity_doc.get('current_snapshot_id')
+    pieces_left = await remaining_of(request, identity_doc)
     if not current_snapshot_id:              # no published snapshot (8.17)
         return _passport_response(
             identity_doc, [], anonymous_public=anonymous_public,
-            user=current_user,
+            user=current_user, remaining=pieces_left,
             has_open=await has_open_snapshot(
                 request, viewer_of(current_user), identity_doc))
-    pieces_left = await remaining_of(request, identity_doc)
     snapshot_doc = await load_current_snapshot(request, identity_doc)
     await refresh_snapshot_photo_count(
         request, str(snapshot_doc['_id']), snapshot_doc

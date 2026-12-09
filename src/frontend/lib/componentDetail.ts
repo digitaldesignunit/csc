@@ -25,7 +25,7 @@ type Exit = { kind: string; at?: string | null; at_precision?: string | null; re
 export type IdentityLike = {
   origin?: Origin
   exit?: Exit
-  withdrawn?: { at?: string | null; reason?: string | null } | null
+  withdrawn?: { at?: string | null; reason?: string | null; duplicate_of?: string | null } | null
   is_reserved?: boolean | null
   is_public?: boolean | null
   current_snapshot_id?: string | null
@@ -76,8 +76,10 @@ export function statusChip(snapshot: { status?: string | null }): Chip {
 }
 
 /** Where the piece is: in place (identified in its works, not yet deinstalled),
- *  not in place (deinstalled or recovered, in circulation), in circulation, or
- *  the kind of its exit. */
+ *  recovered (taken out of its works by a deinstallation or a demolition, in
+ *  circulation; 8.204), in circulation, or the kind of its exit. The circulation
+ *  value `deinstalled` of the filters and the analytics keeps its label "Not in
+ *  place". */
 export function circulationChip(identity: IdentityLike): Chip {
   const exit = identity.exit
   if (exit) {
@@ -93,9 +95,23 @@ export function circulationChip(identity: IdentityLike): Chip {
     return { label: 'In place', tone: 'info', title: 'Identified in its construction work, not yet deinstalled' }
   }
   if (origin?.kind && (WORKS_ORIGIN_KINDS as string[]).includes(origin.kind)) {
-    return { label: 'Not in place', tone: 'neutral', title: 'Taken out of its construction work, in circulation' }
+    return { label: 'Recovered', tone: 'neutral', title: 'Taken out of its construction work, in circulation' }
   }
   return { label: 'In circulation', tone: 'neutral' }
+}
+
+/** The status and circulation chips of the header strip. A withdrawn component
+ *  gets one chip, "Withdrawn" (with "as duplicate" when it names the component it
+ *  duplicates), in place of the two: its snapshot status and its circulation say
+ *  nothing more (8.203). The withdrawal banner stays. */
+export function stateChips(identity: IdentityLike, snapshot: { status?: string | null }): Chip[] {
+  if (identity.withdrawn) {
+    return [{
+      label: identity.withdrawn.duplicate_of ? 'Withdrawn as duplicate' : 'Withdrawn',
+      tone: 'bad',
+    }]
+  }
+  return [statusChip(snapshot), circulationChip(identity)]
 }
 
 /** The condition chip: the grade with its label, or "not assessed". */
@@ -359,10 +375,10 @@ export function actionPlan(input: ActionsInput): {
   // a draft or pending version of the element, told by the server (8.195)
   const open = identity.has_open_snapshot === true
   // a cut starts from a piece in circulation or one already cut (8.34); an
-  // installed, returned or lost piece re-enters first. The backend (`cut_refusal`) asks for "published
-  // once" only, but the cut form reads its parent through `?expand=shallow`, which answers 404 for an
-  // element with no current version: the control waits for one (found in 0.6.4.5, reported)
-  const cuttable = !withdrawn && published && !!identity.current_snapshot_id
+  // installed, returned or lost piece re-enters first. The rule is the backend's (`cut_refusal`):
+  // published once (8.193), not withdrawn. A component whose current snapshot was withdrawn is cut
+  // too: `?expand=shallow` answers for it (8.202), and a batch stays a batch (8.205)
+  const cuttable = !withdrawn && published
     && (!exit || CUTTABLE_EXIT_KINDS.includes(exit.kind))
   if (cuttable && isContributor) {
     if (!batch) record.push('cut')
@@ -502,6 +518,23 @@ export function mergeHistory(
       return { id, rows: placed }
     })
     .filter((section) => section.rows.length > 0)
+}
+
+/** What the History list adds after "Snapshot v1": the status when it is not
+ *  published, whether it was corrected or is a correction, and "withdrawn" only
+ *  once --- a withdrawn snapshot has the status and the flag (8.203). */
+export function snapshotEventNotes(e: {
+  status?: string | null
+  corrected?: unknown
+  corrects?: unknown
+  withdrawn?: unknown
+}): string {
+  const notes: string[] = []
+  if (e.status && e.status !== 'published') notes.push(e.status)
+  if (e.corrected) notes.push('corrected')
+  if (e.corrects) notes.push('a correction')
+  if (e.withdrawn && e.status !== 'withdrawn') notes.push('withdrawn')
+  return notes.map((note) => `, ${note}`).join('')
 }
 
 /** The label of an origin kind for the facts and the history. */

@@ -160,6 +160,21 @@ class CatalogRow(BaseModel):
     lastmodified: str
 
 
+class ComponentRow(CatalogRow):
+    """The row of ``GET /identities/{id}?expand=shallow`` (8.202): a catalog
+    row that also exists for a component without a current snapshot (all its
+    published snapshots were withdrawn, 8.17). Then ``current_snapshot_id``,
+    ``version`` and ``status`` are null, ``identity_id``, ``created`` and
+    ``lastmodified`` are the component's, and ``quantity`` is the recorded one
+    (8.205), null only when nothing was ever published. The list, map and
+    children routes keep ``CatalogRow``, whose snapshot fields are always
+    there."""
+    current_snapshot_id: Optional[str] = None
+    version: Optional[int] = None
+    status: Optional[Status] = None
+    quantity: Optional[int] = None
+
+
 class LocationPoint(BaseModel):
     """One component on the location map (``GET /identities/locations``): where
     it is and what the map colours and labels it by."""
@@ -213,9 +228,17 @@ class SimilarPieces(BaseModel):
     results: List[SimilarPiece]
 
 
-def catalog_row(doc: Dict[str, Any]) -> Dict[str, Any]:
-    """An aggregation row (identity + ``current_snapshot``) -> CatalogRow."""
+def catalog_row(doc: Dict[str, Any],
+                model: type = CatalogRow) -> Dict[str, Any]:
+    """An aggregation row (identity + ``current_snapshot``) -> CatalogRow.
+    Without a snapshot (only ``ComponentRow``) the snapshot fields are empty,
+    the ids and times are the identity's and ``quantity`` is the
+    ``recorded_quantity`` the caller put on the row."""
     snap = doc.get('current_snapshot') or {}
+    if not snap:
+        snap = {'identity_id': doc['_id'], 'created': doc.get('created'),
+                'lastmodified': doc.get('lastmodified'),
+                'quantity': doc.get('recorded_quantity')}
     row = {
         '_id': doc['_id'],
         'catalog_number': doc.get('catalog_number'),
@@ -240,10 +263,11 @@ def catalog_row(doc: Dict[str, Any]) -> Dict[str, Any]:
             'color', 'location', 'bbx', 'frame', 'etag', 'created',
             'lastmodified')},
         'fragment': bool(snap.get('fragment')),
-        'quantity': snap.get('quantity') or 1,
+        'quantity': (snap.get('quantity') or 1) if doc.get('current_snapshot')
+        else snap.get('quantity'),
     }
-    out = CatalogRow.model_validate(row).model_dump(by_alias=True,
-                                                    mode='json')
+    out = model.model_validate(row).model_dump(by_alias=True,
+                                               mode='json')
     if out.get('fit') is None:
         del out['fit']          # only a list with a dimension search has one
     if out.get('distance_m') is None:

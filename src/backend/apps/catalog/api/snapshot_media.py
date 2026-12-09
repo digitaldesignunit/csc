@@ -25,14 +25,14 @@ from fastapi import (
     Request,
     UploadFile,
 )
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
 from apps.catalog.models import User
 from utility import ensure_file, read_upload_limited
 from .auth import get_current_active_user
 from .access import load_snapshot
-from .catalog_common import get_snapshots_col, not_modified_response
+from .catalog_common import get_snapshots_col
 from .snapshot_images import (
     PHOTO_EXTENSION,
     PHOTO_MEDIA_TYPE,
@@ -43,7 +43,12 @@ from .snapshot_images import (
     photo_filename,
 )
 from logging_setup import get_logger
-from .snapshot_common import OptionalUser, _mesh_etag
+from .snapshot_common import (
+    OptionalUser,
+    _mesh_etag,
+    snapshot_file_not_modified,
+    snapshot_file_response,
+)
 
 
 log = get_logger(__name__)
@@ -173,18 +178,9 @@ async def get_snapshot_capture_fixture(
             or not os.path.isfile(path):
         raise HTTPException(status_code=404, detail='Fixture file not found')
     etag = _mesh_etag(path)
-    if request.headers.get('if-none-match') == etag:
-        return not_modified_response(etag)
-    filename = f'{snapshot_id}_fixture_{index}.ply'
-    return FileResponse(
-        path,
-        media_type='model/ply',
-        filename=filename,
-        headers={
-            'ETag': etag,
-            'Cache-Control': 'private, max-age=86400',
-        },
-    )
+    return snapshot_file_not_modified(request, etag) or snapshot_file_response(
+        path, media_type='model/ply', etag=etag,
+        filename=f'{snapshot_id}_fixture_{index}.ply')
 
 
 @router.get(
@@ -198,12 +194,11 @@ async def get_snapshot_preview(
 ):
     """Serve snapshot_previews/{snapshot_id}.webp only."""
     await load_snapshot(request, current_user, snapshot_id)
-    path = _resolve_preview_path(request, snapshot_id)
-    return FileResponse(
-        ensure_file(path),
-        media_type='image/webp',
-        filename=f'{snapshot_id}.webp',
-    )
+    path = ensure_file(_resolve_preview_path(request, snapshot_id))
+    etag = _mesh_etag(path)
+    return snapshot_file_not_modified(request, etag) or snapshot_file_response(
+        path, media_type='image/webp', etag=etag,
+        filename=f'{snapshot_id}.webp')
 
 
 @router.get(
@@ -236,12 +231,11 @@ async def get_snapshot_photo(
 ):
     await load_snapshot(request, current_user, snapshot_id)
     path, media_type = _resolve_photo_path(request, snapshot_id, index)
-    filename = os.path.basename(path)
-    return FileResponse(
-        ensure_file(path),
-        media_type=media_type,
-        filename=filename,
-    )
+    path = ensure_file(path)
+    etag = _mesh_etag(path)
+    return snapshot_file_not_modified(request, etag) or snapshot_file_response(
+        path, media_type=media_type, etag=etag,
+        filename=os.path.basename(path))
 
 
 @router.put(

@@ -8,6 +8,8 @@ import { test } from 'node:test'
 
 import {
   IDENTITY_WITHDRAWN_PUBLISH,
+  IDENTITY_WITHDRAWN_PUBLISH_EVIDENCE,
+  evidencePublishBlockOf,
   isFirstPublish,
   parentsRefusePublish,
   publishBlockOf,
@@ -59,4 +61,11 @@ test('the queue offers no Publish on a version of a withdrawn element, whatever 
   assert.equal(publishBlockOf({ identityWithdrawn: undefined, parentBlock: 'loading' }), 'loading')
   assert.equal(publishBlockOf({ parentBlock: 'a parent refuses' }), 'a parent refuses')
   assert.match(IDENTITY_WITHDRAWN_PUBLISH, /reinstate it before publishing/)
+})
+
+test('the evidence queue offers no Publish on a record of a withdrawn component (I28)', () => {
+  assert.equal(evidencePublishBlockOf({ identity_withdrawn: true }), IDENTITY_WITHDRAWN_PUBLISH_EVIDENCE)
+  assert.match(IDENTITY_WITHDRAWN_PUBLISH_EVIDENCE, /reinstate it before publishing/)
+  assert.equal(evidencePublishBlockOf({ identity_withdrawn: false }), null)
+  assert.equal(evidencePublishBlockOf({}), null)
 })

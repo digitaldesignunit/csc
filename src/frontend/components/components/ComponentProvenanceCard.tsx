@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ExternalLink, GitFork, Pencil } from 'lucide-react'
 
-import type { Actor, CatalogComponent } from '@/generated/CatalogModels'
+import type { Actor, CatalogComponent, ComponentRow } from '@/generated/CatalogModels'
 import {
   CONNECTION_TYPE_LABELS,
   CONSTRUCTION_METHOD_LABELS,
@@ -139,7 +139,7 @@ export default function ComponentProvenanceCard({
             if (!res.ok) {
               return null
             }
-            const row = (await res.json()) as CatalogShallowRow
+            const row = (await res.json()) as ComponentRow
             return [
               parentId,
               isOutOfCirculation(row) ? 'exited' : 'active',

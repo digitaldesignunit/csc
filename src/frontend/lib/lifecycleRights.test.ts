@@ -7,7 +7,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { attachmentButtons, evidenceButtons, snapshotButtons, type CallerFacts } from './lifecycleRights'
+import {
+  REINSTATE_FIRST,
+  attachmentButtons,
+  evidenceButtons,
+  heldByWithdrawal,
+  snapshotButtons,
+  type CallerFacts,
+} from './lifecycleRights'
 
 const NOBODY: CallerFacts = { isAuthor: false, isAdmin: false, isModerator: false, isContributor: false }
 const AUTHOR: CallerFacts = { ...NOBODY, isAuthor: true, isContributor: true }
@@ -70,6 +77,23 @@ test('promote, withdraw, reinstate and delete', () => {
   assert.equal(snap(CONTRIBUTOR, 'draft').delete, false)
   assert.equal(snap(MODERATOR, 'rejected').delete, true)
   assert.equal(snap(MODERATOR, 'published').delete, false)
+})
+
+test('a withdrawn component holds back Publish, Make current, Submit and Reinstate, and says why (8.203)', () => {
+  const base = { superseded: false, isCurrent: false, hasOpenSnapshot: false, identityWithdrawn: true }
+  const held = (who: CallerFacts, status: string, over = {}) =>
+    Object.keys(heldByWithdrawal({ ...who, status, ...base, ...over })).sort()
+  assert.deepEqual(held(MODERATOR, 'pending'), ['publish'])
+  assert.deepEqual(held(MODERATOR, 'published'), ['promote'])
+  assert.deepEqual(held(MODERATOR, 'withdrawn'), ['reinstate'])
+  assert.deepEqual(held(AUTHOR, 'draft'), ['submit'])
+  // what the caller could not have anyway is not shown
+  assert.deepEqual(held(CONTRIBUTOR, 'pending'), [])
+  assert.deepEqual(held(MODERATOR, 'pending', { publishBlock: 'a parent refuses' }), [])
+  assert.deepEqual(held(MODERATOR, 'published', { isCurrent: true }), [])
+  // a component in circulation holds nothing back
+  assert.deepEqual(held(MODERATOR, 'pending', { identityWithdrawn: false }), [])
+  assert.equal(REINSTATE_FIRST, 'Reinstate the component first.')
 })
 
 // EVIDENCE --------------------------------------------------------------------

@@ -173,6 +173,21 @@ test('a draw from a batch: no size needed, never more pieces than remain', () =>
   assert.equal(body.quantity, 3)
 })
 
+test('a draw from a batch without a current snapshot always needs a size (8.205)', () => {
+  const draw = (sizeEntered: boolean, dimensions: [string, string, string]) => check({
+    mode: 'cut', identity: identity({ parents: ['batch'] }), fields: { ...emptyFields(), quantity: 2 },
+    dimensions, sizeEntered, draw: { remaining: 7, noProxy: true },
+  })
+  assert.deepEqual(draw(false, ['', '', '']), ['size'])
+  assert.deepEqual(draw(true, ['', '', '']), ['size'])
+  assert.deepEqual(draw(true, ['100', '50', '20']), [])
+  // the size is still not needed when the batch has a proxy
+  assert.deepEqual(check({
+    mode: 'cut', identity: identity({ parents: ['batch'] }), fields: { ...emptyFields(), quantity: 2 },
+    dimensions: ['', '', ''], sizeEntered: false, draw: { remaining: 7, noProxy: false },
+  }), [])
+})
+
 test('the edit page patches only what changed', () => {
   const before = { name: 'A', notes: '', color: [1, 2, 3] as [number, number, number], lat: '', lon: '' }
   assert.deepEqual(metadataPatch(before, { ...before }), {})

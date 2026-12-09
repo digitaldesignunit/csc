@@ -237,8 +237,11 @@ export type CheckInput = {
   dimensions: [string, string, string]
   /** Correct: the geometry is kept unless a size is typed again. */
   sizeEntered: boolean
-  /** A draw from a batch with this many pieces left (8.105); undefined otherwise. */
-  draw?: { remaining: number }
+  /**
+   * A draw from a batch with this many pieces left (8.105); undefined otherwise.
+   * `noProxy`: the batch has no current snapshot, so the size is always needed (8.205).
+   */
+  draw?: { remaining: number; noProxy?: boolean }
 }
 
 /** What blocks a submit, in the order the form shows it. */
@@ -259,7 +262,7 @@ export function problemsOf(input: CheckInput): Problem[] {
     out.push({ field: 'parents', message: 'Scan at least one parent tag.' })
   }
   // a correction keeps its geometry and a draw takes the batch's proxy, unless a size is typed
-  const needsSize = mode === 'correct' || input.draw ? input.sizeEntered : true
+  const needsSize = input.draw?.noProxy ? true : mode === 'correct' || input.draw ? input.sizeEntered : true
   if (needsSize && !validDimensions(...input.dimensions)) {
     out.push({ field: 'size', message: 'Give length, width and height in mm.' })
   }

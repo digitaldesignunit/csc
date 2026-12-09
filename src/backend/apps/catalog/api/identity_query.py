@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException, Request
 
-from apps.catalog.read_models import catalog_row
+from apps.catalog.read_models import ComponentRow, catalog_row
 
 from .dimension_fit import match_sort_field, sorted_sides, volume_stages
 from .identity_filters import resolve_sort_field
@@ -108,6 +108,7 @@ def build_list_pipeline(
     fit_stages: Optional[List[Dict[str, Any]]] = None,
     fit_mode: Optional[str] = None,
     near: Optional[Near] = None,
+    keep_unpublished: bool = False,
 ) -> List[Dict[str, Any]]:
     """The identities with their current snapshot. ``snapshot_view`` (see
     ``SNAPSHOT_VIEWS``) says how much of the snapshot comes back: the join is
@@ -123,7 +124,11 @@ def build_list_pipeline(
 
     ``near`` (the near search, 8.170) opens the pipeline with ``$geoNear``
     instead of the plain ``$match``, which adds ``distance_m`` to the row; the
-    sort key ``distance`` sorts on it, with the catalog number as the tie."""
+    sort key ``distance`` sorts on it, with the catalog number as the tie.
+
+    ``keep_unpublished`` (the single row, 8.202) keeps an identity without a
+    current snapshot, with no ``current_snapshot`` on it; the list routes
+    leave it off, their rows always have one."""
     sort_prep: List[Dict[str, Any]] = []
     sort_drop: List[str] = []
     if sortkey == 'volume':
@@ -152,7 +157,9 @@ def build_list_pipeline(
     pipeline.extend([
         _current_snapshot_lookup(snapshots_collection,
                                  fields=SNAPSHOT_VIEWS[snapshot_view]),
-        {'$unwind': '$current_snapshot'},
+        {'$unwind': {'path': '$current_snapshot',
+                     'preserveNullAndEmptyArrays': True}}
+        if keep_unpublished else {'$unwind': '$current_snapshot'},
     ])
 
     if snapshot_match:
@@ -420,9 +427,13 @@ async def aggregate_identities(
 
 async def shallow_row_for_identity(
     request: Request,
-    identity_id: str,
+    identity: Dict[str, Any],
 ) -> dict:
-    """One catalog row (``CatalogRow``) for a single identity."""
+    """The row of a single identity (``ComponentRow``). A component without a
+    current snapshot has one too (8.202): the snapshot fields are empty and
+    ``quantity`` is the recorded one (8.205)."""
+    from .batches import current_quantity
+    identity_id = identity['_id']
     pipeline = build_list_pipeline(
         snapshots_collection=request.app.mongodb_component_snapshots.name,
         identity_match={'_id': identity_id},
@@ -434,6 +445,7 @@ async def shallow_row_for_identity(
         include_username=True,
         current_user_id=None,
         reserved_filter=None,
+        keep_unpublished=True,
     )
     docs = await aggregate_identities(request, pipeline)
     if not docs:
@@ -441,7 +453,10 @@ async def shallow_row_for_identity(
             status_code=404,
             detail=f'Component {identity_id} not found',
         )
-    return catalog_row(docs[0])
+    if not docs[0].get('current_snapshot'):
+        docs[0]['recorded_quantity'] = await current_quantity(request,
+                                                              identity)
+    return catalog_row(docs[0], ComponentRow)
 
 
 async def count_identities(
