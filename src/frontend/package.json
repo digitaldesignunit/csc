@@ -1,6 +1,6 @@
 {
   "name": "csc-frontend",
-  "version": "0.6.4.6",
+  "version": "0.6.4.7",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -64,7 +64,7 @@
     "tsx": "^4.20.4",
     "tw-animate-css": "^1.3.6",
     "typescript": "^5",
-    "typescript-eslint": "^8.49.0"
+    "typescript-eslint": "^8.74.0"
   },
   "overrides": {
     "@types/react": "19.2.18",

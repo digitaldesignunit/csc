@@ -5,6 +5,61 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4.7] - 2026-12-09
+
+Leftovers of the web after 0.6.4.5, cache headers for the snapshot files, and a security pass. No Grasshopper
+change: `CSC_Update` is not needed for this release.
+
+### Security
+
+- **Snapshot files after sign-out:** the photo, preview, mesh, mesh export, point cloud, proxy and capture fixture
+  routes answer with `Cache-Control: private, max-age=300`, `Vary: Authorization` and an `ETag`, and answer 304 to
+  a matching `If-None-Match`. The web turns the `Vary` into `Vary: Cookie`, so after sign-out the browser fetches
+  again instead of showing a photo it kept. A file can still show for up to five minutes to a browser that fetched
+  it before a component stopped being public or a photo was replaced.
+- **Security pass:** the web, backend and server runtimes were checked against the advisory databases. Next.js
+  16.4.5 has no open advisory; the backend packages have none except the pinned Pillow, as before.
+- **Web packages:** `typescript-eslint` 8.74.0. `cross-spawn`, `minimatch` and `shadcn` follow in 0.6.4.8, once
+  their fixed versions are two weeks old; their open advisories are in development tools that the server does
+  not run.
+
+### Added
+
+- **The component page shows who performed the origin and how:** the provenance card gains a row *By*, one chip
+  per actor with name and organization (visitors who are not signed in see the organizations only); an actor with
+  a website links to it. The origin method and notes follow as one muted line.
+- **`/id/<snapshot id>`** leads to the component page with that snapshot open. A withdrawn snapshot that the caller
+  sees only as a tombstone leads to the component page without it.
+- **`scripts/db_maintenance/copy_provenance_capture.py --origin-file`** writes one origin, place included, to every
+  component of a dataset.
+
+### Changed
+
+- **API, a component without a current snapshot:** `GET /identities/{id}?expand=shallow` answers for a component
+  whose current snapshot was withdrawn, instead of 404. The answer is its own model, `ComponentRow`: the snapshot
+  fields are null, `quantity` is the recorded one. The list, map and children routes are unchanged. The cut and
+  draw controls of the web follow the backend rule again.
+- **Behaviour, a batch stays a batch without a current snapshot:** its size comes from the newest snapshot that was
+  ever published and not superseded. So it is drawn from, not cut as one piece, and a new snapshot keeps its
+  quantity. Without a current snapshot the draw form asks for a size.
+- **Behaviour, verification of a withdrawn component:** setting the verification state of any evidence record of a
+  withdrawn component answers 409 "The component is withdrawn.", an admin included. The evidence card shows the
+  state only, and the verification queue shows the reason instead of *Mark reviewed*.
+- **A withdrawn component** shows one chip, *Withdrawn* (*Withdrawn as duplicate* when it names the component it
+  duplicates), instead of its status and circulation chips. Its snapshot controls that wait for the component show
+  disabled with "Reinstate the component first.", and the evidence queue offers no *Publish* for it.
+- **Circulation chip:** a component that came from a deinstallation or demolition shows *Recovered* instead of
+  *Not in place*. The filter value `deinstalled` keeps its name.
+- **The History list** names a withdrawn snapshot once.
+- **The Recent list** drops a component that was deleted or no longer exists.
+- **The scan pages** (transmit, locate, identify) offer no *Record it* for the id of a snapshot.
+- **`copy_provenance_capture.py`** lists every component of the dataset, also those that left circulation or have
+  no published snapshot, and its help says that the contractor website goes into `origin.notes`.
+
+### Fixed
+
+- The sign-in test of the Grasshopper client no longer fails when a random token contains `eyJ`.
+
 ## [0.6.4.6] - 2026-11-25
 
 Hardening of the image uploads, and pinned backend packages. No Grasshopper change: `CSC_Update` is not needed
