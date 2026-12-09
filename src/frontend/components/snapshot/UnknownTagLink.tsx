@@ -4,14 +4,16 @@
  * Where the scanners lead for a tag no component has (spec 7.5, decision
  * 8.87): a line with a link to `/id/{uuid}`, which offers a contributor
  * *New component* and *Cut from pieces*. Nothing is shown for a known tag,
- * for a caller who contributes nowhere, or while the lookup is open.
+ * for a snapshot id (its page is `/id/{uuid}` too, but there is nothing to
+ * record, 8.203), for a caller who contributes nowhere, or while the lookup
+ * is open.
  */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { PackagePlus } from 'lucide-react'
 
 import { useMe } from '@/lib/me'
-import { uuidFromScan } from '@/lib/scanIds'
+import { isUnknownTag, uuidFromScan } from '@/lib/scanIds'
 
 export default function UnknownTagLink({ id, className }: { id: string | null | undefined; className?: string }) {
   const { me, isAdmin } = useMe()
@@ -22,8 +24,9 @@ export default function UnknownTagLink({ id, className }: { id: string | null | 
   useEffect(() => {
     if (!tag || !contributes) return
     let cancelled = false
-    fetch(`/api/backend/identities/${encodeURIComponent(tag)}?expand=none`, { credentials: 'include', cache: 'no-store' })
-      .then((res) => { if (!cancelled) setUnknown(res.status === 404 ? tag : null) })
+    fetch(`/api/backend/component_id_transmission/availability/${encodeURIComponent(tag)}`, { credentials: 'include', cache: 'no-store' })
+      .then(async (res) => (res.ok ? isUnknownTag(await res.json()) : false))
+      .then((isUnknown) => { if (!cancelled) setUnknown(isUnknown ? tag : null) })
       .catch(() => { if (!cancelled) setUnknown(null) })
     return () => { cancelled = true }
   }, [tag, contributes])

@@ -93,9 +93,15 @@ export async function reinstateComponent(identityId: string, refresh: () => void
 }
 
 /** Delete an element nothing of which was published (`delete_identity`, 8.192); the caller confirmed. */
-export async function deleteComponent(identityId: string, goTo: (path: string) => void): Promise<void> {
+export async function deleteComponent(
+  identityId: string,
+  goTo: (path: string) => void,
+  /** runs once the component is deleted, before the page changes (the Recent list forgets it, 8.203) */
+  onDeleted?: () => void,
+): Promise<void> {
   try {
     await backendJson(`/identities/${identityId}`, { method: 'DELETE' })
+    onDeleted?.()
     toast.success('Component deleted')
     goTo('/components')
   } catch (err) {

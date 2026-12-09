@@ -486,14 +486,20 @@ def test_an_uploaded_file_is_read_from_its_start_when_the_call_is_repeated(ctx):
 # WHERE THINGS LIVE ------------------------------------------------------------------------------------------------
 def test_no_token_reaches_an_output_a_message_or_the_document(ctx):
     browser(ctx)
-    obj, core = make(ctx, {('POST', '/token'): tokens('csc_dev_SECRET'),
+    issued = tokens('csc_dev_SECRET')
+    obj, core = make(ctx, {('POST', '/token'): issued,
                            ('GET', '/users/me'): Response(200, {'username': 'ada'})})
     seen = [run(obj, sign_in=True)]
     wait_for(ctx.sticky['CSC_SignInFlow'], ('done',))
     seen.append(run(obj))
     seen.append(run(obj, sign_out=True))
     text = json.dumps(seen) + json.dumps(compstub.messages(obj))
-    assert 'csc_dev_' not in text and 'SECRET' not in text and 'eyJ' not in text and core._token is None
+    # the access token itself and the header every token of these tests starts with; not the bare
+    # prefix "eyJ", which the random state of the sign-in address can hold by chance
+    access = issued.json()['access_token']
+    header = access.split('.')[0]
+    assert 'csc_dev_' not in text and 'SECRET' not in text and core._token is None
+    assert access not in text and header not in text
 
 
 def test_the_stored_file_never_holds_the_token_in_the_clear(ctx):

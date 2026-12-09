@@ -37,6 +37,8 @@ export function useSnapshotQueue(enabled: boolean) {
 export type VerificationRow = {
   record: EvidenceView
   piece: Pick<CatalogShallowRow, 'catalog_number' | 'name' | 'dataset'> | null
+  /** The component is withdrawn: no review (8.190). */
+  identityWithdrawn: boolean
 }
 
 /**
@@ -61,13 +63,25 @@ export function useVerificationQueue(enabled: boolean) {
       ])
       const records = [...pending, ...unverified, ...attested].filter((r) => 'method' in r)
       const pieces = new Map<string, VerificationRow['piece']>()
+      const withdrawn = new Set<string>()
       for (const id of new Set(records.map((r) => r.identity_id))) {
-        pieces.set(id, await backendJson<CatalogShallowRow>(`/identities/${encodeURIComponent(id)}`).catch(() => null))
+        const path = `/identities/${encodeURIComponent(id)}`
+        // the row does not say that the component is withdrawn, the document does
+        const [piece, identity] = await Promise.all([
+          backendJson<CatalogShallowRow>(path).catch(() => null),
+          backendJson<{ withdrawn?: unknown }>(`${path}?expand=none`).catch(() => null),
+        ])
+        pieces.set(id, piece)
+        if (identity?.withdrawn) withdrawn.add(id)
       }
       const mine = (r: EvidenceView) => r.recorded_by_user_id === me._id
         || (r.performed_by ?? []).some((a) => a.user_id === me._id)
       setRows(records
-        .map((record) => ({ record, piece: pieces.get(record.identity_id) ?? null }))
+        .map((record) => ({
+          record,
+          piece: pieces.get(record.identity_id) ?? null,
+          identityWithdrawn: withdrawn.has(record.identity_id),
+        }))
         .filter(({ record, piece }) => piece && (isAdmin || rolesIn(piece.dataset).includes('reviewer')) && !mine(record)))
       setError(null)
     } catch (err) {

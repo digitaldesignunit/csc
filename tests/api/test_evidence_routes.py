@@ -448,6 +448,57 @@ def test_verification_owners_and_four_eyes_8_12(world):
         'verification']['by']['user_id'] != w['cid']
 
 
+def test_no_verification_change_on_a_withdrawn_component_8_190(world):
+    """Every state change answers 409 while the component is withdrawn, an
+    admin included and before any role check; the same call passes after the
+    component is reinstated."""
+    w = world
+    published_one = made(w, core_body(performed_by=[person(w['cid'])]))['_id']
+    step(w, published_one, 'submit', w['c'])
+    step(w, published_one, 'publish', w['m'])
+    assert verify(w, published_one, 'reviewed', w['r']).status_code == 200
+    pending = made(w, core_body(performed_by=[person(w['cid'])]))['_id']
+    step(w, pending, 'submit', w['c'])
+    withdrawn = w['api'].post(f'/identities/{BEAM}/withdraw', json={
+        'reason': 'dup'}, headers=w['m'])
+    assert withdrawn.status_code == 200, withdrawn.text
+
+    def stored(eid):
+        doc = w['db']['component_evidence'].find_one({'_id': eid})
+        return doc['verification'], doc['lastmodified'], doc['etag']
+    before = {eid: stored(eid) for eid in (published_one, pending)}
+    note = 'D-PL-12345-01-00 scope checked in the DAkkS register'
+    refused = [
+        (published_one, 'unverified', w['r'], None),
+        (published_one, 'unverified', w['admin'], None),
+        (published_one, 'accredited', w['r'], note),
+        (published_one, 'reviewed', w['admin'], None),
+        # the recorder, who performed it and would otherwise be refused a
+        # reviewer's state: the withdrawn check comes before the 403
+        (pending, 'self_attested', w['c'], None),
+        (pending, 'unverified', w['c'], None),
+        (pending, 'reviewed', w['c'], None),
+        (pending, 'reviewed', w['r'], None),
+        (pending, 'reviewed', w['admin'], None),
+    ]
+    for eid, state, who, text in refused:
+        got = verify(w, eid, state, who, note=text)
+        assert got.status_code == 409, (eid, state, got.text)
+        assert got.json()['detail'] == 'The component is withdrawn.'
+    # nothing was written: state, lastmodified and etag are as they were
+    assert {eid: stored(eid) for eid in before} == before
+    # a caller who may not read the record of a withdrawn component, or is not
+    # signed in, still gets the read refusal
+    assert verify(w, pending, 'reviewed', w['c2']).status_code == 403
+    assert verify(w, pending, 'reviewed', {}).status_code == 401
+
+    back = w['api'].post(f'/identities/{BEAM}/reinstate', headers=w['m'])
+    assert back.status_code == 200, back.text
+    assert verify(w, published_one, 'unverified', w['r']).status_code == 200
+    assert verify(w, pending, 'self_attested', w['c']).status_code == 200
+    assert stored(pending)[0]['state'] == 'self_attested'
+
+
 def test_an_admin_who_recorded_it_cannot_review_it(world, db):
     w = world
     response = w['api'].post(f'/identities/{BEAM}/evidence',
@@ -576,6 +627,23 @@ def test_withdrawn_identity_and_terminal_exit_I28(world):
     refused = create(w, rebound_at())
     assert refused.status_code == 409
     assert refused.json()['detail']['duplicate_of'] == panel
+
+
+def test_the_pending_row_says_when_its_component_is_withdrawn(world):
+    """The queue hides Publish on such a row: the route answers 409 (8.190)."""
+    w = world
+    api = w['api']
+    eid = made(w, rebound_at())['_id']
+    step(w, eid, 'submit', w['c'])
+    row = api.get('/evidence/pending', headers=w['m']).json()[0]
+    assert row['identity_withdrawn'] is False
+    withdrawn = api.post(f'/identities/{BEAM}/withdraw', json={
+        'reason': 'dup'}, headers=w['m'])
+    assert withdrawn.status_code == 200, withdrawn.text
+    row = api.get('/evidence/pending', headers=w['m']).json()[0]
+    assert row['id'] == eid and row['identity_withdrawn'] is True
+    assert api.post(f'/evidence/{eid}/publish', headers=w['m']
+                    ).status_code == 409
 
 
 # BULK -------------------------------------------------------------------------

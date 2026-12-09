@@ -18,6 +18,7 @@ import { putVerification } from '@/lib/evidence/api'
 import { formatResult, quantityLabel } from '@/lib/evidence/format'
 import { submittedLine, type Fact } from '@/lib/moderationCard'
 import type { VerificationRow } from '@/lib/moderationQueues'
+import { verificationBlockOf } from '@/lib/verificationRights'
 import { formatDay } from '@/lib/utils'
 import ModerationItemCard, { type CardAction } from './ModerationItemCard'
 
@@ -70,9 +71,11 @@ export default function VerificationQueue({
     }
   }
 
-  const actionsOf = (record: VerificationRow['record']): CardAction[] => {
+  const actionsOf = (record: VerificationRow['record'], identityWithdrawn: boolean): CardAction[] => {
     const state = record.verification?.state ?? 'unverified'
     const actions: CardAction[] = []
+    // the route answers 409 for a record of a withdrawn component (8.190)
+    if (verificationBlockOf({ identityWithdrawn })) return actions
     if (state !== 'accredited') {
       actions.push({
         key: 'accredited', label: 'Mark accredited', icon: BadgeCheck, kind: 'outline',
@@ -98,7 +101,7 @@ export default function VerificationQueue({
         <Card><CardContent className="p-4 text-sm text-muted-foreground">Nothing is waiting for a review.</CardContent></Card>
       ) : (
         <ul className="grid gap-3 xl:grid-cols-2">
-          {rows.map(({ record, piece }) => (
+          {rows.map(({ record, piece, identityWithdrawn }) => (
             <li key={record._id} className="min-w-0">
               <ModerationItemCard
                 title={`${piece?.catalog_number != null ? `#${piece.catalog_number} ` : ''}${piece?.name || record.identity_id}`}
@@ -112,7 +115,8 @@ export default function VerificationQueue({
                 meta={submittedLine('Recorded', record.recorded_by_username, record.created)}
                 facts={factsOf(record)}
                 note={record.notes}
-                actions={actionsOf(record)}
+                warning={verificationBlockOf({ identityWithdrawn })}
+                actions={actionsOf(record, identityWithdrawn)}
               />
             </li>
           ))}

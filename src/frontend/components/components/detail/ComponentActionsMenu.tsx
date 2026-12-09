@@ -84,6 +84,7 @@ import {
 } from '@/lib/componentDetail'
 import { downloadExport, isCeroMaterial, passportExports } from '@/lib/exports'
 import { useMe } from '@/lib/me'
+import { forgetRecentComponent, useRecentUserId } from '@/lib/recentComponents'
 import { canEditVersion } from '@/lib/snapshotEdit'
 import { useReadOnly } from '@/components/common/ReadOnlyProvider'
 import { buildGeometryDownloadItems } from '@/lib/snapshotGeometryDownloads'
@@ -255,6 +256,7 @@ export default function ComponentActionsMenu({ catalog, snapshots, versionsKnown
   const identityId = String(identity._id ?? '')
   const router = useRouter()
   const { data: session } = useSession()
+  const recentUserId = useRecentUserId()
   const { me, isAdmin, moderates, rolesIn } = useMe()
   const wide = useMediaQuery('(min-width: 640px)')
   const readOnly = useReadOnly()
@@ -297,7 +299,10 @@ export default function ComponentActionsMenu({ catalog, snapshots, versionsKnown
       confirmLabel: 'Delete',
       destructive: true,
     })
-    if (sure) await deleteComponent(identityId, (path) => router.push(path))
+    if (sure) {
+      await deleteComponent(identityId, (path) => router.push(path),
+        () => { if (recentUserId) forgetRecentComponent(recentUserId, identityId) })
+    }
   }
   const exportsOf = passportExports(identityId, identity.catalog_number, identity.material)
   const download = (url: string, filename: string) => {

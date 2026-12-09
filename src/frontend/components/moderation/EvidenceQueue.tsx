@@ -19,6 +19,7 @@ import { EVIDENCE_METHOD_LABELS, VERIFICATION_STATE_LABELS, vocabLabel } from '@
 import { backendJson } from '@/lib/backend'
 import { deleteEvidence, evidenceAction, loadPending } from '@/lib/evidence/api'
 import { formatResult, quantityLabel } from '@/lib/evidence/format'
+import { evidencePublishBlockOf } from '@/lib/publishRights'
 import { useMe } from '@/lib/me'
 import { isOwnRecord, submittedLine, type Fact } from '@/lib/moderationCard'
 import { formatDay } from '@/lib/utils'
@@ -100,7 +101,9 @@ export default function EvidenceQueue({
     throw err
   }
 
-  const actionsOf = (row: PendingEvidenceItem): CardAction[] => [
+  const actionsOf = (row: PendingEvidenceItem): CardAction[] => {
+    const block = evidencePublishBlockOf(row)
+    return [
     {
       key: 'delete', label: 'Delete record', icon: Trash2, kind: 'icon',
       confirm: 'Delete this record? This cannot be undone.',
@@ -115,13 +118,14 @@ export default function EvidenceQueue({
         try { await evidenceAction(row.id, 'reject', { reason }); done('Rejected') } catch (err) { failed(err, 'Reject') }
       },
     },
-    {
-      key: 'publish', label: 'Publish', icon: Check, kind: 'primary',
+    ...(block ? [] : [{
+      key: 'publish', label: 'Publish', icon: Check, kind: 'primary' as const,
       run: async () => {
         try { await evidenceAction(row.id, 'publish'); done('Published') } catch (err) { failed(err, 'Publish') }
       },
-    },
+    }]),
   ]
+  }
 
   return (
     <section className="space-y-3" aria-label="Evidence waiting for moderation">
@@ -151,9 +155,9 @@ export default function EvidenceQueue({
                   openHref={`/components/${encodeURIComponent(row.identity_id)}`}
                   meta={submittedLine('Submitted', row.recorded_by_username, row.created)}
                   facts={evidenceFacts(row, detail?.record ?? null)}
-                  warning={!row.identity_published
+                  warning={evidencePublishBlockOf(row) ?? (!row.identity_published
                     ? `Its component is not published yet: publish the waiting snapshot first${row.pending_snapshot_id ? ' (see the Snapshots tab)' : ''}.`
-                    : null}
+                    : null)}
                   actions={actionsOf(row)}
                 />
               </li>

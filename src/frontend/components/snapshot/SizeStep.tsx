@@ -22,6 +22,7 @@ export function SizeStep({
   column,
   currentSize,
   batch,
+  noBatchProxy,
 }: {
   mode: FormMode
   values: FormValues
@@ -32,14 +33,21 @@ export function SizeStep({
   currentSize: [string, string, string] | null
   /** A draw from a batch: its proxy is the default (8.105). */
   batch?: boolean
+  /** The batch has no current snapshot: no proxy to copy, so the size is asked (8.205). */
+  noBatchProxy?: boolean
 }) {
-  const keeping = (mode === 'correct' || batch === true) && !values.sizeEntered
+  const keeping = (mode === 'correct' || batch === true) && !values.sizeEntered && !noBatchProxy
   const same = mode === 'state' && currentSize
     && values.dims.every((v, i) => Number(v.replace(',', '.')) === Number(currentSize[i]))
 
   return (
     <div className="space-y-4">
-      {(mode === 'correct' || batch) && (
+      {noBatchProxy && (
+        <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">
+          This batch has no current snapshot, so there is no proxy to copy: give the size of its elements.
+        </p>
+      )}
+      {(mode === 'correct' || (batch && !noBatchProxy)) && (
         <div className="space-y-2 rounded-md border border-border p-3">
           <div className="flex items-center gap-2">
             <Checkbox id="sf-size-again" checked={values.sizeEntered}

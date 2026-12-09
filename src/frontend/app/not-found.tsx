@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import BackgroundMesh from '@/components/components/BackgroundMesh'
+import ForgetRecentComponent from '@/components/layout/ForgetRecentComponent'
 
 export const metadata = {
   title: '404 - Page not found',
@@ -10,6 +11,8 @@ export const metadata = {
 export default function NotFound() {
   return (
       <div className="relative min-h-[70vh] md:min-h-[88vh] grid place-items-center px-4 py-16 text-foreground">
+        {/* a component page that is gone leaves the Recent list (8.203) */}
+        <ForgetRecentComponent />
         {/* Background Mesh */}
         <BackgroundMesh
         className="absolute inset-0 -z-10"

@@ -8,20 +8,20 @@
 import { useEffect, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 
-import type { CatalogRow } from '@/generated/CatalogModels'
+import type { ComponentRow } from '@/generated/CatalogModels'
 import { ORIGINAL_FUNCTION_LABELS, type OriginalFunction } from '@/generated/Vocab'
 import { Button } from '@/components/ui/button'
 import { backendJson, BackendError } from '@/lib/backend'
 import { uuidFromScan } from '@/lib/scanIds'
 import { TagField } from './TagField'
 
-type Lookup = { state: 'loading' } | { state: 'ok'; row: CatalogRow } | { state: 'missing'; text: string }
+type Lookup = { state: 'loading' } | { state: 'ok'; row: ComponentRow } | { state: 'missing'; text: string }
 
 function useParentLookup(id: string): Lookup {
   const [found, setFound] = useState<{ id: string; lookup: Lookup } | null>(null)
   useEffect(() => {
     let cancelled = false
-    backendJson<CatalogRow>(`/identities/${encodeURIComponent(id)}?expand=shallow`)
+    backendJson<ComponentRow>(`/identities/${encodeURIComponent(id)}?expand=shallow`)
       .then((row) => { if (!cancelled) setFound({ id, lookup: { state: 'ok', row } }) })
       .catch((err) => {
         if (cancelled) return

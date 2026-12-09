@@ -28,6 +28,15 @@ export function isFirstPublish(rows: readonly { status?: string | null }[]): boo
 export const IDENTITY_WITHDRAWN_PUBLISH =
   'This component is withdrawn: reinstate it before publishing this snapshot.'
 
+/** What the evidence queue says on a card whose component is withdrawn (I28: the route answers 409). */
+export const IDENTITY_WITHDRAWN_PUBLISH_EVIDENCE =
+  'This component is withdrawn: reinstate it before publishing this record.'
+
+/** Why a pending evidence record of the queue has no Publish, or null: the component is withdrawn. */
+export function evidencePublishBlockOf(row: { identity_withdrawn?: boolean | null }): string | null {
+  return row.identity_withdrawn ? IDENTITY_WITHDRAWN_PUBLISH_EVIDENCE : null
+}
+
 /**
  * Why a pending version of the queue has no Publish: the element is withdrawn (8.190), else what
  * the parents say (`parentsRefusePublish`, or 'loading' until they answered). Null: it can be

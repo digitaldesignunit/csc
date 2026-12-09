@@ -454,11 +454,18 @@ async def put_verification(
     recorder nor a performer --- no admin exception (8.12, I27); a reviewer
     never sets ``self_attested``. The server sets ``by`` and ``at``;
     ``accredited`` needs a note and an accreditation covering the standard
-    (I22). Changing the state of a published record recomputes the fold."""
+    (I22). Changing the state of a published record recomputes the fold.
+    409 for a record of a withdrawn component, whoever asks (8.190)."""
     loaded = await load_evidence(request, current_user, evidence_id, None,
                                  files=True)
     record, identity = loaded.record, loaded.identity
     viewer = loaded.viewer
+    if (identity or {}).get('withdrawn'):
+        # any state change on a record of a withdrawn element, an admin too;
+        # on a published record it would recompute the element's properties
+        # (8.190, as for attachments)
+        raise HTTPException(status_code=409,
+                            detail='The component is withdrawn.')
     if body.state not in VERIFICATION_STATES:
         raise problem_http('state', f'one of {list(VERIFICATION_STATES)}')
     current = (record.get('verification') or {}).get('state') or 'unverified'

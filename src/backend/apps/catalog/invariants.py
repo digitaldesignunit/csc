@@ -336,11 +336,21 @@ def check_i17(corpus: Corpus) -> Iterable[Violation]:
 
 def _batch_sizes(corpus: Corpus) -> Dict[str, int]:
     """Identity id --> recorded size, for every batch (8.105): the
-    quantity of its current snapshot when it is above one."""
+    quantity of its current snapshot when it is above one; without a current
+    snapshot that of the newest snapshot that was ever published (8.205)."""
     quantity = {s['_id']: s.get('quantity') or 1 for s in corpus.snapshots}
+    grouped = _by_identity(corpus)
     sizes = {}
     for identity in corpus.identities:
-        size = quantity.get(identity.get('current_snapshot_id'), 1)
+        current = identity.get('current_snapshot_id')
+        if current:
+            size = quantity.get(current, 1)
+        else:
+            ever = [s for s in grouped.get(identity['_id'], [])
+                    if s.get('status') in EVER_PUBLISHED_STATUSES
+                    and not s.get('superseded_by')]
+            size = (max(ever, key=lambda s: s['version']).get('quantity')
+                    or 1) if ever else 1
         if size > 1:
             sizes[identity['_id']] = size
     return sizes

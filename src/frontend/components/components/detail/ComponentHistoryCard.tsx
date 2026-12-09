@@ -20,7 +20,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import type { CatalogComponent } from '@/generated/CatalogModels'
+import type { CatalogComponent, ComponentRow } from '@/generated/CatalogModels'
 import { primarySnapshot, type CatalogShallowRow } from '@/generated/catalogExtras'
 import type { SnapshotSummaryItem } from '@/generated/SnapshotModels'
 import { BackendError, backendJson } from '@/lib/backend'
@@ -65,7 +65,7 @@ function useParents(parentIds: string[]) {
     let cancelled = false
     Promise.all(parentIds.map(async (id) => {
       try {
-        const row = await backendJson<CatalogShallowRow>(`/identities/${encodeURIComponent(id)}?expand=shallow`)
+        const row = await backendJson<ComponentRow>(`/identities/${encodeURIComponent(id)}?expand=shallow`)
         return { id, catalogNumber: row.catalog_number }
       } catch {
         return { id, catalogNumber: null }

@@ -23,6 +23,20 @@ def viewer_etag(etag: str, user: Optional[User]) -> str:
     return hashlib.sha256(f'{etag}::anonymous'.encode('utf-8')).hexdigest()
 
 
+# The snapshot file routes (photo, preview, meshes, point clouds, proxies,
+# capture fixtures; 8.200): five minutes, for this browser only, and the
+# answer depends on who asks (the access check runs before a 304).
+SNAPSHOT_FILE_CACHE = 'private, max-age=300'
+
+
+def snapshot_file_headers(etag: str) -> Dict[str, str]:
+    """The three headers of a snapshot file answer, a 200 and a 304 alike:
+    ``Cache-Control: private, max-age=300``, ``Vary: Authorization`` (the web
+    proxy turns it into ``Vary: Cookie``, so a browser does not show after
+    sign-out what it kept while signed in) and the ``ETag``."""
+    return viewer_headers(etag=etag, cache_control=SNAPSHOT_FILE_CACHE)
+
+
 def viewer_headers(*, anonymous_public: bool = False,
                    etag: Optional[str] = None,
                    cache_control: Optional[str] = None) -> Dict[str, str]:

@@ -8,11 +8,8 @@ Proxies of a snapshot as meshes, and their deviation maps.
 """
 
 import os
-from typing import Annotated, Optional
-
-from fastapi import APIRouter, Header, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
 
 from apps.catalog.geometry_mesh_export import (
     mesh_export_extension,
@@ -21,13 +18,15 @@ from apps.catalog.geometry_mesh_export import (
 from apps.catalog.proxies.primitives import proxy_mesh
 from limiter import local_limiter, signed_in_or_ip
 from .access import load_snapshot
-from .catalog_common import not_modified_response
 from logging_setup import get_logger
 from .snapshot_common import (
     MESH_RATE,
     OptionalUser,
     _http_mesh_format,
     _mesh_export_attachment_response,
+    derived_etag,
+    snapshot_file_not_modified,
+    snapshot_file_response,
 )
 
 
@@ -63,6 +62,10 @@ async def get_snapshot_proxy_mesh(
     proxies = (doc.get('geometry') or {}).get('proxies') or []
     if index < 0 or index >= len(proxies):
         raise HTTPException(status_code=404, detail='Proxy not found')
+    etag = derived_etag(doc, 'proxy-mesh', index, fmt)
+    not_modified = snapshot_file_not_modified(request, etag)
+    if not_modified is not None:
+        return not_modified
     try:
         body = await run_in_threadpool(_proxy_mesh_bytes, proxies[index], fmt)
     except ValueError as exc:
@@ -76,7 +79,7 @@ async def get_snapshot_proxy_mesh(
 
     file_ext = mesh_export_extension(fmt)  # type: ignore[arg-type]
     filename = f'{snapshot_id}_proxy_{index}.{file_ext}'
-    return _mesh_export_attachment_response(body, filename, fmt)
+    return _mesh_export_attachment_response(body, filename, fmt, etag)
 
 
 @router.get(
@@ -89,7 +92,6 @@ async def get_snapshot_deviation_map(
     snapshot_id: str,
     index: int,
     face: str,
-    if_none_match: Annotated[Optional[str], Header()] = None,
 ):
     """
     Channels (spec appendix B): R = distance (``value * scale_mm +
@@ -112,9 +114,6 @@ async def get_snapshot_deviation_map(
             or not path.startswith(os.path.normpath(root) + os.sep) \
             or not os.path.isfile(path):
         raise HTTPException(status_code=404, detail='Deviation map not found')
-    etag = f'"{doc.get("etag")}-{index}-{face}"'
-    if if_none_match and if_none_match == etag:
-        return not_modified_response(etag)
-    return FileResponse(
-        path, media_type='image/png',
-        headers={'ETag': etag, 'Cache-Control': 'private, max-age=86400'})
+    etag = derived_etag(doc, 'deviation-map', index, face)
+    return snapshot_file_not_modified(request, etag)         or snapshot_file_response(
+            path, media_type='image/png', filename=None, etag=etag)

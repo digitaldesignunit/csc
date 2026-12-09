@@ -1,5 +1,5 @@
 // Auto-generated from backend OpenAPI schema
-// Generated on: 2026-11-08T17:18:33.180Z
+// Generated on: 2026-12-07T12:28:24.853Z
 // Source: http://127.0.0.1:8792/schema/evidence
 import type { Actor, StatusChange } from './CatalogModels';
 import type { Tombstone } from './AccessModels';
@@ -93,6 +93,7 @@ export interface PendingEvidenceItem {
   material?: string | null;
   dataset?: string | null;
   identity_published?: boolean;
+  identity_withdrawn?: boolean;
   pending_snapshot_id?: string | null;
 }
 

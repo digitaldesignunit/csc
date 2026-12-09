@@ -12,7 +12,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 
-export type RecentComponent = { id: string; label: string }
+import { withoutComponent, type RecentComponent } from './recentList'
+
+export type { RecentComponent }
 
 const PREFIX = 'csc-recent-components'
 const LEGACY_KEY = PREFIX
@@ -75,6 +77,13 @@ function removeLegacyKey(): void {
   } catch {
     // storage blocked: nothing was kept
   }
+}
+
+/** Takes one component out of the user's list: it was deleted or is gone (8.203). */
+export function forgetRecentComponent(userId: string, id: string): void {
+  const before = read(userId)
+  const after = withoutComponent(before, id)
+  if (after.length !== before.length) write(userId, after)
 }
 
 export function recordRecentComponent(userId: string, item: RecentComponent): void {

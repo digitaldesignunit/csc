@@ -16,8 +16,9 @@ What is copied:
   ``position_in_work``: those stay as each target has them (set per piece).
 * with ``--contractor`` (and ``--contractor-url``): the organisation that
   performed the deinstallation is first added to the source's
-  ``origin.performed_by`` (its website into ``origin.notes``, since an actor
-  has no link field), then copied with the rest.
+  ``origin.performed_by`` (its website as a line in ``origin.notes``; the
+  script does not fill the ``url`` an actor can carry), then copied with the
+  rest.
 * from the source's v0 capture: ``--capture-fields`` (default ``method``,
   ``device``, ``software``, ``coordinate_system``). ``markers`` and
   ``fixtures`` are never copied: they belong to one scan.
@@ -247,8 +248,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                              ' added to origin.performed_by (role operator) '
                              'of the source first, then copied with it')
     parser.add_argument('--contractor-url',
-                        help='its website; an actor has no link field, so it '
-                             'goes into origin.notes')
+                        help='its website, written as a line into '
+                             'origin.notes (this script does not set the '
+                             'url field of the actor)')
     parser.add_argument('--set-capture', action='append', default=[],
                         metavar='FIELD=VALUE',
                         help='set a v0 capture field to this value on every '

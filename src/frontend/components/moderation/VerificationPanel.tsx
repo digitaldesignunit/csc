@@ -23,6 +23,7 @@ import { VERIFICATION_STATE_LABELS, vocabLabel } from '@/generated/Vocab'
 import { putVerification } from '@/lib/evidence/api'
 import { VERIFICATION_NOTES, verificationClass } from '@/lib/evidence/format'
 import { useMe } from '@/lib/me'
+import { verificationControlsOf } from '@/lib/verificationRights'
 import { formatDay } from '@/lib/utils'
 
 const DAKKS_ID = /^D-[A-Z]{2}-\d{5}-\d{2}-\d{2}$/
@@ -84,10 +85,13 @@ function AccreditationNote({ actor }: { actor: Actor }) {
 export default function VerificationPanel({
   record,
   dataset,
+  identityWithdrawn = false,
   onChanged,
 }: {
   record: EvidenceView
   dataset: string | null | undefined
+  /** The component is withdrawn: the panel shows the state only (8.190). */
+  identityWithdrawn?: boolean
   onChanged?: () => void
 }) {
   const router = useRouter()
@@ -101,10 +105,10 @@ export default function VerificationPanel({
 
   const isRecorder = !!me && record.recorded_by_user_id === me._id
   const isPerformer = !!me && performers.some((a) => a.user_id === me._id)
-  const soft = state === 'unverified' || state === 'self_attested'
-  const canSelfAttest = isRecorder && isPerformer && soft
   const reviewerRole = isAdmin || rolesIn(dataset).includes('reviewer')
-  const canReview = reviewerRole && !isRecorder && !isPerformer
+  const { canSelfAttest, canReview, needsSecondPerson } = verificationControlsOf({
+    state, identityWithdrawn, isRecorder, isPerformer, reviewerRole,
+  })
   const reviewable = ['reviewed', 'accredited', 'unverified'].filter((s) => s !== state)
 
   const set = async (next: string, withNote?: string) => {
@@ -170,7 +174,7 @@ export default function VerificationPanel({
           </div>
         </div>
       )}
-      {reviewerRole && !canReview && state !== 'reviewed' && state !== 'accredited' && (isRecorder || isPerformer) && (
+      {needsSecondPerson && (
         <p className="text-xs text-muted-foreground">
           You recorded or performed this: a second person has to review it.
         </p>

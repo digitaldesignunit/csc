@@ -27,7 +27,7 @@ import { Button } from '@/components/ui/button'
 import { WriteButton } from '@/components/ui/write-button'
 import ReasonDialog from '@/components/moderation/ReasonDialog'
 import { backendJson } from '@/lib/backend'
-import { snapshotButtons } from '@/lib/lifecycleRights'
+import { REINSTATE_FIRST, heldByWithdrawal, snapshotButtons } from '@/lib/lifecycleRights'
 import { useMe } from '@/lib/me'
 import { usePublishCheck } from '@/lib/publishCheck'
 import { useConfirm } from '@/components/common/ConfirmDialog'
@@ -75,13 +75,16 @@ export default function SnapshotLifecycleActions({ snapshot, dataset, onChanged,
   const isAuthor = !!snapshot.added_by_user_id && snapshot.added_by_user_id === me._id
   const isModerator = moderates(dataset)
   const { status } = snapshot
-  const show = snapshotButtons({
+  const facts = {
     isAuthor, isAdmin, isModerator, isContributor: rolesIn(dataset).includes('contributor'),
     status, superseded: !!snapshot.superseded_by, isCurrent: !!snapshot.is_current, hasOpenSnapshot, identityWithdrawn,
     // until the parents answered, the button is not offered
     publishBlock: publishCheck.state === 'blocked' ? publishCheck.reason
       : publishCheck.state === 'loading' ? 'loading' : null,
-  })
+  }
+  const show = snapshotButtons(facts)
+  // a withdrawn component holds some back: shown disabled, with the reason (8.203)
+  const held = heldByWithdrawal(facts)
 
   const run = async (label: string, path: string, body?: unknown) => {
     setBusy(true)
@@ -126,9 +129,9 @@ export default function SnapshotLifecycleActions({ snapshot, dataset, onChanged,
   }
   const quiet = (fn: () => Promise<void>) => () => { fn().catch(() => undefined) }
 
-  if (show.submit) {
+  if (show.submit || held.submit) {
     add('submit', (
-      <WriteButton size="sm" className={buttonClass} disabled={busy}
+      <WriteButton size="sm" className={buttonClass} disabled={busy || !!held.submit} title={held.submit ? REINSTATE_FIRST : undefined}
         onClick={quiet(() => run('submitted', `${base}/submit`))}>
         <Send className="mr-1 h-3 w-3" />Submit
       </WriteButton>
@@ -153,9 +156,9 @@ export default function SnapshotLifecycleActions({ snapshot, dataset, onChanged,
   if (publishCheck.state === 'blocked' && isModerator && status === 'pending' && (!only || only.includes('publish'))) {
     buttons.push(<span key="publish-blocked" role="note" className="text-[11px] text-muted-foreground">{publishCheck.reason}</span>)
   }
-  if (show.publish) {
+  if (show.publish || held.publish) {
     add('publish', (
-      <WriteButton size="sm" className={buttonClass} disabled={busy}
+      <WriteButton size="sm" className={buttonClass} disabled={busy || !!held.publish} title={held.publish ? REINSTATE_FIRST : undefined}
         onClick={quiet(() => run('published', `${base}/publish?promote=1`))}>
         <Check className="mr-1 h-3 w-3" />Publish
       </WriteButton>
@@ -178,9 +181,10 @@ export default function SnapshotLifecycleActions({ snapshot, dataset, onChanged,
       </Button>
     ))
   }
-  if (show.promote) {
+  if (show.promote || held.promote) {
     add('promote', (
-      <WriteButton size="sm" variant="outline" className={buttonClass} disabled={busy}
+      <WriteButton size="sm" variant="outline" className={buttonClass} disabled={busy || !!held.promote}
+        title={held.promote ? REINSTATE_FIRST : undefined}
         onClick={quiet(() => run('made current', `${base}/promote`))}>
         <Star className="mr-1 h-3 w-3" />Make current
       </WriteButton>
@@ -194,9 +198,10 @@ export default function SnapshotLifecycleActions({ snapshot, dataset, onChanged,
       </WriteButton>
     ))
   }
-  if (show.reinstate) {
+  if (show.reinstate || held.reinstate) {
     add('reinstate', (
-      <WriteButton size="sm" variant="outline" className={buttonClass} disabled={busy}
+      <WriteButton size="sm" variant="outline" className={buttonClass} disabled={busy || !!held.reinstate}
+        title={held.reinstate ? REINSTATE_FIRST : undefined}
         onClick={quiet(() => run('reinstated', `${base}/reinstate`))}>
         <ArchiveRestore className="mr-1 h-3 w-3" />Reinstate
       </WriteButton>
@@ -212,6 +217,9 @@ export default function SnapshotLifecycleActions({ snapshot, dataset, onChanged,
   }
 
   if (buttons.length === 0) return null
+  if (Object.keys(held).some((key) => !only || only.includes(key as SnapshotAction))) {
+    buttons.push(<span key="withdrawn-note" role="note" className="text-[11px] text-muted-foreground">{REINSTATE_FIRST}</span>)
+  }
 
   return (
     <>

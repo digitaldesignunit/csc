@@ -15,7 +15,7 @@ import Link from 'next/link'
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, PackagePlus } from 'lucide-react'
 
 import type { DatasetView } from '@/generated/AccessModels'
-import type { CatalogComponent, CatalogRow, ComponentSnapshot } from '@/generated/CatalogModels'
+import type { CatalogComponent, ComponentRow, ComponentSnapshot } from '@/generated/CatalogModels'
 import { primarySnapshot } from '@/generated/catalogExtras'
 import { ORIGINAL_FUNCTION_LABELS, type OriginalFunction } from '@/generated/Vocab'
 import SnapshotPhotoCapture from '@/components/photos/SnapshotPhotoCapture'
@@ -153,10 +153,11 @@ export default function SnapshotForm(props: SnapshotFormProps) {
   const [datasetsAttempt, setDatasetsAttempt] = useState(0)
   const [catalog, setCatalog] = useState<CatalogComponent | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [parentRow, setParentRow] = useState<CatalogRow | null>(null)
+  const [parentRow, setParentRow] = useState<ComponentRow | null>(null)
   const [parentRead, setParentRead] = useState(false)
   // a draw (8.105): the only parent is a batch; `remaining` is derived by the backend
-  const [batch, setBatch] = useState<{ id: string; size: number; remaining: number } | null>(null)
+  // `noProxy`: the batch has no current snapshot, so there is no proxy to copy and the size is asked (8.205)
+  const [batch, setBatch] = useState<{ id: string; size: number; remaining: number; noProxy: boolean } | null>(null)
   const sizeOffered = useRef(false)
   // once the user picks a dataset the default never overrides it
   const datasetTouched = useRef(false)
@@ -241,7 +242,7 @@ export default function SnapshotForm(props: SnapshotFormProps) {
     }
     let cancelled = false
     setParentRead(false)
-    backendJson<CatalogRow>(`/identities/${encodeURIComponent(firstParent)}?expand=shallow`)
+    backendJson<ComponentRow>(`/identities/${encodeURIComponent(firstParent)}?expand=shallow`)
       .then((row) => { if (!cancelled) { setParentRow(row); setParentRead(true) } })
       .catch(() => { if (!cancelled) { setParentRow(null); setParentRead(true) } })
     return () => { cancelled = true }
@@ -249,6 +250,7 @@ export default function SnapshotForm(props: SnapshotFormProps) {
 
   const soleParent = values.parents.length === 1 ? firstParent : null
   const batchSize = parentRow && soleParent === parentRow._id ? (parentRow.quantity ?? 1) : 1
+  const batchNoProxy = !parentRow?.current_snapshot_id
   useEffect(() => {
     if (mode !== 'cut' || !soleParent || batchSize <= 1) {
       setBatch(null)
@@ -259,9 +261,12 @@ export default function SnapshotForm(props: SnapshotFormProps) {
       .then((body) => {
         if (cancelled) return
         if (typeof body.remaining === 'number') {
-          setBatch({ id: soleParent, size: batchSize, remaining: body.remaining })
-          // the batch's proxy describes each piece: a size of its own is the exception
-          if (!sizeOffered.current) {
+          setBatch({ id: soleParent, size: batchSize, remaining: body.remaining, noProxy: batchNoProxy })
+          if (batchNoProxy) {
+            // no current snapshot, no proxy to copy: the size is asked (8.205)
+            setValues((v) => (v.sizeEntered ? v : { ...v, sizeEntered: true }))
+          } else if (!sizeOffered.current) {
+            // the batch's proxy describes each piece: a size of its own is the exception
             sizeOffered.current = true
             setValues((v) => ({ ...v, sizeEntered: false }))
           }
@@ -271,7 +276,7 @@ export default function SnapshotForm(props: SnapshotFormProps) {
       })
       .catch(() => { if (!cancelled) setBatch(null) })
     return () => { cancelled = true }
-  }, [mode, soleParent, batchSize])
+  }, [mode, soleParent, batchSize, batchNoProxy])
 
   // The default dataset: the first parent's when it is one the user contributes
   // to, else the first of theirs. A cut waits for its parent when the link names
@@ -333,7 +338,7 @@ export default function SnapshotForm(props: SnapshotFormProps) {
     },
     dimensions: values.dims,
     sizeEntered: values.sizeEntered,
-    draw: batch ? { remaining: batch.remaining } : undefined,
+    draw: batch ? { remaining: batch.remaining, noProxy: batch.noProxy } : undefined,
   }), [mode, values, tagId, batch])
 
   const stepProblems = (id: StepId): Problem[] => {
@@ -614,7 +619,7 @@ export default function SnapshotForm(props: SnapshotFormProps) {
         <section className="space-y-4 border-t border-border pt-6">
           <h2 className="text-lg font-semibold">Size</h2>
           <SizeStep mode={mode} values={values} set={set} column={column} currentSize={currentSize}
-            batch={batch !== null} />
+            batch={batch !== null} noBatchProxy={batch?.noProxy === true} />
         </section>
       )}
 
