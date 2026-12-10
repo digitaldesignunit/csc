@@ -84,8 +84,6 @@ export default function ComponentPageView({
   isViewingLive,
   snapshotStatus,
   layoutId,
-  basePath,
-  keepQuery = '',
 }: {
   catalog: CatalogComponent
   snapshots: SnapshotSummaryItem[]
@@ -100,10 +98,6 @@ export default function ComponentPageView({
   snapshotStatus?: string | null
   /** `?layout=<evidence id>` (decision 8.178): a layout record the viewer draws in addition. */
   layoutId?: string
-  /** the address of this page, for the links of the snapshot rail (default `/components/<component id>`) */
-  basePath?: string
-  /** query parts the snapshot links keep, without the leading `?` */
-  keepQuery?: string
 }) {
   const { data: session } = useSession()
   const router = useRouter()
@@ -121,11 +115,10 @@ export default function ComponentPageView({
   const identityId = String(identity._id ?? '')
   const visibility = useDatasetVisibility(
     identity.dataset, !!session?.user && identity.is_public === false)
-  const resolvedBase = basePath ?? `/components/${encodeURIComponent(identityId)}`
+  const base = `/components/${encodeURIComponent(identityId)}`
   // links of the snapshot rail: the current snapshot is the bare address, any other is `?snapshot=<id>`
   const hrefFor = ({ id, current }: { id: string; current: boolean }) => {
-    const parts = [current ? '' : `snapshot=${encodeURIComponent(id)}`, keepQuery].filter(Boolean)
-    return parts.length ? `${resolvedBase}?${parts.join('&')}` : resolvedBase
+    return current ? base : `${base}?snapshot=${encodeURIComponent(id)}`
   }
   const banners = bannersOf({
     identity: identity as never,

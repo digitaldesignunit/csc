@@ -142,21 +142,3 @@ test('the sign-in gate covers the prefixes it always did, and public pages stay 
   assert.ok(isApiPath('/api/backend/x') && isApiPath('/api/auth/session'))
   assert.ok(!isApiPath('/apiary'))
 })
-
-test('devFrames opens frame-src and frame-ancestors to the same origin in development only', () => {
-  const on = directives(buildCsp({ nonce: 'abc', dev: true, devFrames: true }))
-  assert.deepEqual(on['frame-src'], ["'self'"])
-  assert.deepEqual(on['frame-ancestors'], ["'self'"])
-  // a production policy ignores the flag
-  const prod = directives(buildCsp({ nonce: 'abc', devFrames: true }))
-  assert.deepEqual(prod['frame-src'], ["'none'"])
-  assert.deepEqual(prod['frame-ancestors'], ["'none'"])
-  // the production policy is byte-identical with and without the flag, and for any nonce
-  assert.equal(buildCsp({ nonce: 'abc', devFrames: true }), buildCsp({ nonce: 'abc' }))
-  assert.equal(buildCsp({ nonce: 'abc', devFrames: true, staticBaseUrl: 'https://static.example.org' }),
-    buildCsp({ nonce: 'abc', staticBaseUrl: 'https://static.example.org' }))
-  // and development without the flag keeps 'none'
-  const dev = directives(buildCsp({ nonce: 'abc', dev: true }))
-  assert.deepEqual(dev['frame-src'], ["'none'"])
-  assert.deepEqual(dev['frame-ancestors'], ["'none'"])
-})

@@ -31,12 +31,6 @@ export type CspOptions = {
   dev?: boolean
   /** NEXT_PUBLIC_STATIC_BASE_URL: images only come from there besides the app */
   staticBaseUrl?: string
-  /**
-   * Local development of the design prototype only (`/dev/design`): the review
-   * page frames pages of the same origin, so `frame-src` and `frame-ancestors`
-   * are `'self'` instead of `'none'`. The proxy never sets it outside `next dev`.
-   */
-  devFrames?: boolean
 }
 
 /** 128 random bits, base64. */
@@ -60,8 +54,7 @@ export function staticOrigin(value: string | undefined): string | null {
   }
 }
 
-export function buildCsp({ nonce, dev = false, staticBaseUrl, devFrames = false }: CspOptions): string {
-  const frames = dev && devFrames ? ["'self'"] : ["'none'"]
+export function buildCsp({ nonce, dev = false, staticBaseUrl }: CspOptions): string {
   const staticHost = staticOrigin(staticBaseUrl)
   const directives: Array<[string, string[]]> = [
     ['default-src', ["'self'"]],
@@ -73,11 +66,11 @@ export function buildCsp({ nonce, dev = false, staticBaseUrl, devFrames = false 
     ['font-src', ["'self'"]],
     ['worker-src', ["'self'", 'blob:']],
     ['media-src', ["'self'", 'blob:']],
-    ['frame-src', frames],
+    ['frame-src', ["'none'"]],
     ['object-src', ["'none'"]],
     ['base-uri', ["'none'"]],
     ['form-action', ["'self'"]],
-    ['frame-ancestors', frames],
+    ['frame-ancestors', ["'none'"]],
   ]
   return directives.map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ')
 }
