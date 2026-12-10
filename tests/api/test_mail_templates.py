@@ -1,8 +1,9 @@
 """
 Mail templates (decision 8.138 e): every mail is a Jinja2 template as HTML and
-plain text, autoescaped, in the site's colour theme with no logo, no image and
-no resource from outside; the admin page previews them and sends a test to the
-signed-in admin.
+plain text, autoescaped, in the site's colour theme; the HTML has two images, the
+logo in the header in a light and a dark version (the dark one swapped in by the dark scheme),
+loaded from the site, and no other resource from outside; the
+admin page previews them and sends a test to the signed-in admin.
 """
 
 from __future__ import annotations
@@ -152,10 +153,27 @@ def test_the_site_theme_and_nothing_from_outside(kind):
     for colour in ('#f2f2f2', '#ffffff', '#000000', '#d9d9d9', '#333333',
                    '#ef509c', '#002cff'):
         assert colour in html, colour
-    # the wordmark is text; no logo, no image, no outside resource
+    # two images, the logo in the header (light and dark), from the site; no other outside resource
     assert 'Catalog of Second Chances' in html
-    assert '<img' not in html.lower()
-    for pattern in (r'src\s*=', r'url\(', r'@import', r'<link\b', r'<script',
+    images = re.findall(r'<img\b[^>]*>', html, re.I)
+    assert len(images) == 2
+    light, dark = images
+    base = CONFIG['frontend_url'].rstrip('/')
+    assert re.findall(r'src="([^"]*)"', light) == [f'{base}/logo/csc-mail-light.png']
+    assert re.findall(r'src="([^"]*)"', dark) == [f'{base}/logo/csc-mail-dark.png']
+    for image in images:
+        assert 'width="168"' in image and 'height="48"' in image
+        assert 'alt="Catalog of Second Chances"' in image
+    assert len(re.findall(r'src\s*=', html, re.I)) == 2
+    # never both visible by default: the dark one is hidden inline and for Outlook, and the dark
+    # block of the card is what swaps them
+    assert 'display: none' in dark and 'mso-hide: all' in dark
+    assert 'display: none' not in light
+    assert html.index('<!--[if !mso]><!-->') < html.index(dark) < html.index('<!--<![endif]-->')
+    dark_block = html.split('@media (prefers-color-scheme: dark)')[1].split('</style>')[0]
+    assert '.logo-light { display: none !important; }' in dark_block
+    assert '.logo-dark { display: block !important;' in dark_block
+    for pattern in (r'url\(', r'@import', r'<link\b', r'<script',
                     r'background-image', r'<iframe'):
         assert not re.search(pattern, html, re.I), pattern
     # table layout, charset, viewport and the colour scheme the client may use

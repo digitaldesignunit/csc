@@ -7,6 +7,10 @@
  * at a desktop or a phone width; the plain text is the fallback a client
  * without HTML shows. "Send me a test" mails the chosen one to your own
  * address through the normal send path, and shows the reason when that fails.
+ * The frame has no origin of its own and the site's content policy lets it load
+ * only `data:` images, so the two logos of the mails (light and dark) are
+ * fetched once from the site and put into the preview as `data:` URLs (a real
+ * mail client loads them from the site).
  */
 import { useEffect, useState } from 'react'
 import { Loader2, Send } from 'lucide-react'
@@ -20,10 +24,13 @@ import {
   PREVIEW_WIDTHS,
   previewHtml,
   testFailure,
+  type MailLogos,
   type MailPreviews,
   type PreviewScheme,
   type PreviewWidth,
 } from '@/lib/mailPreview'
+import { LoadingBlock } from '@/components/brand/DiceLoader'
+import { resolveStatic } from '@/lib/utils'
 
 export default function MailTemplatesPage() {
   const [data, setData] = useState<MailPreviews | null>(null)
@@ -34,6 +41,23 @@ export default function MailTemplatesPage() {
   const [format, setFormat] = useState<'html' | 'text'>('html')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
+  const [logos, setLogos] = useState<MailLogos | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const dataUrl = (name: string) => fetch(resolveStatic(`/logo/${name}`))
+      .then((response) => response.blob())
+      .then((blob) => new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(blob)
+      }))
+      .catch(() => null) // the preview then shows the image as a mail client would when it is blocked
+    Promise.all([dataUrl('csc-mail-light.png'), dataUrl('csc-mail-dark.png')])
+      .then(([light, dark]) => { if (!cancelled) setLogos({ light, dark }) })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -80,7 +104,7 @@ export default function MailTemplatesPage() {
 
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
       {!data && !error && (
-        <div className="flex justify-center py-10 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
+        <LoadingBlock />
       )}
 
       {data && (
@@ -141,7 +165,7 @@ export default function MailTemplatesPage() {
                       key={`${mail.kind}-${scheme}`}
                       title={`Preview of the mail: ${mail.label}`}
                       sandbox=""
-                      srcDoc={previewHtml(mail.html, scheme)}
+                      srcDoc={previewHtml(mail.html, scheme, logos)}
                       className="mx-auto block h-[42rem] max-w-full rounded border-0 bg-white"
                       style={{ width: PREVIEW_WIDTHS[width] }}
                     />
