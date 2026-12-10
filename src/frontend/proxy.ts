@@ -62,6 +62,9 @@ export async function proxy(req: NextRequest) {
     nonce,
     dev: process.env.NODE_ENV === 'development',
     staticBaseUrl: process.env.NEXT_PUBLIC_STATIC_BASE_URL || process.env.NEXT_STATIC_BASE_URL,
+    // the design prototype's review page frames pages of this origin (next dev only)
+    devFrames: process.env.NODE_ENV === 'development'
+      && (pathname.startsWith('/dev/design') || req.headers.get('sec-fetch-dest') === 'iframe'),
   })
   const header = cspHeaderName(isReportOnly(process.env.CSC_CSP_REPORT_ONLY))
 

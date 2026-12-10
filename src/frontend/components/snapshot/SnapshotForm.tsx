@@ -529,7 +529,7 @@ export default function SnapshotForm(props: SnapshotFormProps) {
       </nav>
 
       {scanned && (
-        <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+        <p role="status" className="rounded-md border border-warn-foreground/30 bg-warn px-3 py-2 text-sm text-warn-foreground">
           This snapshot comes from a scan. A correction from the web copies only an authored box, not
           scan files, so it is not offered here: name, notes, location and colour are edited in place
           (Edit details), and a wrong scan is corrected with Grasshopper.

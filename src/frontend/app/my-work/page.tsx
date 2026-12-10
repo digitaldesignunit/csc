@@ -78,7 +78,7 @@ function MyWork() {
                       <li key={line.key}>
                         <Link
                           href={`/admin/validation?tab=${line.tab}`}
-                          className="font-medium text-primary underline-offset-4 hover:underline"
+                          className="font-medium text-link underline-offset-4 hover:underline"
                         >
                           {line.text}
                         </Link>
@@ -292,7 +292,7 @@ function MyRecords({ enabled }: { enabled: boolean }) {
                 {results.map((result) => (
                   <li key={result.key} className="flex items-start gap-1.5">
                     {result.ok
-                      ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                      ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600 dark:text-green-400" aria-hidden />
                       : <X className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden />}
                     <span className={result.ok ? undefined : 'text-destructive'}>
                       {result.title}{result.piece ? ` (${result.piece})` : ''}: {result.ok ? 'submitted' : result.message}
@@ -325,10 +325,10 @@ function MyRecords({ enabled }: { enabled: boolean }) {
                         </span>
                       </Link>
                       {row.status === 'draft' && row.identityWithdrawn && (
-                        <p className="mt-0.5 text-xs text-amber-900 dark:text-amber-200">{WITHDRAWN_DRAFT_NOTE}</p>
+                        <p className="mt-0.5 text-xs text-warn-foreground">{WITHDRAWN_DRAFT_NOTE}</p>
                       )}
                       {row.status === 'rejected' && row.reason && (
-                        <p className="mt-0.5 text-xs text-red-800 dark:text-red-300">Reason: {row.reason}</p>
+                        <p className="mt-0.5 text-xs text-bad-foreground">Reason: {row.reason}</p>
                       )}
                     </div>
                   </li>
@@ -356,7 +356,7 @@ function Recent() {
               <li key={item.id}>
                 <Link
                   href={`/components/${encodeURIComponent(item.id)}`}
-                  className="text-primary underline-offset-4 hover:underline"
+                  className="text-link underline-offset-4 hover:underline"
                 >
                   {item.label}
                 </Link>

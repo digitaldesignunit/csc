@@ -62,7 +62,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
       <Card className="w-full max-w-md bg-card/75">
         <CardHeader className="text-center">
           <div className="mb-3 flex justify-center">
-            {done ? <CheckCircle2 className="h-12 w-12 text-primary" aria-hidden /> : <KeyRound className="h-12 w-12 text-primary" aria-hidden />}
+            {done ? <CheckCircle2 className="h-12 w-12 text-muted-foreground" aria-hidden /> : <KeyRound className="h-12 w-12 text-muted-foreground" aria-hidden />}
           </div>
           <CardTitle className="text-2xl">{done ? 'Password changed' : 'Choose a new password'}</CardTitle>
           <CardDescription className="text-base">
@@ -119,7 +119,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
               {error && (
                 <div role="alert" className="space-y-2 text-sm">
                   <p className="text-destructive">{error}</p>
-                  <Link href="/auth/forgot-password" className="text-primary hover:underline">Ask for a new link</Link>
+                  <Link href="/auth/forgot-password" className="text-link hover:underline">Ask for a new link</Link>
                 </div>
               )}
               <WriteButton type="submit" className="w-full" disabled={!ready || busy}>
@@ -129,7 +129,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
           )}
           {!done && (
             <div className="text-center text-sm">
-              <Link href="/auth/signin" className="inline-flex items-center gap-1 text-primary hover:underline">
+              <Link href="/auth/signin" className="inline-flex items-center gap-1 text-link hover:underline">
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden />Back to sign in
               </Link>
             </div>

@@ -144,7 +144,7 @@ export default function SignInForm({ callbackUrl }: { callbackUrl: string }) {
               {isVerificationError && (
                 <p className="text-sm text-muted-foreground">
                   Need a new verification link?{' '}
-                  <Link href="/auth/verification-pending" className="text-primary hover:underline font-medium">
+                  <Link href="/auth/verification-pending" className="text-link hover:underline font-medium">
                     Resend verification email
                   </Link>
                 </p>
@@ -184,7 +184,7 @@ export default function SignInForm({ callbackUrl }: { callbackUrl: string }) {
               {isPending ? 'Signing in...' : 'Sign in'}
             </Button>
             <div className="text-center text-sm">
-              <Link href="/auth/forgot-password" className="text-primary hover:underline">
+              <Link href="/auth/forgot-password" className="text-link hover:underline">
                 Forgot your password?
               </Link>
             </div>
@@ -195,7 +195,7 @@ export default function SignInForm({ callbackUrl }: { callbackUrl: string }) {
               {signInRegisterPrompt(registration)}{' '}
               <a
                 href="/auth/register"
-                className="text-primary hover:underline font-medium"
+                className="text-link hover:underline font-medium"
               >
                 {registerLinkText(registration)}
               </a>

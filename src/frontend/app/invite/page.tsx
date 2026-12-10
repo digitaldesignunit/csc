@@ -79,7 +79,7 @@ function InviteContent() {
 
   if (!code) {
     return (
-      <Frame icon={<XCircle className="h-14 w-14 text-red-600 dark:text-red-400" aria-hidden />} title="This link is incomplete">
+      <Frame icon={<XCircle className="h-14 w-14 text-bad-foreground" aria-hidden />} title="This link is incomplete">
         <p className="text-center text-sm text-muted-foreground">
           Open the link in the invitation mail as it is, or ask the person who invited you to send it again.
         </p>
@@ -89,7 +89,7 @@ function InviteContent() {
 
   if (status === 'loading') {
     return (
-      <Frame icon={<Loader2 className="h-14 w-14 animate-spin text-primary" aria-hidden />} title="One moment">
+      <Frame icon={<Loader2 className="h-14 w-14 animate-spin text-muted-foreground" aria-hidden />} title="One moment">
         <p className="text-center text-sm text-muted-foreground">Checking your sign-in.</p>
       </Frame>
     )
@@ -98,7 +98,7 @@ function InviteContent() {
   if (status === 'unauthenticated') {
     return (
       <Frame
-        icon={<MailOpen className="h-14 w-14 text-primary" aria-hidden />}
+        icon={<MailOpen className="h-14 w-14 text-muted-foreground" aria-hidden />}
         title="You are invited"
         description="to the Catalog of Second Chances"
       >
@@ -133,8 +133,8 @@ function InviteContent() {
   if (refusal) {
     const name = session?.user?.username ?? 'your account'
     return (
-      <Frame icon={<XCircle className="h-14 w-14 text-red-600 dark:text-red-400" aria-hidden />} title="This invitation does not fit">
-        <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/20 dark:text-red-200">
+      <Frame icon={<XCircle className="h-14 w-14 text-bad-foreground" aria-hidden />} title="This invitation does not fit">
+        <div role="alert" className="rounded-md border border-bad-foreground/30 bg-bad p-3 text-sm text-bad-foreground">
           {refusal}
         </div>
         <p className="text-center text-sm text-muted-foreground">
@@ -153,7 +153,7 @@ function InviteContent() {
 
   if (!offer) {
     return (
-      <Frame icon={<Loader2 className="h-14 w-14 animate-spin text-primary" aria-hidden />} title="Reading the invitation">
+      <Frame icon={<Loader2 className="h-14 w-14 animate-spin text-muted-foreground" aria-hidden />} title="Reading the invitation">
         <p className="text-center text-sm text-muted-foreground">One moment.</p>
       </Frame>
     )
@@ -161,7 +161,7 @@ function InviteContent() {
 
   return (
     <Frame
-      icon={<MailOpen className="h-14 w-14 text-primary" aria-hidden />}
+      icon={<MailOpen className="h-14 w-14 text-muted-foreground" aria-hidden />}
       title="You are invited"
       description={offer.inviter_name ? `by ${offer.inviter_name}` : undefined}
     >

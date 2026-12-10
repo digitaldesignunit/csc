@@ -80,7 +80,7 @@ const ComponentIdentifier: React.FC = () => {
       : status === 'not_found' || status === 'error'
         ? 'border-destructive'
         : status === 'scanning'
-          ? 'border-blue-500'
+          ? 'border-link'
           : 'border-border'
 
   const message = isChecking

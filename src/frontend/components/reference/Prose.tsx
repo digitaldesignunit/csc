@@ -9,13 +9,13 @@ function RunView({ run }: { run: Run }) {
   return (
     <>
       <mark
-        className="rounded bg-amber-200/70 px-0.5 text-foreground dark:bg-amber-500/30"
+        className="rounded bg-warn px-0.5 text-foreground"
         title={`Spec ${run.spec}: ${run.note}`}
         data-spec={run.spec}
       >
         {run.text}
       </mark>
-      <sup className="ml-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">[spec {run.spec}]</sup>
+      <sup className="ml-0.5 text-[10px] font-medium text-warn-foreground">[spec {run.spec}]</sup>
     </>
   )
 }

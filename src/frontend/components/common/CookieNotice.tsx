@@ -39,12 +39,12 @@ export default function CookieNotice() {
         aria-label="Cookies"
         className="pointer-events-auto mx-auto flex max-w-xl items-center gap-2 rounded-lg border bg-background/95 px-2.5 py-1.5 shadow-md backdrop-blur-sm"
       >
-        <Cookie className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+        <Cookie className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <p className="flex-1 text-xs leading-snug text-muted-foreground">
           CSC stores only what it needs: your sign-in and the theme.{' '}
-          <Link href="/privacy" className="font-medium text-primary underline underline-offset-2">Privacy</Link>
+          <Link href="/privacy" className="font-medium text-link underline underline-offset-2">Privacy</Link>
         </p>
-        <Button size="sm" onClick={handleAccept} className="h-7 shrink-0 bg-amber-600 px-2.5 text-xs hover:bg-amber-700">
+        <Button size="sm" onClick={handleAccept} className="h-7 shrink-0 px-2.5 text-xs">
           OK
         </Button>
         <Button

@@ -54,7 +54,7 @@ export function ComponentOverviewDataTable<TData, TValue>({
   const firstPaint = firstPaintWidths(ids)
 
   return (
-    <div ref={frame} className="w-full overflow-x-auto rounded-lg border bg-card">
+    <div ref={frame} className="w-full overflow-x-auto rounded-[var(--ds-r-card)] bg-card">
       <Table
         className="table-fixed text-foreground"
         style={{ width: sized ? sized.total : '100%', minWidth: minTableWidth(ids) }}
@@ -95,7 +95,7 @@ export function ComponentOverviewDataTable<TData, TValue>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && 'selected'}
-                  className={`h-12 ${isReserved ? 'bg-amber-100/60 hover:bg-amber-200/70 dark:bg-amber-900/40 dark:hover:bg-amber-800/50' : ''}`}
+                  className={`h-12 ${isReserved ? 'bg-warn/60 hover:bg-warn' : ''}`}
                 >
                   {row.getVisibleCells().map((cell) => {
                     return (

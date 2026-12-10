@@ -59,18 +59,59 @@
 
   --color-background-mesh: var(--background-mesh-color);
 
+  /* colour roles beyond shadcn's (decision 8.208): links, read-only information pills, notices */
+  --color-link: var(--ds-link);
+  --color-sunken: var(--ds-sunken);
+  --color-info: var(--ds-info-bg);
+  --color-info-foreground: var(--ds-info-text);
+  --color-warn: var(--ds-warn-bg);
+  --color-warn-foreground: var(--ds-warn-text);
+  --color-warn-line: var(--ds-warn-line);
+  --color-bad: var(--ds-bad-bg);
+  --color-bad-foreground: var(--ds-bad-text);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* === Light theme (based on #f2f2f2 / #ef509c / #002cff / #000000) === */
+/* === Light theme ===
+ * Colour roles (decision 8.208). DDU Pink is the action and selection colour (white text, 3.3:1, accepted);
+ * DDU Blue #002cff is for links and focus; the teal #00504b and its tint #a8ccc7 mark read-only information
+ * only (pills), never a control or a selection; neutrals are pure greys. */
 :root {
   --radius: 0.625rem;
 
+  /* roles */
+  --ds-link: #002cff;          /* DDU blue: links and the focus ring */
+  --ds-info-bg: #a8ccc7;       /* light teal: information pills (a surface, never the only carrier of meaning) */
+  --ds-info-text: #000000;
+  --ds-teal: #00504b;          /* teal: the accent of an information mark (dot, icon) */
+  --ds-warn-bg: #fff3d6;
+  --ds-warn-text: #6b4200;
+  --ds-warn-line: #d98e04;     /* a stroke of the warn role: the stripe of a step that is to do */
+  --ds-bad-bg: #fde8e8;
+  --ds-bad-text: #8f1d1d;
+  --ds-canvas: #f7f7f7;        /* the 3D viewer canvas */
+  --ds-glass-bg: rgba(255, 255, 255, 0.94);   /* controls on the canvas */
+  --ds-glass-text: #000000;
+  --ds-glass-border: #8a8a8a;
+  --ds-glass-hover: #efefef;
+  --ds-glass-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  --ds-text-muted: #6b6b6b;
+  --ds-border: #d6d6d6;
+  --ds-control-border: #8a8a8a;   /* a control edge that reaches 3:1 on white */
+  --ds-sunken: #efefef;
+  --ds-surface: #ffffff;
+  --ds-text: #000000;
+  --ds-focus: #002cff;
+  --ds-accent: #ef509c;        /* selected and active controls */
+  --ds-on-accent: #ffffff;
+  --ds-sel-line: transparent;  /* a selected segment has no underline: its fill and bold label mark it */
+
   /* core palette */
-  --background: #f2f2f2;       /* light gray */
+  --background: #efefef;       /* light gray */
   --foreground: #000000;       /* black text */
 
   /* surfaces */
@@ -82,23 +123,23 @@
   /* brand */
   --primary: #ef509c;          /* pink */
   --primary-foreground: #ffffff;
-  --secondary: #002cff;        /* DDU blue */
-  --secondary-foreground: #ffffff;
+  --secondary: var(--ds-info-bg);          /* a quiet information surface (secondary badges) */
+  --secondary-foreground: var(--ds-info-text);
   --accent: #ef509c;
   --accent-foreground: #ffffff;
 
   /* neutrals */
-  --muted: #e9e9e9;
-  --muted-foreground: #333333;
+  --muted: #efefef;
+  --muted-foreground: #6b6b6b;
 
   /* feedback */
   --destructive: #dc2626;      /* red-600 */
   --destructive-foreground: #ffffff;
 
   /* chrome */
-  --border: #d9d9d9;
-  --input: #d9d9d9;
-  --ring: #ef509c;
+  --border: #d6d6d6;
+  --input: #8a8a8a;
+  --ring: #002cff;
 
   /* charts (derived, accessible on light) */
   --chart-1: #ef509c;  /* pink */
@@ -118,13 +159,63 @@
   --sidebar-accent: #f6c0d9; /* light tint of pink */
   --sidebar-accent-foreground: #000000;
   --sidebar-border: #e5e5e5;
-  --sidebar-ring: #ef509c;
+  --sidebar-ring: #002cff;
+
+  /* type scale (rem, 16 px root) and shape */
+  --ds-fs-caption: 0.75rem;    /* 12 px, the smallest text */
+  --ds-fs-small: 0.8125rem;    /* 13 px */
+  --ds-fs-body: 0.875rem;      /* 14 px */
+  --ds-fs-lead: 1rem;          /* 16 px */
+  --ds-fs-h2: 1.125rem;        /* 18 px */
+  --ds-fs-h1: 1.125rem;        /* page title: 18 px, 20 px from 1024 px */
+  --ds-lh-caption: 1rem;
+  --ds-lh-small: 1.125rem;
+  --ds-lh-body: 1.25rem;
+  --ds-lh-lead: 1.5rem;
+  --ds-lh-h2: 1.625rem;
+  --ds-lh-h1: 1.625rem;        /* 26 px, 28 px from 1024 px */
+  --ds-r-ctl: 0.625rem;
+  --ds-r-card: 1rem;
+}
+@media (min-width: 1024px) {
+  :root {
+    --ds-fs-h1: 1.25rem;
+    --ds-lh-h1: 1.75rem;
+  }
 }
 
 /* === Dark theme ===
  * Neutrals after GitHub's dark default (canvas #0d1117, raised surfaces
- * #151b23, borders #3d444d); the brand accents stay. */
+ * #151b23, borders #3d444d). The action colour is the blue #4080ff with black
+ * text; links and focus are a lifted blue #6c86ff (5.9:1 on the page); the teal
+ * is lifted to #5cd6c9 for text and marks, its pill surface is #14504b. */
 .dark {
+  /* roles */
+  --ds-link: #6c86ff;
+  --ds-info-bg: #14504b;
+  --ds-info-text: #e6edf3;
+  --ds-teal: #5cd6c9;
+  --ds-warn-bg: #3a2c0b;
+  --ds-warn-text: #f3d28a;
+  --ds-warn-line: #e0a93a;
+  --ds-bad-bg: #3d1717;
+  --ds-bad-text: #f6b4b4;
+  --ds-canvas: #0a0d12;
+  --ds-glass-bg: rgba(10, 13, 18, 0.78);
+  --ds-glass-text: #ffffff;
+  --ds-glass-border: rgba(255, 255, 255, 0.32);
+  --ds-glass-hover: rgba(255, 255, 255, 0.2);
+  --ds-glass-shadow: none;
+  --ds-text-muted: #9198a1;
+  --ds-border: #3d444d;
+  --ds-control-border: #6e7681;
+  --ds-sunken: #212830;
+  --ds-surface: #151b23;
+  --ds-text: #e6edf3;
+  --ds-focus: #6c86ff;
+  --ds-accent: #4080ff;
+  --ds-on-accent: #000000;
+
   /* core palette */
   --background: #0d1117;       /* blue-gray canvas, not black */
   --foreground: #e6edf3;
@@ -135,11 +226,11 @@
   --popover: #151b23;
   --popover-foreground: #e6edf3;
 
-  /* brand (same hues, slightly boosted contrast if needed) */
+  /* brand */
   --primary: #4080ff;          /* use blue as primary in dark mode */
   --primary-foreground: #000000;
-  --secondary: #ef509c;        /* use magenta as secondary in dark mode */
-  --secondary-foreground: #000000;
+  --secondary: var(--ds-info-bg);
+  --secondary-foreground: var(--ds-info-text);
   --accent: #4080ff;           /* use blue as accent in dark mode */
   --accent-foreground: #000000;
 
@@ -153,8 +244,8 @@
 
   /* chrome */
   --border: #3d444d;
-  --input: #3d444d;
-  --ring: #ef509c;
+  --input: #6e7681;
+  --ring: #6c86ff;
 
   /* charts (tuned for dark contrast) */
   --chart-1: #ef509c;
@@ -174,12 +265,30 @@
   --sidebar-accent: #262c36;
   --sidebar-accent-foreground: #e6edf3;
   --sidebar-border: #3d444d;
-  --sidebar-ring: #4080ff;
+  --sidebar-ring: #6c86ff;
 }
 
 /* base element wiring */
-* {
-  @apply border-border outline-ring/50;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}
+/*
+ * A box that scrolls sideways shows a soft shade on the edge that has more behind it (tables, tab rows).
+ * The cover colour is the surface the box sits on; a box on the page itself sets --scroll-cover.
+ */
+.scroll-x-cue {
+  --scroll-shade: rgb(0 0 0 / 0.24);
+  background:
+    linear-gradient(to right, var(--scroll-cover, var(--card)) 30%, transparent) left center / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--scroll-cover, var(--card)) 30%, transparent) right center / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--scroll-shade), transparent) left center / 0.9rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--scroll-shade), transparent) right center / 0.9rem 100% no-repeat scroll;
+  background-color: var(--scroll-bg, transparent);
+}
+.dark .scroll-x-cue {
+  --scroll-shade: rgb(255 255 255 / 0.22);
 }
 body {
   background: var(--background);
@@ -222,4 +331,42 @@ button:disabled,
 }
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--muted-foreground);
+}
+
+/* ---- type roles (the scale above) ---- */
+.ds-t-h1 {
+  font-size: var(--ds-fs-h1);
+  line-height: var(--ds-lh-h1);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ds-t-h2 { font-size: var(--ds-fs-h2); line-height: var(--ds-lh-h2); font-weight: 600; }
+.ds-t-lead { font-size: var(--ds-fs-lead); line-height: var(--ds-lh-lead); }
+.ds-t-body { font-size: var(--ds-fs-body); line-height: var(--ds-lh-body); }
+.ds-t-small { font-size: var(--ds-fs-small); line-height: var(--ds-lh-small); }
+.ds-t-caption { font-size: var(--ds-fs-caption); line-height: var(--ds-lh-caption); }
+.ds-t-eyebrow {
+  font-size: var(--ds-fs-caption);
+  line-height: var(--ds-lh-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ds-text-muted);
+}
+.ds-t-mono {
+  font-family: var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--ds-fs-small);
+  line-height: var(--ds-lh-small);
+}
+.ds-muted { color: var(--ds-text-muted); }
+.ds-link { color: var(--ds-link); text-underline-offset: 3px; }
+.ds-link:hover { text-decoration: underline; }
+
+/* ---- focus: a visible 2 px ring in the link blue, never removed. In the base layer, so that a component
+ * that draws its own ring (outline-none and a ring utility) keeps it. ---- */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ds-focus);
+    outline-offset: 2px;
+  }
 }

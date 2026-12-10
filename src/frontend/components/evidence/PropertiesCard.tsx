@@ -67,7 +67,7 @@ function PropertyRow({
         </p>
       )}
       {!inherited && property.evidence_ids && property.evidence_ids.length > 0 && (
-        <button type="button" className="inline-flex items-center gap-1 text-xs text-primary underline-offset-4 hover:underline"
+        <button type="button" className="inline-flex items-center gap-1 text-xs text-link underline-offset-4 hover:underline"
           aria-expanded={open}
           onClick={() => { setOpen((v) => !v); loadOutranked() }}>
           {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}

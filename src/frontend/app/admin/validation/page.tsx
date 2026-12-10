@@ -7,6 +7,7 @@ import EvidenceQueue, { useEvidenceQueue } from '@/components/moderation/Evidenc
 import SnapshotQueue from '@/components/moderation/SnapshotQueue'
 import VerificationQueue from '@/components/moderation/VerificationQueue'
 import Help from '@/components/ui/help'
+import { OptionSelect } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMe } from '@/lib/me'
 import { useSnapshotQueue, useVerificationQueue } from '@/lib/moderationQueues'
@@ -84,17 +85,13 @@ function ModerationPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold sm:text-2xl">Moderation</h1>
         {datasets.length > 1 && (
-          <select
+          <OptionSelect
             aria-label="Dataset"
-            className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+            className="w-auto min-w-44"
             value={dataset}
-            onChange={(e) => go({ dataset: e.target.value || null })}
-          >
-            <option value="">All datasets</option>
-            {datasets.map((slug) => (
-              <option key={slug} value={slug}>{slug}</option>
-            ))}
-          </select>
+            onValueChange={(value) => go({ dataset: value || null })}
+            options={[{ value: '', label: 'All datasets' }, ...datasets.map((slug) => ({ value: slug, label: slug }))]}
+          />
         )}
       </div>
 

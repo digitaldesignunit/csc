@@ -118,7 +118,7 @@ function Brand({ betaBannerText }: { betaBannerText?: string }) {
           Catalog of Second Chances
         </span>
         {betaBannerText ? (
-          <Badge className="mt-0.5 w-fit border-amber-600 bg-amber-500 px-1.5 py-0 text-[10px] font-bold text-amber-950 dark:border-amber-300 dark:bg-amber-400">
+          <Badge className="mt-0.5 w-fit border-warn-line bg-warn px-1.5 py-0 text-[10px] font-bold text-warn-foreground">
             {betaBannerText}
           </Badge>
         ) : null}

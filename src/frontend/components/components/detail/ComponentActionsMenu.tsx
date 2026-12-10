@@ -15,7 +15,6 @@ import { toast } from 'sonner'
 import {
   Archive,
   ArchiveRestore,
-  ChevronDown,
   CircleSlash,
   Download,
   FileDown,
@@ -26,6 +25,7 @@ import {
   LogIn,
   LogOut,
   MapPin,
+  MoreHorizontal,
   Pencil,
   Scissors,
   Star,
@@ -358,9 +358,11 @@ export default function ComponentActionsMenu({ catalog, snapshots, versionsKnown
   const moderate = actions.moderate.map((key) => locked(gated(key)))
   if (record.length === 0 && moderate.length === 0) return null
 
+  // an icon button with an accessible label, at every width (decision 8.208 a)
   const trigger = (
-    <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" aria-haspopup="menu">
-      Actions<ChevronDown className="h-3.5 w-3.5" />
+    <Button type="button" variant="outline" size="icon" className="h-8 w-8 max-sm:h-11 max-sm:w-11" aria-haspopup="menu"
+      aria-label="Actions" title="Actions">
+      <MoreHorizontal className="h-4 w-4" aria-hidden />
     </Button>
   )
 

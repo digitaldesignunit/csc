@@ -28,7 +28,7 @@ export default function AddComponentEntry({
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">What are you recording?</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Button type="button" variant="outline" className="h-auto justify-start gap-3 whitespace-normal p-4 text-left"
+          <Button type="button" variant="secondary" className="h-auto justify-start gap-3 whitespace-normal bg-card p-4 text-left hover:bg-muted"
             onClick={() => setMode('new')}>
             <PackagePlus className="h-5 w-5 shrink-0" />
             <span>
@@ -38,7 +38,7 @@ export default function AddComponentEntry({
               </span>
             </span>
           </Button>
-          <Button type="button" variant="outline" className="h-auto justify-start gap-3 whitespace-normal p-4 text-left"
+          <Button type="button" variant="secondary" className="h-auto justify-start gap-3 whitespace-normal bg-card p-4 text-left hover:bg-muted"
             onClick={() => setMode('cut')}>
             <Scissors className="h-5 w-5 shrink-0" />
             <span>

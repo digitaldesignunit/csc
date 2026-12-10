@@ -11,7 +11,7 @@ import { use, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ArrowLeft, Database, Globe, Lock, Search, Trash2, UserPlus } from 'lucide-react'
+import { ArrowLeft, Globe, Lock, Search, Trash2, UserPlus } from 'lucide-react'
 
 import PublicConfirmDialog from '@/components/common/PublicConfirmDialog'
 import { useConfirm } from '@/components/common/ConfirmDialog'
@@ -106,7 +106,6 @@ export default function DatasetPage({ params }: { params: Promise<{ did: string 
           <ArrowLeft className="h-3 w-3" />Datasets
         </Link>
         <div className="flex items-center gap-2">
-          <Database className="h-6 w-6 text-primary" />
           <h1 className="text-xl font-bold sm:text-2xl">{dataset.name}</h1>
         </div>
         <p className="text-xs text-muted-foreground">{dataset._id}</p>
@@ -191,12 +190,12 @@ function DatasetSettings({ dataset, isAdmin, onSaved }: {
       </CardHeader>
       <CardContent className="space-y-3">
         {waiting && !isAdmin && (
-          <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+          <p role="status" className="rounded-md border border-warn-foreground/30 bg-warn px-3 py-2 text-sm text-warn-foreground">
             {REVIEW_EXPLANATION}
           </p>
         )}
         {isAdmin && (
-          <div className="flex items-start justify-between gap-4 rounded-md border border-border p-3">
+          <div className="flex items-start justify-between gap-4 rounded-md bg-sunken p-3">
             <div className="space-y-0.5">
               <Label htmlFor="ds-reviewed" className="text-sm font-medium">Reviewed</Label>
               <p className="text-xs text-muted-foreground">
@@ -293,7 +292,7 @@ function PublicPiecesCard({ dataset }: { dataset: DatasetView }) {
       </CardHeader>
       <CardContent className="space-y-3">
         {waiting && (
-          <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+          <p role="status" className="rounded-md border border-warn-foreground/30 bg-warn px-3 py-2 text-sm text-warn-foreground">
             {REVIEW_EXPLANATION}
           </p>
         )}
@@ -534,7 +533,7 @@ function AddMember({
   }
 
   return (
-    <div className="space-y-3 rounded-md border p-3">
+    <div className="space-y-3 rounded-md bg-sunken p-3">
       <div className="flex items-center gap-2 text-sm font-medium">
         <UserPlus className="h-4 w-4" />Add a person
       </div>
@@ -547,7 +546,7 @@ function AddMember({
               onChange={(event) => setQuery(event.target.value)} />
           </div>
           {hits.length > 0 && (
-            <ul className="max-h-40 overflow-y-auto rounded-md border text-sm">
+            <ul className="max-h-40 overflow-y-auto rounded-md bg-card text-sm">
               {hits.map((hit) => (
                 <li key={hit._id}>
                   <button type="button" className="w-full px-2 py-1 text-left hover:bg-muted"

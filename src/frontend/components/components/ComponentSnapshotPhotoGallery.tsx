@@ -215,7 +215,7 @@ export default function ComponentSnapshotPhotoGallery({
       {embedded ? (
         photoBody
       ) : compact ? (
-        <section className="rounded-lg border border-border bg-card p-4 shadow-sm">
+        <section className="rounded-[var(--ds-r-card)] bg-card p-4">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
             <Camera className="h-4 w-4" />
             Snapshot photos

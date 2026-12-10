@@ -65,13 +65,13 @@ function VerifyEmailContent() {
         <CardHeader className='text-center'>
           <div className='flex justify-center mb-4'>
             {status === 'loading' && (
-              <Loader2 className='h-16 w-16 text-primary animate-spin' />
+              <Loader2 className='h-16 w-16 text-muted-foreground animate-spin' />
             )}
             {status === 'success' && (
               <CheckCircle className='h-16 w-16 text-green-600 dark:text-green-400' />
             )}
             {status === 'error' && (
-              <XCircle className='h-16 w-16 text-red-600 dark:text-red-400' />
+              <XCircle className='h-16 w-16 text-bad-foreground' />
             )}
           </div>
 
@@ -118,8 +118,8 @@ function VerifyEmailContent() {
 
           {status === 'error' && (
             <div className='space-y-4'>
-              <div className='bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-md p-4'>
-                <p className='text-sm text-red-800 dark:text-red-200 text-center'>
+              <div className='bg-bad border border-bad-foreground/30 rounded-md p-4'>
+                <p className='text-sm text-bad-foreground text-center'>
                   {message}
                 </p>
               </div>
@@ -157,7 +157,7 @@ export default function VerifyEmailPage() {
   return (
     <Suspense fallback={
       <div className='relative flex min-h-[70vh] md:min-h-[88vh] items-center justify-center'>
-        <Loader2 className='h-16 w-16 text-primary animate-spin' />
+        <Loader2 className='h-16 w-16 text-muted-foreground animate-spin' />
       </div>
     }>
       <VerifyEmailContent />

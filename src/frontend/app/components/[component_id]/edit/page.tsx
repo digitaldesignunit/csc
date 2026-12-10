@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation'
-import { Pencil } from 'lucide-react'
 
 import EditSnapshotForm from '@/components/snapshot/EditSnapshotForm'
 import { uuidFromScan } from '@/lib/scanIds'
@@ -25,7 +24,6 @@ export default async function ComponentEditPage({
   return (
     <div className="container mx-auto max-w-3xl space-y-4 p-4 sm:space-y-6 sm:p-6">
       <div className="flex items-center gap-2 sm:gap-3">
-        <Pencil className="h-6 w-6 text-primary" />
         <h1 className="text-xl font-bold sm:text-2xl">Edit details</h1>
       </div>
       <EditSnapshotForm identityId={id} snapshotId={snapshot ?? null} />

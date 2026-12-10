@@ -6,7 +6,7 @@
  * model kinds, their labels and what they need (a note, a reference) are
  * the registry's; the server builds a core's in-situ strength itself.
  */
-import { Field, NativeSelect } from '@/components/evidence/controls'
+import { Field, FormSelect } from '@/components/evidence/controls'
 import type { DerivedState } from '@/components/evidence/form/state'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -45,7 +45,7 @@ export default function DerivedField({
         help={models.map((m) => `${m.label}: ${m.description}`).join('\n\n')}
         errors={errors}
       >
-        <NativeSelect
+        <FormSelect
           id={`${id}-model`}
           value={value.model}
           onChange={(next) => onChange({ ...value, model: next })}
@@ -60,7 +60,7 @@ export default function DerivedField({
           )}
           <Field id={`${id}-value`} label={quantityLabel(model.quantity)} required>
             {classes ? (
-              <NativeSelect
+              <FormSelect
                 id={`${id}-value`}
                 value={value.value}
                 onChange={(next) => onChange({ ...value, value: next })}

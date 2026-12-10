@@ -131,7 +131,7 @@ export default function GHInterfacePageClient({ ghInterfaceDeactivated, screensh
         <CardHeader className="pb-2"><CardTitle className="text-base">Install and update</CardTitle></CardHeader>
         <CardContent className="space-y-4 text-sm">
           {ghInterfaceDeactivated ? (
-            <p className="flex items-start gap-2 text-orange-800 dark:text-orange-200">
+            <p className="flex items-start gap-2 text-warn-foreground">
               <Construction className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               The interface is being updated. Downloads and updates are unavailable for the moment.
             </p>

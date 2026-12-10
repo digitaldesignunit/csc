@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { ExternalLink, GitFork, Pencil } from 'lucide-react'
 
 import type { Actor, CatalogComponent, ComponentRow } from '@/generated/CatalogModels'
@@ -25,6 +25,21 @@ import {
   parentIdentityIds,
 } from './componentDetailShared'
 
+/**
+ * A value longer than this many characters is shown as plain text instead of a
+ * chip (decision 8.208 f): the short ones stay information pills.
+ */
+const PLAIN_VALUES_ABOVE = 24
+const PlainAboveContext = createContext<number | null>(null)
+
+function textOf(node: ReactNode): string | null {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node) && node.every((part) => typeof part === 'string' || typeof part === 'number')) return node.join('')
+  return null
+}
+
+const PLAIN_VALUE = 'block max-w-full whitespace-normal break-words text-right text-xs font-medium text-foreground'
+
 function MetadataRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-border/60 py-1.5 last:border-0">
@@ -43,10 +58,15 @@ function ValueChip({
   className?: string
   title?: string
 }) {
+  const plainAbove = useContext(PlainAboveContext)
+  const text = textOf(children)
+  if (plainAbove !== null && text !== null && text.length > plainAbove) {
+    return <span title={title} className={PLAIN_VALUE}>{children}</span>
+  }
   return (
     <span
       title={title}
-      className={`inline-block max-w-full truncate rounded-md bg-secondary/25 px-2 py-0.5 text-xs font-semibold text-foreground ${className}`}
+      className={`inline-block max-w-full truncate rounded-md bg-info px-2 py-0.5 text-xs font-semibold text-info-foreground ${className}`}
     >
       {children}
     </span>
@@ -62,6 +82,16 @@ function actorText(actor: Actor): string {
 
 function ActorChip({ actor }: { actor: Actor }) {
   const text = actorText(actor)
+  const plainAbove = useContext(PlainAboveContext)
+  if (actor.url && plainAbove !== null && text.length > plainAbove) {
+    return (
+      <a href={actor.url} target="_blank" rel="noopener noreferrer" title={actor.url}
+        className={`${PLAIN_VALUE} inline-flex items-center justify-end gap-1 underline-offset-2 hover:underline`}>
+        <span className="whitespace-normal break-words">{text}</span>
+        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+      </a>
+    )
+  }
   if (!actor.url) return <ValueChip className="whitespace-normal break-words">{text}</ValueChip>
   return (
     <a
@@ -69,7 +99,7 @@ function ActorChip({ actor }: { actor: Actor }) {
       target="_blank"
       rel="noopener noreferrer"
       title={actor.url}
-      className="inline-flex max-w-full items-center gap-1 rounded-md bg-secondary/25 px-2 py-0.5 text-left text-xs font-semibold text-foreground underline-offset-2 hover:underline"
+      className="inline-flex max-w-full items-center gap-1 rounded-md bg-info px-2 py-0.5 text-left text-xs font-semibold text-info-foreground underline-offset-2 hover:underline"
     >
       <span className="whitespace-normal break-words">{text}</span>
       <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -169,8 +199,8 @@ export default function ComponentProvenanceCard({
   }, [parentKey])
 
   return (
-    <>
-      <section aria-label="Provenance" className="rounded-lg border border-border bg-card p-3 shadow-sm">
+    <PlainAboveContext.Provider value={PLAIN_VALUES_ABOVE}>
+      <section aria-label="Provenance" className="rounded-[var(--ds-r-card)] bg-card p-3">
         <div className="mb-1 flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <GitFork className="h-4 w-4" />
@@ -328,6 +358,6 @@ export default function ComponentProvenanceCard({
       {canEdit && (
         <ProvenanceEditDialog identity={identity} open={editOpen} onOpenChange={setEditOpen} />
       )}
-    </>
+    </PlainAboveContext.Provider>
   )
 }

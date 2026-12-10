@@ -9,7 +9,6 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Database } from 'lucide-react'
 
 import NewDatasetDialog from '@/components/datasets/NewDatasetDialog'
 import { Badge } from '@/components/ui/badge'
@@ -50,7 +49,6 @@ export default function DatasetsPage() {
     <div className="container mx-auto max-w-4xl space-y-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Database className="h-6 w-6 text-primary" />
           <h1 className="text-xl font-bold sm:text-2xl">Datasets</h1>
         </div>
         <NewDatasetDialog onCreated={(slug) => router.push(`/admin/datasets/${encodeURIComponent(slug)}`)} />
@@ -79,7 +77,7 @@ export default function DatasetsPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 lg:shrink-0">
                     {awaitsReview(dataset) && (
-                      <Badge variant="outline" className="border-amber-400 text-amber-800 dark:text-amber-200">
+                      <Badge variant="outline" className="border-warn-foreground/50 text-warn-foreground">
                         Awaiting review
                       </Badge>
                     )}

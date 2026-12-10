@@ -247,12 +247,12 @@ export default function EditSnapshotForm({
         </p>
       )}
       {why && (
-        <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+        <p role="status" className="rounded-md border border-warn-foreground/30 bg-warn px-3 py-2 text-sm text-warn-foreground">
           {why}
         </p>
       )}
       {mayChangePublic && !reduced && (
-        <section aria-label="Public" className="flex items-start justify-between gap-4 rounded-md border border-border p-3">
+        <section aria-label="Public" className="flex items-start justify-between gap-4 rounded-md bg-sunken p-3">
           <div className="space-y-0.5">
             <Label htmlFor="ed-public" className="text-sm font-medium">Public</Label>
             <p className="text-xs text-muted-foreground">
@@ -260,7 +260,7 @@ export default function EditSnapshotForm({
               and takes effect at once; it needs no new snapshot.
             </p>
             {!datasetReviewed && !isPublic && (
-              <p className="text-xs text-amber-800 dark:text-amber-300">{REVIEW_EXPLANATION}</p>
+              <p className="text-xs text-warn-foreground">{REVIEW_EXPLANATION}</p>
             )}
           </div>
           <Switch id="ed-public" checked={isPublic} disabled={publicBusy || (!datasetReviewed && !isPublic)}

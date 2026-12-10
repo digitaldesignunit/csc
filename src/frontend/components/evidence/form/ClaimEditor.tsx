@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 
-import { Field, NativeSelect } from '@/components/evidence/controls'
+import { Field, FormSelect } from '@/components/evidence/controls'
 import type { SummaryState } from '@/components/evidence/form/state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -55,7 +55,7 @@ export function SummaryEditor({
         required={!method.summary_optional}
         errors={errors}
       >
-        <NativeSelect
+        <FormSelect
           id={`${id}-quantity`}
           value={value.quantity}
           onChange={(next) => {
@@ -87,7 +87,7 @@ export function SummaryEditor({
           </Field>
           {quantity.accepted_units && quantity.accepted_units.length > 1 && (
             <Field id={`${id}-unit`} label="Unit" help={helpFor('unit')}>
-              <NativeSelect
+              <FormSelect
                 id={`${id}-unit`}
                 value={value.unit}
                 onChange={(next) => onChange({ ...value, unit: next })}

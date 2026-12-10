@@ -24,11 +24,11 @@ export function conditionLabel(c: number): string {
 export function conditionBadgeClass(c: number): string {
   switch (c) {
     case 0:
-      return 'bg-red-500/20 text-red-700 dark:text-red-300'
+      return 'bg-bad text-bad-foreground'
     case 1:
-      return 'bg-orange-500/20 text-orange-700 dark:text-orange-300'
+      return 'bg-warn text-warn-foreground ring-1 ring-inset ring-warn-line'
     case 2:
-      return 'bg-yellow-500/30 text-yellow-800 dark:text-yellow-200'
+      return 'bg-warn text-warn-foreground'
     case 3:
       return 'bg-green-500/20 text-green-700 dark:text-green-300'
     default:

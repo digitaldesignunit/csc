@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import { Logs, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -115,7 +115,6 @@ export default function AdminLogsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 sm:gap-3 mb-2">
-            <Logs className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
             <h1 className="text-xl sm:text-2xl font-bold">Backend logs</h1>
           </div>
           <p className="text-muted-foreground text-sm sm:text-base">

@@ -109,7 +109,7 @@ export default function EvidenceCard({
             {record.superseded_by && <Badge variant="outline" className="text-[10px]">Corrected</Badge>}
             {record.supersedes && <Badge variant="outline" className="text-[10px]">Correction</Badge>}
             {warnings.length > 0 && (
-              <Badge variant="outline" className="border-amber-400 text-[10px] text-amber-800 dark:text-amber-200">
+              <Badge variant="outline" className="border-warn-foreground/50 text-[10px] text-warn-foreground">
                 <TriangleAlert className="mr-1 h-3 w-3" />{warnings.length}
               </Badge>
             )}
@@ -191,7 +191,7 @@ export default function EvidenceCard({
           )}
 
           {warnings.length > 0 && (
-            <ul className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100" role="status">
+            <ul className="space-y-1 rounded-md border border-warn-foreground/30 bg-warn p-2 text-xs text-warn-foreground" role="status">
               {warnings.map((w) => <li key={w}>{w}</li>)}
             </ul>
           )}

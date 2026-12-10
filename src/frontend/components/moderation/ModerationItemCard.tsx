@@ -116,7 +116,7 @@ export default function ModerationItemCard({
 
         <p className="text-xs text-muted-foreground">{meta}</p>
 
-        {warning && <p className="text-xs text-amber-800 dark:text-amber-200" role="status">{warning}</p>}
+        {warning && <p className="text-xs text-warn-foreground" role="status">{warning}</p>}
 
         {facts.length > 0 && (
           <dl className="grid gap-x-8 gap-y-1.5 sm:grid-cols-2">

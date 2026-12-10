@@ -42,7 +42,7 @@ export default function ComponentPropertiesCard({ catalog, snapshots }: {
   const version = typeof snapshot.version === 'number' ? `This snapshot (v${snapshot.version})` : 'This snapshot'
 
   return (
-    <section id="properties" aria-label="Properties" className="scroll-mt-4 rounded-lg border border-border bg-card p-3 shadow-sm">
+    <section id="properties" aria-label="Properties" className="scroll-mt-4 rounded-[var(--ds-r-card)] bg-card p-3">
       <div className="mb-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <FlaskConical className="h-4 w-4" />Properties

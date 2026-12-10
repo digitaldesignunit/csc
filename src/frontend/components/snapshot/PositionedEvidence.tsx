@@ -51,7 +51,7 @@ export function PositionedEvidence({
   return (
     <section
       role="status"
-      className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
+      className="space-y-2 rounded-md border border-warn-foreground/30 bg-warn p-3 text-sm text-warn-foreground"
     >
       <p className="flex items-start gap-2 font-medium">
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
@@ -65,7 +65,7 @@ export function PositionedEvidence({
       </p>
       <ul className="space-y-1.5">
         {records.map((record) => (
-          <li key={record._id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-amber-300/70 bg-background/60 px-2 py-1.5">
+          <li key={record._id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-warn-foreground/30 bg-background/60 px-2 py-1.5">
             <span className="min-w-0 text-xs">
               <MapPin className="mr-1 inline h-3 w-3" />
               {vocabLabel(EVIDENCE_METHOD_LABELS, record.method)}: {formatResult(record.summary)}

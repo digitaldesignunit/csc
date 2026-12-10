@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Combine, Layers, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Combine, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { useConfirm } from '@/components/common/ConfirmDialog'
@@ -302,7 +302,6 @@ export default function MaterialsPage() {
       {dialog}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Layers className="h-6 w-6 text-primary" />
           <h1 className="text-xl font-bold sm:text-2xl">Materials</h1>
         </div>
         <WriteButton size="sm" onClick={() => setEditing({ mode: 'create' })}>

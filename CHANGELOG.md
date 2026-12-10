@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **DDU Blue:** the light theme and the links of the e-mails use the corporate DDU Blue `#002CFF` in place of
   `#0000ff`. The dark theme keeps its lighter blue.
+- **Component page:** a new layout. A title row with the dataset, the number and the name, Reserve and an Actions
+  button; a "Status and identifiers" card that names each id (number, component id, snapshot id), with help behind
+  "?"; the viewer controls sit inside the viewer and follow the light or dark theme; one snapshot rail under the
+  viewer, with a Details list, replaces the snapshot menu and the snapshot rows of the History card (its list and graph
+  stay). One or two columns follow the width of the content, not of the window.
+- **Colours and surfaces of the whole site:** pink marks the main action and the selected choice (blue in the dark
+  theme), DDU Blue marks links and focus, a teal marks read-only information such as status pills; warnings and errors
+  use one amber and one red. Cards are flat without a border, groups inside a card have a grey fill. Decorative icons
+  are grey, page titles have no icon. Secondary buttons are neutral.
+- **Forms and tables:** one style of drop-down everywhere; the steps of the evidence form show their state in colour;
+  tables and tab rows that scroll sideways on a narrow screen fade at the edge; the Data Model diagram keeps a
+  readable size on a phone and scrolls.
 
 ## [0.6.4.7] - 2026-12-09
 

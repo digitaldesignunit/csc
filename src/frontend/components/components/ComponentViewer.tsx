@@ -1134,7 +1134,38 @@ export type ComponentViewerProps = {
   layoutId?: string
   /** Removes `layout=` from the page's address (the legend's close button). */
   onClearLayout?: () => void
+  /**
+   * With `toolbar`, the caller draws the controls itself from the parts the
+   * viewer hands it (the component page, decision 8.208 c). Unset, the viewer
+   * draws its own toolbar above the card.
+   */
+  renderControls?: (parts: ViewerControlParts) => React.ReactNode
+  /** Where `renderControls` is drawn: above the card (default) or on the canvas. */
+  controlsPlacement?: ViewerControlsPlacement
+  /** Replaces the height classes of the viewer card. */
+  heightClass?: string
 }
+
+/** One switch of the viewer controls: a name, the chosen value and the options. */
+export type ViewerSwitchPart = {
+  id: string
+  label: string
+  value: string
+  onValueChange: (value: string) => void
+  options: { value: string; label: string }[]
+}
+
+/** The controls of the viewer, as data, for a caller that draws them itself. */
+export type ViewerControlParts = {
+  mesh: ViewerSwitchPart | null
+  pointCloud: ViewerSwitchPart | null
+  orientation: (ViewerSwitchPart & { help: string }) | null
+  /** The overlay and display options (checkboxes, sliders), or null when the component has none. */
+  overlay: React.ReactNode | null
+  fitExtents: () => void
+}
+
+export type ViewerControlsPlacement = 'above' | 'canvas'
 
 /** The small close button of the opened layout (legend entry and note): removes `layout=`. */
 function ClearLayoutButton({ onClick }: { onClick: () => void }) {
@@ -1153,7 +1184,7 @@ function LayoutEntry({ label, status, onClear }: { label: string; status?: strin
     <p className="flex items-center gap-1.5 rounded-md border border-border bg-background/90 px-2 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm">
       <span className="truncate">{label}</span>
       {status && (
-        <span className="shrink-0 rounded border border-amber-400 px-1 text-[10px] font-normal text-amber-800 dark:text-amber-200">{status}</span>
+        <span className="shrink-0 rounded border border-warn-foreground/50 px-1 text-[10px] font-normal text-warn-foreground">{status}</span>
       )}
       {onClear && <ClearLayoutButton onClick={onClear} />}
     </p>
@@ -1183,6 +1214,9 @@ export default function ComponentViewer({
   bare = false,
   layoutId,
   onClearLayout,
+  renderControls,
+  controlsPlacement = 'above',
+  heightClass,
 }: ComponentViewerProps) {
   const snapshot = primarySnapshot(catalog)
   const identityId = catalog.identity._id
@@ -2031,9 +2065,49 @@ export default function ComponentViewer({
     </div>
   ) : null
 
+  // the caller's own controls: handed the switches as data
+  const controlParts: ViewerControlParts = {
+    mesh: hasMeshOrProxy
+      ? {
+          id: 'meshGeometryModeSelect',
+          label: 'Mesh',
+          value: meshSwitchValue,
+          onValueChange: onMeshSwitch,
+          options: meshSwitchOptions,
+        }
+      : null,
+    pointCloud: hasPointClouds && !isProxyOnly
+      ? {
+          id: 'pointCloudGeometryModeSelect',
+          label: 'Point cloud',
+          value: pointCloudSwitchValue,
+          onValueChange: onPointCloudSwitch,
+          options: pointCloudSwitchOptions,
+        }
+      : null,
+    orientation: snapshotFrame
+      ? {
+          id: 'orientationSelect',
+          label: 'Orientation',
+          value: orientation,
+          onValueChange: (value) => setOrientation(value as 'stored' | 'canonical'),
+          options: [
+            { value: 'stored', label: 'As stored' },
+            { value: 'canonical', label: 'Canonical' },
+          ],
+          help: orientationHelp,
+        }
+      : null,
+    overlay: hasDisplayOptions ? <div className="flex flex-col gap-3 text-xs">{displayBlocks}</div> : null,
+    fitExtents: () => fitCameraRef.current?.(),
+  }
+  const customControls = toolbar && renderControls ? renderControls(controlParts) : null
+  const controlsAbove = customControls ? (controlsPlacement === 'above' ? customControls : null) : toolbarBar
+  const controlsOnCanvas = customControls && controlsPlacement === 'canvas' ? customControls : null
+
   return (
     <div className={cn('flex flex-col md:flex-row gap-2 w-full', fill && 'h-full', toolbar && 'md:flex-col')}>
-      {toolbarBar}
+      {controlsAbove}
       {hasDisplayOptions && !toolbar && !bare && (
         <div
           className={cn(
@@ -2046,8 +2120,11 @@ export default function ComponentViewer({
         </div>
       )}
 
-      <Card className={cn('overflow-hidden order-1 md:order-2 p-0', toolbar ? 'w-full' : 'flex-1', desktopViewportClass)}>
+      <Card className={cn('overflow-hidden order-1 md:order-2 p-0', toolbar ? 'w-full' : 'flex-1', heightClass ?? desktopViewportClass,
+        // controls on the canvas: the card is the canvas, in the canvas colour of the theme, with a hairline
+        controlsOnCanvas && 'border-border bg-[var(--ds-canvas)]')}>
         <div className="relative w-full h-full">
+          {controlsOnCanvas}
           <div className="absolute top-2 right-2 z-10 flex flex-col gap-1">
             <Tooltip>
               <TooltipTrigger asChild>
@@ -2104,9 +2181,9 @@ export default function ComponentViewer({
             </Tooltip>
           </div>
           {(legend || pickedItem || layoutNote) && (
-            <div className="pointer-events-none absolute bottom-2 left-2 z-10 flex max-w-[70%] flex-col items-start gap-1">
+            <div className={cn('pointer-events-none absolute left-2 z-10 flex max-w-[70%] flex-col items-start gap-1', controlsOnCanvas ? 'bottom-14' : 'bottom-2')}>
               {layoutNote && (
-                <p className="pointer-events-auto flex items-start gap-1 rounded-md border border-amber-300 bg-amber-50/95 px-2 py-1 text-[11px] text-amber-950 shadow-sm dark:border-amber-700 dark:bg-amber-950/90 dark:text-amber-100"
+                <p className="pointer-events-auto flex items-start gap-1 rounded-md border border-warn-foreground/30 bg-warn px-2 py-1 text-[11px] text-warn-foreground shadow-sm "
                   role="status">
                   <span>{layoutNote}</span>
                   {onClearLayout && <ClearLayoutButton onClick={onClearLayout} />}
@@ -2126,7 +2203,7 @@ export default function ComponentViewer({
                           <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.colour }} aria-hidden />
                           <span className="truncate">{item.label}</span>
                           {item.status && (
-                            <span className="shrink-0 rounded border border-amber-400 px-1 text-[10px] text-amber-800 dark:text-amber-200">{item.status}</span>
+                            <span className="shrink-0 rounded border border-warn-foreground/50 px-1 text-[10px] text-warn-foreground">{item.status}</span>
                           )}
                           <span className="text-muted-foreground">{item.count}</span>
                           {item.picked && onClearLayout && <ClearLayoutButton onClick={onClearLayout} />}

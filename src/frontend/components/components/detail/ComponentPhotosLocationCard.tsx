@@ -39,7 +39,7 @@ export default function ComponentPhotosLocationCard({ catalog }: { catalog: Cata
   })
 
   return (
-    <section aria-label="Photos and location" className="rounded-lg border border-border bg-card p-3 shadow-sm">
+    <section aria-label="Photos and location" className="rounded-[var(--ds-r-card)] bg-card p-3">
       <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
         <Camera className="h-4 w-4" />
         Photos and location
@@ -59,7 +59,7 @@ export default function ComponentPhotosLocationCard({ catalog }: { catalog: Cata
           <>
             <span className="font-medium tabular-nums">{formatLocation(location)}</span>
             <a href={formatLocationMapsLink(location)} target="_blank" rel="noopener noreferrer"
-              className="text-primary underline underline-offset-2">
+              className="text-link underline underline-offset-2">
               Show on map
             </a>
           </>
@@ -67,7 +67,7 @@ export default function ComponentPhotosLocationCard({ catalog }: { catalog: Cata
           <span className="text-muted-foreground">No location recorded.</span>
         )}
         {nearLink && (
-          <Link href={nearLink} className="text-primary underline underline-offset-2">
+          <Link href={nearLink} className="text-link underline underline-offset-2">
             Near this component
           </Link>
         )}

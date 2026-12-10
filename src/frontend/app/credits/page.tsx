@@ -49,7 +49,7 @@ function ExtLink({ href, children }: { href: string; children: React.ReactNode }
 function FundingItem({ title, logo, children }: { title: string; logo?: FundingLogo; children: React.ReactNode }) {
   const show = logo !== undefined && logoAvailable(logo.file)
   return (
-    <li className="flex flex-col gap-4 border-l-2 border-primary/40 pl-4 sm:flex-row sm:items-start sm:justify-between">
+    <li className="flex flex-col gap-4 border-l-2 border-border pl-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="space-y-1.5">
         <h3 className="text-base font-semibold">{title}</h3>
         <p className="text-sm leading-relaxed">{children}</p>
@@ -95,7 +95,6 @@ export default function CreditsPage() {
         {/* Header */}
         <div className="mb-4 sm:mb-6">
           <div className="mb-2 flex items-center gap-2 sm:gap-3">
-            <Award className="h-6 w-6 text-primary" aria-hidden />
             <h1 className="text-xl font-bold sm:text-2xl">Credits</h1>
           </div>
           <p className="text-sm text-muted-foreground sm:text-base">

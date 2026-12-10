@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { RefreshCw, TriangleAlert } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { WriteButton } from '@/components/ui/write-button'
@@ -73,7 +73,6 @@ export default function GeometryFailuresPage() {
     <div className="container mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <TriangleAlert className="h-6 w-6 text-primary" />
           <h1 className="text-xl font-bold sm:text-2xl">Geometry failures</h1>
         </div>
         <Button size="sm" variant="outline" onClick={() => void load()}>

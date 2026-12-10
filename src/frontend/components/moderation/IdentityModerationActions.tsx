@@ -177,7 +177,7 @@ export function MoveComponentDialog({ identityId, dataset, isPublic, hasOpenSnap
         </DialogHeader>
         <div className="space-y-3">
           {hasOpenSnapshot && (
-            <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+            <p role="status" className="rounded-md border border-warn-foreground/30 bg-warn px-3 py-2 text-sm text-warn-foreground">
               A snapshot of this component is waiting for review (draft or pending). It moves only when no snapshot or
               evidence record is draft or pending: publish, reject or delete those first, because the rights of their
               authors hang on the dataset.
@@ -204,7 +204,7 @@ export function MoveComponentDialog({ identityId, dataset, isPublic, hasOpenSnap
               </p>
             </div>
           )}
-          {warning && <p className="text-xs text-amber-800 dark:text-amber-300">{warning}</p>}
+          {warning && <p className="text-xs text-warn-foreground">{warning}</p>}
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
         </div>
         <DialogFooter>

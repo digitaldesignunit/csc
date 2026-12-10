@@ -230,7 +230,7 @@ export default function LocationMapPageClient() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Select value={colorBy} onValueChange={(value) => setColorBy(value as ColorBy)}>
-            <SelectTrigger className="h-8 w-[170px]" aria-label="Colour by">
+            <SelectTrigger className="h-8 w-[15rem]" aria-label="Colour by">
               <SelectValue placeholder="Colour by" />
             </SelectTrigger>
             <SelectContent>

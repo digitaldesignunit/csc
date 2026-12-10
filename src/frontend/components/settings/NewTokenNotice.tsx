@@ -24,7 +24,7 @@ export default function NewTokenNotice({ name, token, onDone }: { name: string; 
   }
 
   return (
-    <div className="space-y-2 rounded-md border border-amber-500/60 bg-amber-50 p-3 text-sm dark:bg-amber-950/30" role="status">
+    <div className="space-y-2 rounded-md border border-warn-foreground/30 bg-warn p-3 text-sm text-warn-foreground" role="status">
       <p className="font-medium">Token &quot;{name}&quot; created</p>
       <p>{ONCE_NOTE}</p>
       <div className="flex items-center gap-2">

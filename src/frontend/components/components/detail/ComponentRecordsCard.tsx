@@ -55,7 +55,7 @@ export default function ComponentRecordsCard({ catalog, snapshots }: {
   )
 
   return (
-    <section aria-label="Evidence records" className="rounded-lg border border-border bg-card p-3 shadow-sm">
+    <section aria-label="Evidence records" className="rounded-[var(--ds-r-card)] bg-card p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <FlaskConical className="h-4 w-4" />

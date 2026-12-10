@@ -111,7 +111,7 @@ export default function ComponentSimilarCard({ identityId }: { identityId: strin
 
   return (
     <section ref={top} aria-label="Similar components"
-      className="scroll-mt-3 rounded-lg border border-border bg-card p-2.5 shadow-sm">
+      className="scroll-mt-3 rounded-[var(--ds-r-card)] bg-card p-2.5">
       <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
         <Shapes className="h-4 w-4" aria-hidden />
         Similar components

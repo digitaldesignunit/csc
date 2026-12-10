@@ -40,7 +40,7 @@ export default function CheckSection({
         <div
           key={index}
           role="status"
-          className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
+          className="flex gap-2 rounded-md border border-warn-foreground/30 bg-warn p-3 text-sm text-warn-foreground"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <div>{notice}</div>
@@ -67,7 +67,7 @@ export default function CheckSection({
                       className={
                         issue.source === 'server'
                           ? 'text-left text-sm text-destructive underline-offset-2 hover:underline'
-                          : 'text-left text-sm text-amber-800 underline-offset-2 hover:underline dark:text-amber-300'
+                          : 'text-left text-sm text-warn-foreground underline-offset-2 hover:underline'
                       }
                     >
                       {issue.message}

@@ -24,8 +24,8 @@ import { resendNotice } from '@/lib/mailResult'
 import { formatDay } from '@/lib/utils'
 
 const STATE_VARIANT: Record<InvitationView['state'], 'default' | 'secondary' | 'outline' | 'destructive'> = {
-  open: 'default',
-  used: 'secondary',
+  open: 'secondary',
+  used: 'outline',
   expired: 'outline',
   revoked: 'destructive',
 }

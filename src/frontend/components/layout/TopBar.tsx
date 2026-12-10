@@ -29,7 +29,7 @@ export default function TopBar({ betaBannerText }: { betaBannerText?: string }) 
       <h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h1>
       {betaBannerText ? (
         // the sidebar shows it on wider screens
-        <Badge className="shrink-0 border-amber-600 bg-amber-500 px-1.5 py-0 text-[10px] font-bold text-amber-950 md:hidden dark:border-amber-300 dark:bg-amber-400">
+        <Badge className="shrink-0 border-warn-line bg-warn px-1.5 py-0 text-[10px] font-bold text-warn-foreground md:hidden">
           {betaBannerText}
         </Badge>
       ) : null}

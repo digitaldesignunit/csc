@@ -53,7 +53,7 @@ export function ReadOnlyBanner() {
   return (
     <div
       role="status"
-      className="flex items-start gap-2 border-b border-amber-300 bg-amber-100 px-4 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+      className="flex items-start gap-2 border-b border-warn-foreground/30 bg-warn px-4 py-2 text-sm text-warn-foreground"
     >
       <Wrench className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <span>{READ_ONLY_BANNER}</span>
