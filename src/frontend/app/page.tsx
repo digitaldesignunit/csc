@@ -7,6 +7,8 @@ import { Globe, Workflow } from 'lucide-react'
 import BackgroundMesh from '@/components/components/BackgroundMesh'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import HomeLogo, { StillDiceNoscript } from '@/components/brand/HomeLogo'
+import HomeTagline from '@/components/brand/HomeTagline'
 import { useRegistration } from '@/hooks/useRegistration'
 import { signInButtonText } from '@/lib/registration'
 
@@ -34,10 +36,11 @@ export default function Home() {
       <div className="relative z-10 mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
         <section className="space-y-4 pt-4 sm:pt-10">
           <div className="space-y-2">
-            <h1 className="text-2xl font-bold sm:text-3xl">Catalog of Second Chances</h1>
-            <p className="text-base text-muted-foreground sm:text-lg">
-              Find, record and reuse building components that have a second life ahead of them.
-            </p>
+            <h1>
+              <HomeLogo />
+            </h1>
+            <HomeTagline />
+            <StillDiceNoscript />
           </div>
           <div className="flex flex-wrap gap-3">
             {signedIn ? (

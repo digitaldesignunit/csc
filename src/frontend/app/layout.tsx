@@ -17,9 +17,37 @@ import { ThemeProvider } from 'next-themes'
 
 const inter = Inter({ subsets: ['latin'] })
 
-export const metadata: Metadata = {
-  title: 'CSC - Catalog of Second Chances',
-  description: 'A digital database for reclaimed architectural components.',
+// The icons (app/favicon.ico, icon.png, apple-icon.png) and the link preview
+// (app/opengraph-image.png, twitter-image.png) are files of the app folder:
+// Next adds their tags. A preview image needs an absolute address, so the
+// canonical origin of the site (NEXTAUTH_URL) is the base; read per request
+// (this layout is dynamic).
+const PREVIEW_TITLE = 'CSC - Catalog of Second Chances'
+const PREVIEW_DESCRIPTION = 'A digital database for reclaimed architectural components.'
+
+export function generateMetadata(): Metadata {
+  let metadataBase: URL | undefined
+  try {
+    metadataBase = new URL(process.env.NEXTAUTH_URL || 'https://2ndchances.build')
+  } catch {
+    metadataBase = undefined
+  }
+  return {
+    metadataBase,
+    title: PREVIEW_TITLE,
+    description: PREVIEW_DESCRIPTION,
+    openGraph: {
+      type: 'website',
+      siteName: 'Catalog of Second Chances',
+      title: PREVIEW_TITLE,
+      description: PREVIEW_DESCRIPTION,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: PREVIEW_TITLE,
+      description: PREVIEW_DESCRIPTION,
+    },
+  }
 }
 
 // Beta/gh-interface flags come from the server's .env at request time. Without

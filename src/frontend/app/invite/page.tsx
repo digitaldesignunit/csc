@@ -20,6 +20,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import type { InvitationAccepted, InvitationPreview } from '@/generated/AccessModels'
 import { backendJson } from '@/lib/backend'
 import { inviteCode, offerText, registerHref, rolesText, signInHref } from '@/lib/invite'
+import DiceLoader from '@/components/brand/DiceLoader'
 
 type Offer = InvitationPreview
 type Accepted = InvitationAccepted
@@ -89,7 +90,7 @@ function InviteContent() {
 
   if (status === 'loading') {
     return (
-      <Frame icon={<Loader2 className="h-14 w-14 animate-spin text-muted-foreground" aria-hidden />} title="One moment">
+      <Frame icon={<DiceLoader size={64} />} title="One moment">
         <p className="text-center text-sm text-muted-foreground">Checking your sign-in.</p>
       </Frame>
     )
@@ -124,7 +125,7 @@ function InviteContent() {
         </p>
         <div className="flex flex-col gap-2">
           <Link href="/components"><Button className="w-full">Open the catalogue</Button></Link>
-          <Link href="/my-work"><Button variant="outline" className="w-full">My work</Button></Link>
+          <Link href="/my-work"><Button variant="outline" className="w-full">My Work</Button></Link>
         </div>
       </Frame>
     )
@@ -153,7 +154,7 @@ function InviteContent() {
 
   if (!offer) {
     return (
-      <Frame icon={<Loader2 className="h-14 w-14 animate-spin text-muted-foreground" aria-hidden />} title="Reading the invitation">
+      <Frame icon={<DiceLoader size={64} />} title="Reading the invitation">
         <p className="text-center text-sm text-muted-foreground">One moment.</p>
       </Frame>
     )

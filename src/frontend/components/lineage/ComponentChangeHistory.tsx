@@ -7,7 +7,8 @@
  */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { History, Loader2 } from 'lucide-react'
+import { History } from 'lucide-react'
+import DiceLoader from '@/components/brand/DiceLoader'
 
 import type { ChangeLogEntryView } from '@/generated/LineageModels'
 import { CHANGE_CAUSE_LABELS, vocabLabel } from '@/generated/Vocab'
@@ -95,8 +96,8 @@ export default function ComponentChangeHistory({ identityId, dataset, versions }
         </AccordionTrigger>
         <AccordionContent className="px-3 pb-3 pt-0">
           {entries === null ? (
-            <div className="flex justify-center py-3 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+            <div className="flex justify-center py-3">
+              <DiceLoader size={48} />
             </div>
           ) : error ? (
             <p className="text-sm text-destructive">{error}</p>

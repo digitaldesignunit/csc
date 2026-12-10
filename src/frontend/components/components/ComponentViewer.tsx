@@ -822,6 +822,7 @@ const PointCloudVisualization = React.memo(({
   externalPointClouds,
   pointCloudGeometryMode,
   isLoadingExternal,
+  meshLoading = false,
   opacity,
 }: {
   pointClouds: PointCloud[]
@@ -830,6 +831,8 @@ const PointCloudVisualization = React.memo(({
   externalPointClouds: THREE.Group[]
   pointCloudGeometryMode: PointCloudGeometryMode
   isLoadingExternal: boolean
+  /** The meshes are loading too: they already show the loader, one is enough. */
+  meshLoading?: boolean
   opacity: number
 }) => {
   const isExternalMode = pointCloudGeometryMode === 'original'
@@ -852,7 +855,17 @@ const PointCloudVisualization = React.memo(({
   }, [inlineGroups, opacity])
 
   if (isExternalMode) {
-    if (isLoadingExternal || externalPointClouds.length === 0) return null
+    if (isLoadingExternal) {
+      if (meshLoading) return null
+      return (
+        <mesh>
+          <Html center>
+            <LoadingSpinner />
+          </Html>
+        </mesh>
+      )
+    }
+    if (externalPointClouds.length === 0) return null
     return (
       <>
         {externalPointClouds.map((group, index) => {
@@ -1068,6 +1081,7 @@ function VisualizeComponent(props: VisualizeProps) {
           externalPointClouds={props.externalPointClouds ?? []}
           pointCloudGeometryMode={props.pointCloudGeometryMode}
           isLoadingExternal={props.isLoadingExternalPointClouds ?? false}
+          meshLoading={props.isLoadingExternalMeshes ?? false}
           opacity={props.opacity}
         />
       </>
@@ -1091,6 +1105,7 @@ function VisualizeComponent(props: VisualizeProps) {
         externalPointClouds={props.externalPointClouds ?? []}
         pointCloudGeometryMode={props.pointCloudGeometryMode}
         isLoadingExternal={props.isLoadingExternalPointClouds ?? false}
+        meshLoading={props.isLoadingExternalMeshes ?? false}
         opacity={props.opacity}
       />
     </>

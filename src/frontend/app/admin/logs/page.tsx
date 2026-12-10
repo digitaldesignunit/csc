@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { LoadingBlock } from '@/components/brand/DiceLoader'
 
 type LogKey = 'fastapi_log' | 'geometry_log' | 'component_map_log'
 type LogState = Record<LogKey, string>
@@ -99,9 +100,7 @@ export default function AdminLogsPage() {
   if (status === 'loading') {
     return (
       <div className="container mx-auto p-6">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-        </div>
+        <LoadingBlock className="min-h-[400px]" />
       </div>
     )
   }

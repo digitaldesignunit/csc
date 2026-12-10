@@ -49,6 +49,7 @@ import InvitationsTable from '@/components/admin/InvitationsTable'
 import { DATASET_ROLES } from '@/components/admin/RoleCheckboxes'
 import type { AdminUserRow, DatasetView, InvitationView } from '@/generated/AccessModels'
 import { backendJson } from '@/lib/backend'
+import { LoadingBlock } from '@/components/brand/DiceLoader'
 
 type UserRole = 'user' | 'admin'
 const ANY = '__any__'
@@ -257,9 +258,7 @@ export default function AdminUsersPage() {
               </div>
 
               {loading ? (
-                <div className="flex min-h-[240px] items-center justify-center">
-                  <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-                </div>
+                <LoadingBlock className="min-h-[240px]" />
               ) : users.length === 0 ? (
                 <p className="py-8 text-center text-muted-foreground">No accounts match the filters.</p>
               ) : (

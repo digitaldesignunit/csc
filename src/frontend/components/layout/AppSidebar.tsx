@@ -65,7 +65,9 @@ import { useMe } from '@/lib/me'
 import { registerLinkText, signInAlternativeText } from '@/lib/registration'
 import { useRegistration } from '@/hooks/useRegistration'
 import { backendJson } from '@/lib/backend'
-import { cn, resolveStatic } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import CscLogo from '@/components/brand/CscLogo'
+import DduLogo from '@/components/brand/DduLogo'
 
 type SessionUser = {
   id?: string | null
@@ -85,14 +87,15 @@ function initialsFrom(user: SessionUser): string {
   return (source.includes('@') ? source.split('@')[0] : source).slice(0, 2).toUpperCase()
 }
 
+/**
+ * The header of the sidebar (release 0.6.4.8, item f): the small DDU mark
+ * above the two-dice logo, left-aligned and set in a little, and the name
+ * below in two lines of real text (the site's font). The collapsed rail shows
+ * the small DDU mark centred above the simple one-die logo. The logo is one component (`CscLogo`): to try another,
+ * change the `variant` here.
+ */
 function Brand({ betaBannerText }: { betaBannerText?: string }) {
-  const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
   const close = useCloseSheet()
-  useEffect(() => setMounted(true), [])
-  const logo = resolveStatic(
-    mounted && resolvedTheme === 'dark' ? '/logo/ddu_logo_white.png' : '/logo/ddu_logo_black.png',
-  )
   return (
     <Link
       href="/"
@@ -100,29 +103,23 @@ function Brand({ betaBannerText }: { betaBannerText?: string }) {
       className="flex flex-col items-start gap-1.5 rounded-md p-1 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring rail:items-center rail:py-2 rail:px-0"
       aria-label="Catalog of Second Chances: About"
     >
-      {/* the logo is 500 x 159 px: fixed height (width on the rail), the
-          other side follows, so it is never stretched */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={logo}
-        alt=""
-        width={500}
-        height={159}
-        className={cn(
-          'h-6 w-auto shrink-0 object-contain rail:h-auto rail:w-8',
-          !mounted && 'opacity-0',
-        )}
-      />
-      <span className="flex min-w-0 flex-col rail:hidden">
-        <span className="truncate text-sm font-semibold leading-tight">
-          Catalog of Second Chances
-        </span>
-        {betaBannerText ? (
-          <Badge className="mt-0.5 w-fit border-warn-line bg-warn px-1.5 py-0 text-[10px] font-bold text-warn-foreground">
-            {betaBannerText}
-          </Badge>
-        ) : null}
+      <span className="flex flex-col items-start gap-1 rail:hidden">
+        <DduLogo className="ml-2 h-3.5" />
+        <CscLogo variant="dice" className="h-20" />
       </span>
+      <span className="hidden flex-col items-center gap-1.5 rail:flex">
+        <DduLogo className="h-2.5" />
+        <CscLogo variant="cube" className="h-8" />
+      </span>
+      <span className="block text-sm font-semibold leading-tight text-sidebar-foreground rail:hidden">
+        <span className="block">Catalog of</span>
+        <span className="block">Second Chances</span>
+      </span>
+      {betaBannerText ? (
+        <Badge className="w-fit border-warn-line bg-warn px-1.5 py-0 text-[10px] font-bold text-warn-foreground rail:hidden">
+          {betaBannerText}
+        </Badge>
+      ) : null}
     </Link>
   )
 }
@@ -326,7 +323,7 @@ function AccountMenu() {
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem asChild>
-                  <Link href="/my-work" onClick={close}><BriefcaseBusiness /> My work</Link>
+                  <Link href="/my-work" onClick={close}><BriefcaseBusiness /> My Work</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/settings" onClick={close}><Settings /> Settings</Link>

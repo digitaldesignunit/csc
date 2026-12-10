@@ -190,6 +190,11 @@
  * text; links and focus are a lifted blue #6c86ff (5.9:1 on the page); the teal
  * is lifted to #5cd6c9 for text and marks, its pill surface is #14504b. */
 .dark {
+  /* the logo keeps its own colours (design-system/README.md); the dice loader reads these */
+  --csc-petrol: #2f8db0;
+  --csc-teal: #5cd6c9;
+  --csc-line: #e6edf3;
+  --csc-shadow: #e6edf3;
   /* roles */
   --ds-link: #6c86ff;
   --ds-info-bg: #14504b;
@@ -368,5 +373,45 @@ button:disabled,
   :focus-visible {
     outline: 2px solid var(--ds-focus);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * The still dice of the home page (components/brand/HomeLogo.tsx): the box of
+ * the dice stays empty until the drop-in can start. They show when the page
+ * has not started it after 1.5 s, and at once when the motion is reduced or the
+ * component says so (`data-phase`); never while the element plays.
+ */
+@keyframes csc-still-show {
+  to { visibility: visible; }
+}
+[data-home-dice] img {
+  visibility: hidden;
+  animation: csc-still-show 0s linear 1.5s forwards;
+}
+[data-home-dice][data-phase="play"] img {
+  animation: none;
+  visibility: hidden;
+}
+[data-home-dice][data-phase="still"] img {
+  animation: none;
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-home-dice] img {
+    animation: none;
+    visibility: visible;
+  }
+}
+/* The tagline of the home page (HomeTagline): not painted before the script has decided between the typing
+   and the final text; shown at once in a <noscript> and under reduced motion, and after 1.5 s in any case. */
+[data-home-tagline][data-phase="wait"] {
+  visibility: hidden;
+  animation: csc-still-show 0s linear 1.5s forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-home-tagline][data-phase] {
+    animation: none;
+    visibility: visible;
   }
 }

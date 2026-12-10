@@ -183,7 +183,7 @@ function PreviewPanel({
               The preview could not be loaded. Open the component to see it.
             </p>
           ) : (
-            <ComponentViewerSkeleton message="Loading geometry..." />
+            <ComponentViewerSkeleton message="Loading geometry..." loading />
           )}
         </div>
 

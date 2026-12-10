@@ -13,7 +13,7 @@ The final CSC logo and the dice loaders. Every logo and loader is made from one 
 | `logo/affinity/` | `aff6-script.js`: rebuilds both logos in Affinity from the same geometry (run it with the Affinity MCP) |
 | `loader/` | `csc-dice-loader.js` (the custom element), `index.html` (demo page), `filmstrip5.html` (frozen frames) |
 | `loader/preview/` | `loader-filmstrip.png`, `loader-page.png` |
-| `fonts/` | Space Mono Bold and Regular, with the licence `OFL-SpaceMono.txt` |
+| `fonts/` | Space Mono Bold and Regular (licence `OFL-SpaceMono.txt`); `Inter-Bold.ttf` (licence `OFL-Inter.txt`): Inter 4.000 (The Inter Project Authors, version string `4.000;git-a52131595`), the static instance of Inter Variable at wght 700, opsz 14, for the outlines of the name in the mail header and the link preview images (`src/frontend/scripts/build-logo-assets.mjs`); not used at runtime |
 | `source/` | the generator scripts (node only, no packages) |
 
 ## The marks

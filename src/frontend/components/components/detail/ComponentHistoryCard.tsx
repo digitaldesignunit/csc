@@ -12,7 +12,8 @@
  * Correct, Make current and Withdraw are in the Actions menu).
  */
 import { useEffect, useMemo, useState } from 'react'
-import { History, Loader2 } from 'lucide-react'
+import { History } from 'lucide-react'
+import DiceLoader from '@/components/brand/DiceLoader'
 
 import ComponentChangeHistory from '@/components/lineage/ComponentChangeHistory'
 import { Button } from '@/components/ui/button'
@@ -158,7 +159,7 @@ export default function ComponentHistoryCard({ catalog, snapshots, childIdentiti
 
       {view === 'list' ? (
         events === null ? (
-          <div className="flex justify-center py-4 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>
+          <div className="flex justify-center py-4"><DiceLoader size={48} /></div>
         ) : error ? (
           <p className="text-sm text-destructive" role="alert">{error}</p>
         ) : (
