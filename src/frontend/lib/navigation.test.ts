@@ -13,7 +13,7 @@ test('an anonymous visitor sees the public tier and the way in (8.118 Q8)', () =
   assert.deepEqual(ids(NOBODY), ['browse', 'similarity-map', 'location-map', 'analytics', 'gh', 'reference', 'api-docs', 'signin'])
 })
 
-test('a signed-in user has no Sign in and gets Capture and My work', () => {
+test('a signed-in user has no Sign in and gets Capture and My Work', () => {
   assert.deepEqual(ids(USER), ['browse', 'similarity-map', 'location-map', 'analytics', 'scan', 'add', 'mywork', 'gh', 'reference', 'api-docs'])
 })
 

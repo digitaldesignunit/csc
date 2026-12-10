@@ -54,7 +54,7 @@ export type NavEntry = {
 export const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
   { id: 'catalog', label: 'Catalog' },
   { id: 'capture', label: 'Capture' },
-  { id: 'mywork', label: 'My work' },
+  { id: 'mywork', label: 'My Work' },
   { id: 'moderation', label: 'Moderation' },
   { id: 'admin', label: 'Admin' },
   { id: 'tools', label: 'Tools' },
@@ -76,7 +76,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   { id: 'analytics', label: 'Analytics', href: '/analytics', icon: ChartColumn, group: 'catalog', visible: anyone },
   { id: 'scan', label: 'Scan', href: '/scan', icon: ScanQrCode, group: 'capture', visible: signedIn },
   { id: 'add', label: 'Add component', href: '/add-component', icon: PackagePlus, group: 'capture', visible: signedIn },
-  { id: 'mywork', label: 'My work', href: '/my-work', icon: BriefcaseBusiness, group: 'mywork', visible: signedIn },
+  { id: 'mywork', label: 'My Work', href: '/my-work', icon: BriefcaseBusiness, group: 'mywork', visible: signedIn },
   {
     // the inbox: snapshots, evidence and, for reviewers, verification
     id: 'queue',
@@ -170,7 +170,7 @@ const EXTRA_TITLES: [RegExp, string][] = [
   [/^\/add-component/, 'Add component'],
   [/^\/admin\/(validation|review)/, 'Moderation'],
   [/^\/(identify|locate-by-id|transmit-id)/, 'Scan'],
-  [/^\/dashboard/, 'My work'],
+  [/^\/dashboard/, 'My Work'],
   [/^\/settings/, 'Settings'],
 ]
 

@@ -1,5 +1,5 @@
 /**
- * The pure parts of "My work" (plan P11 stage 2, decision 8.118 Q4): the
+ * The pure parts of "My Work" (plan P11 stage 2, decision 8.118 Q4): the
  * caller's own unfinished records --- snapshots and evidence together --- with
  * their status and, for a rejected one, the reason; the lines of "Waiting for
  * you"; the bulk submit of own drafts (decision 8.127).

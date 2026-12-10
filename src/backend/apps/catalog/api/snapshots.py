@@ -69,7 +69,7 @@ async def list_my_snapshots(
     limit: int = Query(100, ge=1, le=500),
 ):
     """
-    The snapshots the caller added (``added_by_user_id``), for "My work"
+    The snapshots the caller added (``added_by_user_id``), for "My Work"
     (8.118 Q4): drafts, pending and rejected ones by default, each with its
     component and, when rejected, the reason. Nobody lists another person's
     snapshots here.

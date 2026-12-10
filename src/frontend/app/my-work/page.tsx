@@ -41,7 +41,7 @@ import { useEvidenceQueue } from '@/components/moderation/EvidenceQueue'
 const UNFINISHED = ['draft', 'pending', 'rejected'] as const
 
 /**
- * My work (plan P11 stage 2, decision 8.118 Q4): what is waiting for me, my
+ * My Work (plan P11 stage 2, decision 8.118 Q4): what is waiting for me, my
  * reservations, my drafts, pending and rejected records --- snapshots and
  * evidence together --- and the components I opened last. It replaces the
  * Dashboard and Reserved. Own drafts are submitted together (decision 8.127):
@@ -61,7 +61,7 @@ function MyWork() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 p-3 sm:p-6">
-      <h1 className="text-xl font-bold sm:text-2xl">My work</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">My Work</h1>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-4">
           {(moderatesAny || reviewsAny) && (

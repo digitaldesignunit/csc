@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * The queues of the Moderation page and the counts of My work (plan P3, P6,
+ * The queues of the Moderation page and the counts of My Work (plan P3, P6,
  * P11 stage 2): pending snapshots and pending evidence of the datasets the
  * caller moderates, and the records a reviewer can verify. The backend limits
  * each list; these hooks only load them.

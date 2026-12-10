@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * "Your datasets" in My work (decision 8.139 j): the datasets you hold a role
+ * "Your datasets" in My Work (decision 8.139 j): the datasets you hold a role
  * in, whether they wait for an administrator's review, and "New dataset" for
  * anyone with a verified e-mail address (a user without a role sees no
  * Moderation group, so this is where they start). The limit per account is

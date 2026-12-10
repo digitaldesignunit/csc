@@ -39,7 +39,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <h1 className="text-lg font-semibold">No access to this page</h1>
       <p className="text-sm text-muted-foreground">{ADMIN_NOTICE[need]} Ask an administrator of your dataset if you need it.</p>
       <div className="flex gap-2">
-        <Button asChild variant="outline" size="sm"><Link href="/my-work">My work</Link></Button>
+        <Button asChild variant="outline" size="sm"><Link href="/my-work">My Work</Link></Button>
         <Button asChild variant="outline" size="sm"><Link href="/components">Browse</Link></Button>
       </div>
     </div>
