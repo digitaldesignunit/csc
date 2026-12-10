@@ -17,7 +17,7 @@ export default function InheritedMark({ identity, unit }: {
   const merged = (identity.parent_identities ?? []).length > 1
   const title = merged ? 'Taken over from the parents (they agree)' : 'Taken over from the parent'
   const mark = (
-    <span className="inline-flex items-center gap-0.5 rounded border border-sky-300 bg-sky-50 px-1 text-[10px] font-medium text-sky-800 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-200">
+    <span className="inline-flex items-center gap-0.5 rounded bg-info px-1 text-[10px] font-medium text-info-foreground">
       <CornerLeftUp className="h-2.5 w-2.5" aria-hidden="true" />
       inherited
     </span>

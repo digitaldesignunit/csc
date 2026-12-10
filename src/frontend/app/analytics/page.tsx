@@ -181,7 +181,7 @@ function Analytics() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="max-w-full justify-start gap-1.5 overflow-x-auto">
+        <TabsList className="max-w-full justify-start gap-1.5 overflow-x-auto scroll-x-cue [--scroll-cover:var(--muted)] [--scroll-bg:var(--muted)]">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="types">Functions</TabsTrigger>
           <TabsTrigger value="materials">Materials</TabsTrigger>

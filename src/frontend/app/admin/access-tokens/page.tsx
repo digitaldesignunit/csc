@@ -7,7 +7,7 @@
  * itself.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { KeyRound, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import AccessTokenTable from '@/components/settings/AccessTokenTable'
@@ -58,7 +58,7 @@ export default function AdminAccessTokensPage() {
     <div className="mx-auto w-full max-w-6xl space-y-4 p-3 sm:p-5">
       <div className="space-y-1">
         <h1 className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
-          <KeyRound className="h-6 w-6 text-primary" aria-hidden />Access tokens
+          Access tokens
         </h1>
         <p className="text-sm text-muted-foreground">
           Every personal access token of every account. A token itself is shown once to its owner and

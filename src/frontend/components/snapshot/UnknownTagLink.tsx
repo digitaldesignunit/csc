@@ -35,7 +35,7 @@ export default function UnknownTagLink({ id, className }: { id: string | null | 
   return (
     <p className={className ?? 'text-xs text-muted-foreground'}>
       This tag is not in the catalog yet.{' '}
-      <Link href={`/id/${tag}`} className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-4">
+      <Link href={`/id/${tag}`} className="inline-flex items-center gap-1 font-medium text-link underline underline-offset-4">
         <PackagePlus className="h-3 w-3" />
         Record it
       </Link>

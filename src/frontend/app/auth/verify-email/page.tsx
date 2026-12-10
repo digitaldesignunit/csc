@@ -4,9 +4,10 @@ import { useEffect, useState, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { CheckCircle, XCircle, Loader2 } from 'lucide-react'
+import { CheckCircle, XCircle } from 'lucide-react'
 import Link from 'next/link'
 import BackgroundMesh from '@/components/components/BackgroundMesh'
+import DiceLoader from '@/components/brand/DiceLoader'
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams()
@@ -64,14 +65,12 @@ function VerifyEmailContent() {
       <Card className='w-full max-w-md bg-card/75'>
         <CardHeader className='text-center'>
           <div className='flex justify-center mb-4'>
-            {status === 'loading' && (
-              <Loader2 className='h-16 w-16 text-primary animate-spin' />
-            )}
+            {status === 'loading' && <DiceLoader size={72} label='Verifying your address' />}
             {status === 'success' && (
               <CheckCircle className='h-16 w-16 text-green-600 dark:text-green-400' />
             )}
             {status === 'error' && (
-              <XCircle className='h-16 w-16 text-red-600 dark:text-red-400' />
+              <XCircle className='h-16 w-16 text-bad-foreground' />
             )}
           </div>
 
@@ -118,8 +117,8 @@ function VerifyEmailContent() {
 
           {status === 'error' && (
             <div className='space-y-4'>
-              <div className='bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-md p-4'>
-                <p className='text-sm text-red-800 dark:text-red-200 text-center'>
+              <div className='bg-bad border border-bad-foreground/30 rounded-md p-4'>
+                <p className='text-sm text-bad-foreground text-center'>
                   {message}
                 </p>
               </div>
@@ -157,7 +156,7 @@ export default function VerifyEmailPage() {
   return (
     <Suspense fallback={
       <div className='relative flex min-h-[70vh] md:min-h-[88vh] items-center justify-center'>
-        <Loader2 className='h-16 w-16 text-primary animate-spin' />
+        <DiceLoader size={96} />
       </div>
     }>
       <VerifyEmailContent />

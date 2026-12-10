@@ -323,7 +323,7 @@ const ComponentIdTransmitter: React.FC = () => {
       : status === 'error'
       ? 'border-destructive'
       : status === 'scanning' || status === 'transmitting'
-      ? 'border-blue-500'
+      ? 'border-link'
       : 'border-border'
 
   const placeholderMessage = 'Tap to start the camera and scan the tag to transmit.'
@@ -438,7 +438,7 @@ const ComponentIdTransmitter: React.FC = () => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-yellow-500" />
+              <AlertTriangle className="h-5 w-5 text-warn-foreground" />
               Pending ID already exists
             </DialogTitle>
             <DialogDescription>

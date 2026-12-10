@@ -98,7 +98,7 @@ export default function ReferenceTabs({ panels }: { panels: Record<TabId, ReactN
   return (
     <FoldContext.Provider value={folds}>
       <Tabs value={tab} onValueChange={choose} activationMode="manual" className="gap-4">
-        <TabsList ref={list} aria-label="Parts of the Data Model" className="relative h-auto w-full justify-start overflow-x-auto">
+        <TabsList ref={list} aria-label="Parts of the Data Model" className="relative h-auto w-full justify-start overflow-x-auto scroll-x-cue [--scroll-cover:var(--muted)] [--scroll-bg:var(--muted)]">
           {TABS.map((entry) => (
             <TabsTrigger key={entry.id} value={entry.id} className="flex-none px-3 py-1.5">
               {entry.label}

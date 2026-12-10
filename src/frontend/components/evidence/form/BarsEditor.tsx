@@ -96,9 +96,9 @@ export default function BarsEditor({
           <ChevronsDownUp className="mr-1 h-3.5 w-3.5" />Collapse all
         </Button>
         {problemIndices.size > 0 && (
-          <Button type="button" variant={onlyProblems ? 'secondary' : 'ghost'} size="sm" className="h-8 text-xs"
+          <Button type="button" variant={onlyProblems ? 'default' : 'ghost'} size="sm" className="h-8 text-xs"
             aria-pressed={onlyProblems} onClick={() => setOnlyProblems(!onlyProblems)}>
-            <AlertTriangle className="mr-1 h-3.5 w-3.5 text-amber-600" />
+            <AlertTriangle className="mr-1 h-3.5 w-3.5 text-warn-foreground" />
             {onlyProblems ? 'Show all bars' : `Only the ${problemIndices.size} with problems`}
           </Button>
         )}
@@ -187,7 +187,7 @@ export default function BarsEditor({
                     </button>
                     <span className="col-start-3 flex items-center justify-end sm:col-start-7">
                       {bad ? (
-                        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-label={row.problems.join(' ')} />
+                        <AlertTriangle className="h-4 w-4 text-warn-foreground" aria-label={row.problems.join(' ')} />
                       ) : (
                         <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', !isOpen && '-rotate-90')} aria-hidden />
                       )}

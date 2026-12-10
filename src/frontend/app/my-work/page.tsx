@@ -41,7 +41,7 @@ import { useEvidenceQueue } from '@/components/moderation/EvidenceQueue'
 const UNFINISHED = ['draft', 'pending', 'rejected'] as const
 
 /**
- * My work (plan P11 stage 2, decision 8.118 Q4): what is waiting for me, my
+ * My Work (plan P11 stage 2, decision 8.118 Q4): what is waiting for me, my
  * reservations, my drafts, pending and rejected records --- snapshots and
  * evidence together --- and the components I opened last. It replaces the
  * Dashboard and Reserved. Own drafts are submitted together (decision 8.127):
@@ -61,7 +61,7 @@ function MyWork() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 p-3 sm:p-6">
-      <h1 className="text-xl font-bold sm:text-2xl">My work</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">My Work</h1>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-4">
           {(moderatesAny || reviewsAny) && (
@@ -78,7 +78,7 @@ function MyWork() {
                       <li key={line.key}>
                         <Link
                           href={`/admin/validation?tab=${line.tab}`}
-                          className="font-medium text-primary underline-offset-4 hover:underline"
+                          className="font-medium text-link underline-offset-4 hover:underline"
                         >
                           {line.text}
                         </Link>
@@ -292,7 +292,7 @@ function MyRecords({ enabled }: { enabled: boolean }) {
                 {results.map((result) => (
                   <li key={result.key} className="flex items-start gap-1.5">
                     {result.ok
-                      ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                      ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600 dark:text-green-400" aria-hidden />
                       : <X className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden />}
                     <span className={result.ok ? undefined : 'text-destructive'}>
                       {result.title}{result.piece ? ` (${result.piece})` : ''}: {result.ok ? 'submitted' : result.message}
@@ -325,10 +325,10 @@ function MyRecords({ enabled }: { enabled: boolean }) {
                         </span>
                       </Link>
                       {row.status === 'draft' && row.identityWithdrawn && (
-                        <p className="mt-0.5 text-xs text-amber-900 dark:text-amber-200">{WITHDRAWN_DRAFT_NOTE}</p>
+                        <p className="mt-0.5 text-xs text-warn-foreground">{WITHDRAWN_DRAFT_NOTE}</p>
                       )}
                       {row.status === 'rejected' && row.reason && (
-                        <p className="mt-0.5 text-xs text-red-800 dark:text-red-300">Reason: {row.reason}</p>
+                        <p className="mt-0.5 text-xs text-bad-foreground">Reason: {row.reason}</p>
                       )}
                     </div>
                   </li>
@@ -356,7 +356,7 @@ function Recent() {
               <li key={item.id}>
                 <Link
                   href={`/components/${encodeURIComponent(item.id)}`}
-                  className="text-primary underline-offset-4 hover:underline"
+                  className="text-link underline-offset-4 hover:underline"
                 >
                   {item.label}
                 </Link>

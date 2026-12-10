@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import Help from '@/components/ui/help'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { OptionSelect } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { ParamsLike } from '@/lib/browse'
 import {
@@ -26,9 +27,6 @@ import {
   parseFitTolerance,
   type FitMode,
 } from '@/lib/fit'
-
-const SELECT_CLASS =
-  'h-8 min-w-0 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 type Go = (changes: Record<string, string | null>) => void
 
@@ -134,15 +132,14 @@ export default function FitFilter({ search, go }: { search: ParamsLike; go: Go }
             value={state.tolValue}
             onChange={(e) => apply({ ...state, tolValue: e.target.value }, false)}
           />
-          <select
+          <OptionSelect
             aria-label="Fits: tolerance unit"
-            className={SELECT_CLASS}
+            size="sm"
+            className="w-20"
             value={state.tolUnit}
-            onChange={(e) => apply({ ...state, tolUnit: e.target.value }, true)}
-          >
-            <option value="%">%</option>
-            <option value="mm">mm</option>
-          </select>
+            onValueChange={(value) => apply({ ...state, tolUnit: value }, true)}
+            options={[{ value: '%', label: '%' }, { value: 'mm', label: 'mm' }]}
+          />
         </div>
       )}
     </div>

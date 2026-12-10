@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * "Your datasets" in My work (decision 8.139 j): the datasets you hold a role
+ * "Your datasets" in My Work (decision 8.139 j): the datasets you hold a role
  * in, whether they wait for an administrator's review, and "New dataset" for
  * anyone with a verified e-mail address (a user without a role sees no
  * Moderation group, so this is where they start). The limit per account is
@@ -51,7 +51,7 @@ export default function YourDatasets() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-3 pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
-          <Database className="h-4 w-4 text-primary" aria-hidden />
+          <Database className="h-4 w-4 text-muted-foreground" aria-hidden />
           Your datasets{rows ? ` (${rows.length})` : ''}
         </CardTitle>
         <NewDatasetDialog variant="outline"
@@ -73,7 +73,7 @@ export default function YourDatasets() {
                   <p className="flex flex-wrap items-center gap-x-1.5 font-medium">
                     <span className="min-w-0 break-words" title={dataset.name}>{dataset.name}</span>
                     {awaitsReview(dataset) && (
-                      <Badge variant="outline" className="shrink-0 border-amber-400 text-[10px] text-amber-800 dark:text-amber-200">
+                      <Badge variant="outline" className="shrink-0 border-warn-foreground/50 text-[10px] text-warn-foreground">
                         Awaiting review
                       </Badge>
                     )}

@@ -132,8 +132,8 @@ export function statusClass(status: string | null | undefined): string {
       return ''
     case 'rejected':
     case 'withdrawn':
-      return 'border-red-400 text-red-800 dark:text-red-200'
+      return 'border-bad-foreground/50 text-bad-foreground'
     default:
-      return 'border-amber-400 text-amber-800 dark:text-amber-200'
+      return 'border-warn-foreground/50 text-warn-foreground'
   }
 }

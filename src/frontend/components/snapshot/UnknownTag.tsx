@@ -16,7 +16,7 @@ export default function UnknownTag({ id }: { id: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <QrCode className="h-5 w-5 text-primary" />
+            <QrCode className="h-5 w-5 text-muted-foreground" />
             This tag is not in the catalog yet
           </CardTitle>
           <CardDescription>

@@ -5,7 +5,8 @@ import tseslint from 'typescript-eslint';
 
 export default [
   {
-    ignores: ['node_modules/**', '.next/**', '.next-*/**', 'out/**', 'build/**', 'next-env.d.ts']
+    // lib/vendor: copies of generated files (scripts/build-logo-assets.mjs)
+    ignores: ['node_modules/**', '.next/**', '.next-*/**', 'out/**', 'build/**', 'next-env.d.ts', 'lib/vendor/**']
   },
   ...tseslint.configs.recommended,
   {

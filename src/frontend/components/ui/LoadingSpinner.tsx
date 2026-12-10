@@ -1,41 +1,15 @@
 import React from 'react'
+import DiceLoader from '@/components/brand/DiceLoader'
 
 interface LoadingSpinnerProps {
+  /** Width of the loader in px. */
   size?: number
-  borderWidth?: number
 }
 
 /**
- * Simple spinning loading indicator for 3D scenes
+ * The loading mark of the 3D viewer: the CSC dice loader (release 0.6.4.8,
+ * item f), shown in the middle of the scene while a mesh or a point cloud loads.
  */
-export function LoadingSpinner({ 
-  size = 24, 
-  borderWidth = 3
-}: LoadingSpinnerProps) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <div
-        className="loading-spinner"
-        style={{
-          width: `${size}px`,
-          height: `${size}px`,
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite',
-          border: `${borderWidth}px solid var(--accent)`,
-          borderTopColor: 'var(--foreground)',
-          opacity: 0.8,
-        }}
-      />
-      <style>
-        {`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}
-      </style>
-    </div>
-  )
+export function LoadingSpinner({ size = 64 }: LoadingSpinnerProps) {
+  return <DiceLoader size={size} label="Loading geometry" />
 }
-

@@ -29,9 +29,27 @@ export function forcedDark(html: string): string {
 export type PreviewScheme = 'light' | 'dark'
 export type PreviewWidth = 'desktop' | 'phone'
 
-/** The HTML for the chosen scheme. */
-export function previewHtml(html: string, scheme: PreviewScheme): string {
-  return scheme === 'dark' ? forcedDark(html) : html
+/** The logos of the mail as `data:` URLs, the light and the dark one. */
+export type MailLogos = { light?: string | null; dark?: string | null }
+
+const LOGO_SRC = {
+  light: /src="[^"]*\/logo\/csc-mail-light\.png"/,
+  dark: /src="[^"]*\/logo\/csc-mail-dark\.png"/,
+}
+
+/**
+ * The HTML for the chosen scheme. `logos` are the two logos of the mail as
+ * `data:` URLs: the sandboxed frame has no origin of its own, so the site's
+ * content policy does not let it load them from the site (a real mail client
+ * loads them from there). A logo that is not given is left as it is.
+ */
+export function previewHtml(html: string, scheme: PreviewScheme, logos?: MailLogos | null): string {
+  let shown = html
+  for (const theme of ['light', 'dark'] as const) {
+    const url = logos?.[theme]
+    if (url) shown = shown.replace(LOGO_SRC[theme], () => `src="${url}"`)
+  }
+  return scheme === 'dark' ? forcedDark(shown) : shown
 }
 
 /** The width of the frame: a phone is 375 px, a desktop mail client about 680. */

@@ -210,43 +210,6 @@ export function SimpleCheckboxControl({ id, label, checked, onChange, disabled =
 }
 
 /**
- * Helper component for select/dropdown controls
- */
-export interface SelectControlProps {
-  id: string
-  label?: string
-  value: string
-  onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void
-  options: { value: string; label: string }[]
-  disabled?: boolean
-}
-
-export function SelectControl({ id, label, value, onChange, options, disabled = false }: SelectControlProps) {
-  return (
-    <div className="flex flex-col gap-1">
-      {label && (
-        <label htmlFor={id} className="text-xs sm:text-sm">
-          {label}
-        </label>
-      )}
-      <select
-        id={id}
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        className="w-full rounded border bg-accent-foreground p-1 text-xs sm:text-sm"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-}
-
-/**
  * Segmented button group for single-choice options (e.g. resolution presets)
  */
 export interface SegmentedControlProps {

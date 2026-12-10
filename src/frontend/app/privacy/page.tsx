@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { Shield } from 'lucide-react'
 
 import BackgroundMesh from '@/components/components/BackgroundMesh'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -22,7 +21,6 @@ export default function PrivacyPage() {
       <div className="container mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
         <div className="mb-4 sm:mb-6">
           <div className="mb-2 flex items-center gap-2 sm:gap-3">
-            <Shield className="h-6 w-6 text-primary" aria-hidden />
             <h1 className="text-xl font-bold sm:text-2xl">Privacy</h1>
           </div>
           <p className="text-sm text-muted-foreground sm:text-base">
@@ -58,7 +56,7 @@ export default function PrivacyPage() {
 
               <ul className="space-y-4">
                 {ROWS.map((row) => (
-                  <li key={row.what} className="space-y-1 border-l-2 border-primary/40 pl-4">
+                  <li key={row.what} className="space-y-1 border-l-2 border-border pl-4">
                     <p className="font-medium">{row.what}</p>
                     <p className="text-muted-foreground">
                       {row.why} {row.basis}. {row.kept}

@@ -1,5 +1,3 @@
-import { PackagePlus } from 'lucide-react'
-
 import AddComponentEntry from '@/components/snapshot/AddComponentEntry'
 import { uuidFromScan } from '@/lib/scanIds'
 
@@ -22,7 +20,6 @@ export default async function AddComponentPage({
   return (
     <div className="container mx-auto max-w-3xl space-y-4 p-4 sm:space-y-6 sm:p-6">
       <div className="flex items-center gap-2 sm:gap-3">
-        <PackagePlus className="h-6 w-6 text-primary" />
         <h1 className="text-xl font-bold sm:text-2xl">Add component</h1>
       </div>
       <AddComponentEntry tag={tag} parents={parents} initialMode={initialMode} />

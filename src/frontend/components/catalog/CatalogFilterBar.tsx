@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { OptionSelect } from '@/components/ui/select'
 import {
   ORIGINAL_FUNCTION_LABELS,
   SHAPE_CLASS_LABELS,
@@ -33,9 +34,6 @@ import { fitChanges, fitChipLabel, parseFit } from '@/lib/fit'
 import { nearChanges, nearChipLabel, parseNear } from '@/lib/near'
 import FitFilter from './FitFilter'
 import NearFilter from './NearFilter'
-
-const SELECT_CLASS =
-  'h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 type Props = {
   /** The circulation the dataset list is taken for (`meta/datasets`). */
@@ -98,39 +96,24 @@ export default function CatalogFilterBar({ circulation = 'active', withSize = tr
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-        <select
+        <OptionSelect
           aria-label="Function"
-          className={SELECT_CLASS}
           value={search.get('original_function') ?? ''}
-          onChange={(e) => go({ original_function: e.target.value })}
-        >
-          <option value="">Any function</option>
-          {Object.entries(ORIGINAL_FUNCTION_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <select
+          onValueChange={(value) => go({ original_function: value })}
+          options={[{ value: '', label: 'Any function' }, ...Object.entries(ORIGINAL_FUNCTION_LABELS).map(([value, label]) => ({ value, label }))]}
+        />
+        <OptionSelect
           aria-label="Material"
-          className={SELECT_CLASS}
           value={search.get('material') ?? ''}
-          onChange={(e) => go({ material: e.target.value })}
-        >
-          <option value="">Any material</option>
-          {materials.map((m) => (
-            <option key={m._id} value={m._id}>{m.label}</option>
-          ))}
-        </select>
-        <select
+          onValueChange={(value) => go({ material: value })}
+          options={[{ value: '', label: 'Any material' }, ...materials.map((m) => ({ value: m._id, label: m.label }))]}
+        />
+        <OptionSelect
           aria-label="Dataset"
-          className={SELECT_CLASS}
           value={search.get('dataset') ?? ''}
-          onChange={(e) => go({ dataset: e.target.value })}
-        >
-          <option value="">Any dataset</option>
-          {datasets.map((slug) => (
-            <option key={slug} value={slug}>{slug}</option>
-          ))}
-        </select>
+          onValueChange={(value) => go({ dataset: value })}
+          options={[{ value: '', label: 'Any dataset' }, ...datasets.map((slug) => ({ value: slug, label: slug }))]}
+        />
         <MoreFilters
           count={moreCount}
           search={search}
@@ -230,59 +213,49 @@ function MoreFilters({
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
             <Label htmlFor="more-shape" className="text-xs">Shape class</Label>
-            <select
+            <OptionSelect
               id="more-shape"
-              className={SELECT_CLASS}
               value={search.get('shape_class') ?? ''}
-              onChange={(e) => go({ shape_class: e.target.value })}
-            >
-              <option value="">Any</option>
-              {Object.entries(SHAPE_CLASS_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
+              onValueChange={(value) => go({ shape_class: value })}
+              options={[{ value: '', label: 'Any' }, ...Object.entries(SHAPE_CLASS_LABELS).map(([value, label]) => ({ value, label }))]}
+            />
           </div>
           <div className="space-y-1">
             <Label htmlFor="more-complexity" className="text-xs">Complexity</Label>
-            <select
+            <OptionSelect
               id="more-complexity"
-              className={SELECT_CLASS}
               value={search.get('complexity') ?? ''}
-              onChange={(e) => go({ complexity: e.target.value })}
-            >
-              <option value="">Any</option>
-              <option value="0">0 - Simplest</option>
-              <option value="1">1 - Simple</option>
-              <option value="2">2 - Medium</option>
-              <option value="3">3 - Complex</option>
-            </select>
+              onValueChange={(value) => go({ complexity: value })}
+              options={[
+                { value: '', label: 'Any' },
+                { value: '0', label: '0 - Simplest' },
+                { value: '1', label: '1 - Simple' },
+                { value: '2', label: '2 - Medium' },
+                { value: '3', label: '3 - Complex' },
+              ]}
+            />
           </div>
           <div className="col-span-2 space-y-1">
             <Label htmlFor="more-evidence-method" className="text-xs">Evidence method</Label>
-            <select
+            <OptionSelect
               id="more-evidence-method"
-              className={SELECT_CLASS}
               value={filterValue(search, 'evidence_method') ?? ''}
-              onChange={(e) => go({ evidence_method: e.target.value })}
-            >
-              <option value="">Any</option>
-              {EVIDENCE_METHOD_OPTIONS.map(({ value, label }) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
+              onValueChange={(value) => go({ evidence_method: value })}
+              options={[{ value: '', label: 'Any' }, ...EVIDENCE_METHOD_OPTIONS.map(({ value, label }) => ({ value, label }))]}
+            />
           </div>
           <div className="col-span-2 space-y-1">
             <Label htmlFor="more-fragment" className="text-xs">Fragments</Label>
-            <select
+            <OptionSelect
               id="more-fragment"
-              className={SELECT_CLASS}
               value={search.get('fragment') ?? ''}
-              onChange={(e) => go({ fragment: e.target.value })}
-            >
-              <option value="">Any</option>
-              <option value="true">Fragments only</option>
-              <option value="false">No fragments</option>
-            </select>
+              onValueChange={(value) => go({ fragment: value })}
+              options={[
+                { value: '', label: 'Any' },
+                { value: 'true', label: 'Fragments only' },
+                { value: 'false', label: 'No fragments' },
+              ]}
+            />
           </div>
         </div>
         {withSize && (

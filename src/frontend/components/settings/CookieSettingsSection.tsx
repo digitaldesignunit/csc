@@ -14,7 +14,7 @@ export default function CookieSettingsSection() {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
-          <Cookie className="h-4 w-4 text-primary" aria-hidden />
+          <Cookie className="h-4 w-4 text-muted-foreground" aria-hidden />
           Cookies
         </CardTitle>
       </CardHeader>

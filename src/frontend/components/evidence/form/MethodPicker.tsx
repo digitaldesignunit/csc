@@ -114,7 +114,7 @@ export default function MethodPicker({
                     className={cn(
                       'rounded-lg border p-3 text-left text-sm transition-colors',
                       group.methods.length === 1 && 'sm:col-span-2',
-                      active ? 'border-primary bg-primary/5 ring-1 ring-primary/30' : 'border-border hover:bg-muted/40',
+                      active ? 'border-primary bg-primary/5 ring-1 ring-primary/30' : 'border-transparent bg-sunken hover:bg-muted',
                     )}
                   >
                     <span className="flex items-center justify-between gap-2">

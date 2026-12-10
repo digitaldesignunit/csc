@@ -43,8 +43,8 @@ export default function ConsentCard({
         <CardHeader className="text-center">
           <div className="mb-2 flex justify-center">
             {view && !view.can_allow
-              ? <ShieldAlert className="h-10 w-10 text-amber-600" aria-hidden />
-              : <ShieldCheck className="h-10 w-10 text-primary" aria-hidden />}
+              ? <ShieldAlert className="h-10 w-10 text-warn-foreground" aria-hidden />
+              : <ShieldCheck className="h-10 w-10 text-muted-foreground" aria-hidden />}
           </div>
           <CardTitle className="text-xl">{view ? consentTitle(view) : 'Connect a tool to the catalog'}</CardTitle>
         </CardHeader>
@@ -75,7 +75,7 @@ export default function ConsentCard({
                 )}
               </div>
               {view.redirect_is_loopback && (
-                <p className="rounded-md border border-amber-500/60 bg-amber-50 p-2 text-xs dark:bg-amber-950/30" role="alert">
+                <p className="rounded-md border border-warn-foreground/30 bg-warn p-2 text-xs text-warn-foreground" role="alert">
                   {isGrasshopper(view) ? GH_LOOPBACK_WARNING : LOOPBACK_WARNING}
                 </p>
               )}

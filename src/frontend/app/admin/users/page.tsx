@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Pencil, RefreshCw, Users } from 'lucide-react'
+import { Pencil, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -49,10 +49,14 @@ import InvitationsTable from '@/components/admin/InvitationsTable'
 import { DATASET_ROLES } from '@/components/admin/RoleCheckboxes'
 import type { AdminUserRow, DatasetView, InvitationView } from '@/generated/AccessModels'
 import { backendJson } from '@/lib/backend'
+import { LoadingBlock } from '@/components/brand/DiceLoader'
 
 type UserRole = 'user' | 'admin'
 const ANY = '__any__'
 const FILTER_KEYS = ['q', 'dataset', 'dataset_role', 'no_dataset', 'role', 'state', 'invited'] as const
+
+const userStateLabel = (user: AdminUserRow) => (user.disabled ? 'Disabled' : user.email_verified ? 'Enabled' : 'Unverified')
+const userStateVariant = (user: AdminUserRow) => (user.disabled ? 'destructive' : user.email_verified ? 'outline' : 'secondary')
 
 export default function AdminUsersPage() {
   const { info: registration } = useRegistration()
@@ -192,7 +196,6 @@ export default function AdminUsersPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="mb-2 flex items-center gap-2">
-            <Users className="h-6 w-6 text-primary" />
             <h1 className="text-2xl font-bold">Users and invitations</h1>
           </div>
           <p className="text-sm text-muted-foreground">
@@ -255,9 +258,7 @@ export default function AdminUsersPage() {
               </div>
 
               {loading ? (
-                <div className="flex min-h-[240px] items-center justify-center">
-                  <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-                </div>
+                <LoadingBlock className="min-h-[240px]" />
               ) : users.length === 0 ? (
                 <p className="py-8 text-center text-muted-foreground">No accounts match the filters.</p>
               ) : (
@@ -267,8 +268,8 @@ export default function AdminUsersPage() {
                       <TableHead>Username</TableHead>
                       <TableHead>Name / email</TableHead>
                       <TableHead>Datasets</TableHead>
-                      <TableHead>Role</TableHead>
-                      <TableHead>State</TableHead>
+                      <TableHead className="hidden lg:table-cell">Role</TableHead>
+                      <TableHead className="hidden lg:table-cell">State</TableHead>
                       <TableHead className="w-[60px]" />
                     </TableRow>
                   </TableHeader>
@@ -281,31 +282,33 @@ export default function AdminUsersPage() {
                             <span className="ml-2 text-xs text-muted-foreground">(you)</span>
                           )}
                           {user.invited && <Badge variant="outline" className="ml-2 text-[10px]">invited</Badge>}
+                          <div className="mt-1 flex flex-wrap gap-1 lg:hidden">
+                            <Badge variant={user.role === 'admin' ? 'secondary' : 'outline'} className="text-[10px]">{user.role}</Badge>
+                            <Badge variant={userStateVariant(user)} className="text-[10px]">{userStateLabel(user)}</Badge>
+                          </div>
                         </TableCell>
                         <TableCell className="text-xs">
                           <div>{user.full_name ?? '-'}</div>
                           <div className="text-muted-foreground">{user.email ?? '-'}</div>
                         </TableCell>
-                        <TableCell className="text-xs">
+                        <TableCell className="max-w-[15rem] text-xs">
                           {(user.memberships ?? []).length === 0 ? (
                             <span className="text-muted-foreground">-</span>
                           ) : (
                             <div className="flex flex-wrap gap-1">
                               {(user.memberships ?? []).map((m) => (
-                                <Badge key={m.dataset} variant="secondary" className="text-[10px]">
+                                <Badge key={m.dataset} variant="secondary" className="h-auto max-w-full whitespace-normal text-[10px]">
                                   {datasetName(m.dataset)}: {m.roles.join(', ')}
                                 </Badge>
                               ))}
                             </div>
                           )}
                         </TableCell>
-                        <TableCell>
-                          <Badge variant={user.role === 'admin' ? 'default' : 'secondary'}>{user.role}</Badge>
+                        <TableCell className="hidden lg:table-cell">
+                          <Badge variant={user.role === 'admin' ? 'secondary' : 'outline'}>{user.role}</Badge>
                         </TableCell>
-                        <TableCell>
-                          <Badge variant={user.disabled ? 'destructive' : user.email_verified ? 'outline' : 'secondary'}>
-                            {user.disabled ? 'Disabled' : user.email_verified ? 'Enabled' : 'Unverified'}
-                          </Badge>
+                        <TableCell className="hidden lg:table-cell">
+                          <Badge variant={userStateVariant(user)}>{userStateLabel(user)}</Badge>
                         </TableCell>
                         <TableCell>
                           <WriteButton variant="outline" size="sm" onClick={() => openEditDialog(user)}

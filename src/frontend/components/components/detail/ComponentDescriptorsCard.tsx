@@ -50,7 +50,7 @@ export default function ComponentDescriptorsCard({ catalog }: { catalog: Catalog
   const snapshot = primarySnapshot(catalog)
   const curves = parseHks(snapshot.descriptors)
   return (
-    <details className="group rounded-lg border border-border bg-card p-3 shadow-sm" aria-label="Descriptors">
+    <details className="group rounded-[var(--ds-r-card)] bg-card p-3" aria-label="Descriptors">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">
         <span className="flex items-center gap-2"><Waves className="h-4 w-4" aria-hidden />Descriptors</span>
         <span className="text-xs font-normal text-muted-foreground group-open:hidden">Heat kernel signature</span>

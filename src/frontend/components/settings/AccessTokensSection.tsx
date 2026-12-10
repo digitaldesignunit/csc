@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import AccessTokenTable from '@/components/settings/AccessTokenTable'
 import NewTokenNotice from '@/components/settings/NewTokenNotice'
 import { useConfirm } from '@/components/common/ConfirmDialog'
-import { Field, NativeSelect } from '@/components/evidence/controls'
+import { Field, FormSelect } from '@/components/evidence/controls'
 import { WriteButton } from '@/components/ui/write-button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -121,7 +121,7 @@ export default function AccessTokensSection() {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
-          <KeyRound className="h-4 w-4 text-primary" aria-hidden />
+          <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden />
           Access tokens
         </CardTitle>
       </CardHeader>
@@ -156,7 +156,7 @@ export default function AccessTokensSection() {
               />
             </Field>
             <Field id="token-days" label="Valid for" className="w-40">
-              <NativeSelect
+              <FormSelect
                 id="token-days"
                 value={days}
                 onChange={setDays}

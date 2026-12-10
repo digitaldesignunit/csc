@@ -2,7 +2,7 @@
 
 /**
  * Small form controls of the evidence form: a field shell with label, "?"
- * help and errors, a native select (the best picker on a phone), and the
+ * help and errors, a select, and the
  * list of numbers (readings) with tap-to-reject chips.
  */
 import { useState } from 'react'
@@ -12,6 +12,7 @@ import Help from '@/components/ui/help'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { OptionSelect } from '@/components/ui/select'
 import { parseNumber } from '@/lib/evidence/schema'
 import { cn } from '@/lib/utils'
 
@@ -53,7 +54,7 @@ export function Field({
   )
 }
 
-export function NativeSelect({
+export function FormSelect({
   id,
   value,
   onChange,
@@ -72,22 +73,14 @@ export function NativeSelect({
   className?: string
 }) {
   return (
-    <select
+    <OptionSelect
       id={id}
       value={value}
       disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
-      className={cn(
-        'border-input dark:bg-input/30 h-9 w-full rounded-md border bg-transparent px-2 text-base shadow-xs outline-none md:text-sm',
-        'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:opacity-50',
-        className,
-      )}
-    >
-      {placeholder !== null && <option value="">{placeholder ?? 'Select...'}</option>}
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>{option.label}</option>
-      ))}
-    </select>
+      onValueChange={onChange}
+      className={className}
+      options={placeholder === null ? options : [{ value: '', label: placeholder ?? 'Select...' }, ...options]}
+    />
   )
 }
 
@@ -183,7 +176,7 @@ export function NumberList({
                 key={`${index}-${value}`}
                 className={cn(
                   'inline-flex items-center overflow-hidden rounded-md border text-sm',
-                  flagged ? 'border-red-400 bg-red-50 text-red-900 line-through dark:bg-red-950/40 dark:text-red-100' : 'border-border bg-muted/40',
+                  flagged ? 'border-bad-foreground/40 bg-bad text-bad-foreground line-through' : 'border-border bg-muted/40',
                 )}
               >
                 <button

@@ -11,7 +11,7 @@
 import { useState } from 'react'
 import { AlertTriangle, ChevronDown, Copy, Crosshair, Grid3x3, Plus, Trash2 } from 'lucide-react'
 
-import { Field, NativeSelect, NumberList } from '@/components/evidence/controls'
+import { Field, FormSelect, NumberList } from '@/components/evidence/controls'
 import DerivedField from '@/components/evidence/form/DerivedField'
 import PositionField from '@/components/evidence/form/PositionField'
 import {
@@ -187,7 +187,7 @@ export default function RecordsEditor(props: Props) {
               {readings === grid.rows * grid.cols
                 ? 'One reading per point, row by row.'
                 : (
-                  <span className="text-amber-700 dark:text-amber-300">
+                  <span className="text-warn-foreground">
                     {readings} readings entered: one reading per point is needed.
                   </span>
                 )}
@@ -213,7 +213,7 @@ export default function RecordsEditor(props: Props) {
         }))
       return (
         <Field id={id} label={label} help={resolved.description} errors={errors}>
-          <NativeSelect
+          <FormSelect
             id={id}
             value={value}
             onChange={(next) => setParent({ ...parent, paired_rebound_id: next })}
@@ -353,7 +353,7 @@ export default function RecordsEditor(props: Props) {
                   <span className="min-w-0 truncate text-sm font-medium">{row.title}</span>
                   <span className="col-start-3 row-start-1 flex justify-end sm:col-start-5">
                     {flagged > 0 && !empty ? (
-                      <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-label={`${flagged} to look at`} />
+                      <AlertTriangle className="h-4 w-4 text-warn-foreground" aria-label={`${flagged} to look at`} />
                     ) : (
                       <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', !isOpen && '-rotate-90')} aria-hidden />
                     )}

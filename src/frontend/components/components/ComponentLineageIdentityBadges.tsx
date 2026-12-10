@@ -14,9 +14,9 @@ type ComponentLineageIdentityBadgesProps = {
 
 const statusBadgeClass: Record<Exclude<LineageStatus, null>, string> = {
   exited:
-    'border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200/80 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/50',
+    'border-transparent bg-warn text-warn-foreground hover:bg-warn/80',
   active:
-    'border-green-300 bg-green-100 text-green-800 hover:bg-green-200/80 dark:border-green-700 dark:bg-green-950/40 dark:text-green-200 dark:hover:bg-green-900/50',
+    'border-transparent bg-info text-info-foreground hover:bg-info/80',
 }
 
 const unknownBadgeClass =

@@ -597,7 +597,7 @@ export default function EvidenceForm({
             : 'Saved.'}
         </p>
         {uploadNotes.length > 0 && (
-          <ul className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100" role="alert">
+          <ul className="space-y-1 rounded-md border border-warn-foreground/30 bg-warn p-2 text-xs text-warn-foreground" role="alert">
             {uploadNotes.map((n) => <li key={n}>{n}</li>)}
           </ul>
         )}
@@ -922,7 +922,7 @@ export default function EvidenceForm({
                   {saveLabel}
                 </WriteButton>
                 {issues.length > 0 ? (
-                  <Button type="button" variant="ghost" size="sm" className="h-8 text-xs text-amber-800 dark:text-amber-300"
+                  <Button type="button" variant="ghost" size="sm" className="h-8 text-xs text-warn-foreground"
                     onClick={() => jumpToSection('check')}>
                     {plural(issues.length, 'thing')} to look at
                   </Button>

@@ -51,7 +51,7 @@ export default function DataTable<T>({
       </div>
       <ul className="space-y-3 sm:hidden" aria-label={label}>
         {rows.map((row, index) => (
-          <li key={rowKey(row, index)} className="space-y-1 border-l-2 border-primary/40 pl-3 text-sm">
+          <li key={rowKey(row, index)} className="space-y-1 border-l-2 border-border pl-3 text-sm">
             <div className="font-medium">{first.render(row)}</div>
             {rest.map((column) => (
               <div key={column.key}>

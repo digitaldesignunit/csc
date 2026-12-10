@@ -1,6 +1,6 @@
 """
 ``GET /snapshots?mine=1`` (decision 8.118 Q4): the caller's own versions for
-"My work", with the piece they belong to and the reason of a rejection.
+"My Work", with the piece they belong to and the reason of a rejection.
 """
 
 from __future__ import annotations

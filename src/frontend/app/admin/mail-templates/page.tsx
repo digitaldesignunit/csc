@@ -7,24 +7,30 @@
  * at a desktop or a phone width; the plain text is the fallback a client
  * without HTML shows. "Send me a test" mails the chosen one to your own
  * address through the normal send path, and shows the reason when that fails.
+ * The frame has no origin of its own and the site's content policy lets it load
+ * only `data:` images, so the two logos of the mails (light and dark) are
+ * fetched once from the site and put into the preview as `data:` URLs (a real
+ * mail client loads them from the site).
  */
 import { useEffect, useState } from 'react'
-import { Loader2, Mail, Monitor, Moon, Send, Smartphone, Sun } from 'lucide-react'
+import { Loader2, Send } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { WriteButton } from '@/components/ui/write-button'
 import { Card } from '@/components/ui/card'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { backendJson } from '@/lib/backend'
 import {
   PREVIEW_WIDTHS,
   previewHtml,
   testFailure,
+  type MailLogos,
   type MailPreviews,
   type PreviewScheme,
   type PreviewWidth,
 } from '@/lib/mailPreview'
+import { LoadingBlock } from '@/components/brand/DiceLoader'
+import { resolveStatic } from '@/lib/utils'
 
 export default function MailTemplatesPage() {
   const [data, setData] = useState<MailPreviews | null>(null)
@@ -32,8 +38,26 @@ export default function MailTemplatesPage() {
   const [kind, setKind] = useState<string | null>(null)
   const [scheme, setScheme] = useState<PreviewScheme>('light')
   const [width, setWidth] = useState<PreviewWidth>('desktop')
+  const [format, setFormat] = useState<'html' | 'text'>('html')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
+  const [logos, setLogos] = useState<MailLogos | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const dataUrl = (name: string) => fetch(resolveStatic(`/logo/${name}`))
+      .then((response) => response.blob())
+      .then((blob) => new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(blob)
+      }))
+      .catch(() => null) // the preview then shows the image as a mail client would when it is blocked
+    Promise.all([dataUrl('csc-mail-light.png'), dataUrl('csc-mail-dark.png')])
+      .then(([light, dark]) => { if (!cancelled) setLogos({ light, dark }) })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -70,7 +94,7 @@ export default function MailTemplatesPage() {
     <div className="mx-auto w-full max-w-6xl space-y-4 p-3 sm:p-5">
       <div className="space-y-1">
         <h1 className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
-          <Mail className="h-6 w-6 text-primary" aria-hidden />Mail templates
+          Mail templates
         </h1>
         <p className="text-sm text-muted-foreground">
           Every mail the catalog sends, with invented sample data. The words are in{' '}
@@ -80,7 +104,7 @@ export default function MailTemplatesPage() {
 
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
       {!data && !error && (
-        <div className="flex justify-center py-10 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
+        <LoadingBlock />
       )}
 
       {data && (
@@ -93,13 +117,13 @@ export default function MailTemplatesPage() {
                     type="button"
                     onClick={() => { setKind(entry.kind); setSendError(null) }}
                     aria-current={entry.kind === kind}
-                    className={`w-full rounded-md border px-3 py-2 text-left text-sm transition-colors ${
+                    className={`w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${
                       entry.kind === kind
-                        ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
-                        : 'border-border bg-card hover:bg-muted/40'}`}
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-card hover:bg-muted/40'}`}
                   >
                     <span className="block font-medium">{entry.label}</span>
-                    <span className="block text-xs text-muted-foreground">{entry.when}</span>
+                    <span className={`block text-xs ${entry.kind === kind ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{entry.when}</span>
                   </button>
                 </li>
               ))}
@@ -122,39 +146,34 @@ export default function MailTemplatesPage() {
               {data.to && <p className="text-xs text-muted-foreground">The test goes to {data.to}.</p>}
               {sendError && <p className="text-sm text-destructive" role="alert">{sendError}</p>}
 
-              <Tabs defaultValue="html">
+              <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <TabsList>
-                    <TabsTrigger value="html">HTML</TabsTrigger>
-                    <TabsTrigger value="text">Plain text</TabsTrigger>
-                  </TabsList>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ToggleGroup type="single" variant="outline" size="sm" spacing={0} value={scheme}
-                      onValueChange={(next) => next && setScheme(next as PreviewScheme)} aria-label="Colour scheme">
-                      <ToggleGroupItem value="light" className="h-7 gap-1 px-2 text-xs"><Sun className="h-3.5 w-3.5" aria-hidden />Light</ToggleGroupItem>
-                      <ToggleGroupItem value="dark" className="h-7 gap-1 px-2 text-xs"><Moon className="h-3.5 w-3.5" aria-hidden />Dark</ToggleGroupItem>
-                    </ToggleGroup>
-                    <ToggleGroup type="single" variant="outline" size="sm" spacing={0} value={width}
-                      onValueChange={(next) => next && setWidth(next as PreviewWidth)} aria-label="Width">
-                      <ToggleGroupItem value="desktop" className="h-7 gap-1 px-2 text-xs"><Monitor className="h-3.5 w-3.5" aria-hidden />Desktop</ToggleGroupItem>
-                      <ToggleGroupItem value="phone" className="h-7 gap-1 px-2 text-xs"><Smartphone className="h-3.5 w-3.5" aria-hidden />Phone</ToggleGroupItem>
-                    </ToggleGroup>
-                  </div>
+                  <SegmentedControl label="Format" className="w-auto" value={format} onValueChange={(next) => setFormat(next as 'html' | 'text')}
+                    options={[{ value: 'html', label: 'HTML' }, { value: 'text', label: 'Plain text' }]} />
+                  {format === 'html' && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <SegmentedControl label="Colour scheme" className="w-auto" value={scheme} onValueChange={(next) => setScheme(next as PreviewScheme)}
+                        options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+                      <SegmentedControl label="Width" className="w-auto" value={width} onValueChange={(next) => setWidth(next as PreviewWidth)}
+                        options={[{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }]} />
+                    </div>
+                  )}
                 </div>
-                <TabsContent value="html" className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/30 p-2">
-                  <iframe
-                    key={`${mail.kind}-${scheme}`}
-                    title={`Preview of the mail: ${mail.label}`}
-                    sandbox=""
-                    srcDoc={previewHtml(mail.html, scheme)}
-                    className="mx-auto block h-[42rem] max-w-full rounded border-0 bg-white"
-                    style={{ width: PREVIEW_WIDTHS[width] }}
-                  />
-                </TabsContent>
-                <TabsContent value="text" className="mt-3">
-                  <pre className="max-h-[42rem] overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/30 p-3 font-mono text-xs leading-relaxed">{mail.text}</pre>
-                </TabsContent>
-              </Tabs>
+                {format === 'html' ? (
+                  <div className="overflow-x-auto rounded-md bg-muted/40 p-2">
+                    <iframe
+                      key={`${mail.kind}-${scheme}`}
+                      title={`Preview of the mail: ${mail.label}`}
+                      sandbox=""
+                      srcDoc={previewHtml(mail.html, scheme, logos)}
+                      className="mx-auto block h-[42rem] max-w-full rounded border-0 bg-white"
+                      style={{ width: PREVIEW_WIDTHS[width] }}
+                    />
+                  </div>
+                ) : (
+                  <pre className="max-h-[42rem] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3 font-mono text-xs leading-relaxed">{mail.text}</pre>
+                )}
+              </div>
             </Card>
           )}
         </div>

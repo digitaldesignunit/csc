@@ -226,7 +226,7 @@ export default function RegisterPage() {
 
               <p className="text-xs text-muted-foreground">
                 What the site does with your data is in the{' '}
-                <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-primary underline underline-offset-2">
+                <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-link underline underline-offset-2">
                   privacy notice
                 </a>
                 .
@@ -240,7 +240,7 @@ export default function RegisterPage() {
               Already have an account?{' '}
               <a 
                 href="/auth/signin" 
-                className="text-primary hover:underline font-medium"
+                className="text-link hover:underline font-medium"
               >
                 Sign in here
               </a>

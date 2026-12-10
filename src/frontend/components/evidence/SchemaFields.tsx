@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 
-import { Field, NativeSelect, NumberList } from '@/components/evidence/controls'
+import { Field, FormSelect, NumberList } from '@/components/evidence/controls'
 import Help from '@/components/ui/help'
 import { DateField } from '@/components/ui/date-field'
 import { Button } from '@/components/ui/button'
@@ -204,7 +204,7 @@ export default function SchemaFields(props: SchemaFieldsProps) {
               })}
             </div>
           ) : (
-            <NativeSelect
+            <FormSelect
               id={id}
               value={typeof current === 'string' ? current : ''}
               onChange={(next) => setKey(key, next)}

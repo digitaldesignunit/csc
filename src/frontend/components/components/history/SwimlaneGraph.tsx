@@ -43,6 +43,7 @@ import { scrollToRecord } from '@/lib/history/scrollToRecord'
 import type { EvidenceView } from '@/generated'
 import type { LayoutRecord } from '@/lib/reinforcementColors'
 import type { HistoryEvent, HistoryLayers, HistoryResponse } from '@/lib/history/types'
+import { LoadingBlock } from '@/components/brand/DiceLoader'
 
 /** the legend needs about 870 px; the lane names take 190 of them */
 const EXPORT_MIN_WIDTH = 700
@@ -252,7 +253,7 @@ export default function SwimlaneGraph({
 
   if (error) return <p className="p-3 text-sm text-destructive" role="alert">{error}</p>
   if (!history || !layout) {
-    return <div className="flex h-40 items-center justify-center text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
+    return <LoadingBlock size={64} className="min-h-40 py-4" />
   }
 
   const title = `History of #${catalogNumber ?? ''}, ${new Date().toISOString().slice(0, 10)}`

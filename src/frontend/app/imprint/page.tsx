@@ -20,7 +20,6 @@ export default function ImprintPage() {
         {/* Header */}
         <div className="mb-4 sm:mb-6">
           <div className="mb-2 flex items-center gap-2 sm:gap-3">
-            <FileText className="h-6 w-6 text-primary" aria-hidden />
             <h1 className="text-xl font-bold sm:text-2xl">Imprint</h1>
           </div>
           <p className="text-sm text-muted-foreground sm:text-base">

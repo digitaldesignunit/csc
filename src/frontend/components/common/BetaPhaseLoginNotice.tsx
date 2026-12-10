@@ -61,7 +61,7 @@ export default function BetaPhaseLoginNotice({ message }: Props) {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FlaskConical className="h-5 w-5 text-amber-600" />
+            <FlaskConical className="h-5 w-5 text-warn-foreground" />
             Beta phase
           </DialogTitle>
           <DialogDescription className="text-left text-sm leading-relaxed text-foreground/90">

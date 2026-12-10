@@ -53,7 +53,7 @@ export default function ForgotPasswordPage() {
       <Card className="w-full max-w-md bg-card/75">
         <CardHeader className="text-center">
           <div className="mb-3 flex justify-center">
-            {sent ? <MailCheck className="h-12 w-12 text-primary" aria-hidden /> : <KeyRound className="h-12 w-12 text-primary" aria-hidden />}
+            {sent ? <MailCheck className="h-12 w-12 text-muted-foreground" aria-hidden /> : <KeyRound className="h-12 w-12 text-muted-foreground" aria-hidden />}
           </div>
           <CardTitle className="text-2xl">{sent ? 'Check your email' : 'Forgot your password?'}</CardTitle>
           <CardDescription className="text-base">
@@ -87,7 +87,7 @@ export default function ForgotPasswordPage() {
             </form>
           )}
           <div className="text-center text-sm">
-            <Link href="/auth/signin" className="inline-flex items-center gap-1 text-primary hover:underline">
+            <Link href="/auth/signin" className="inline-flex items-center gap-1 text-link hover:underline">
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden />Back to sign in
             </Link>
           </div>

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Camera, Loader2, ZoomIn } from 'lucide-react'
+import { Camera, ZoomIn } from 'lucide-react'
+import DiceLoader from '@/components/brand/DiceLoader'
 
 import SnapshotPhotoCapture from '@/components/photos/SnapshotPhotoCapture'
 import PhotoCreditLine from '@/components/photos/PhotoCreditLine'
@@ -139,7 +140,7 @@ export default function ComponentSnapshotPhotoGallery({
             compact ? rowHeight : 'py-12'
           }`}
         >
-          <Loader2 className="h-6 w-6 animate-spin" />
+          <DiceLoader size={compact ? 40 : 64} />
         </div>
       ) : canAdd || canRemove ? (
         <SnapshotPhotoCapture
@@ -215,7 +216,7 @@ export default function ComponentSnapshotPhotoGallery({
       {embedded ? (
         photoBody
       ) : compact ? (
-        <section className="rounded-lg border border-border bg-card p-4 shadow-sm">
+        <section className="rounded-[var(--ds-r-card)] bg-card p-4">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
             <Camera className="h-4 w-4" />
             Snapshot photos

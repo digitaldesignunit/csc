@@ -1,6 +1,6 @@
 'use client'
 
-import React, { Component, useRef, useMemo, useState, useEffect, Suspense, type ReactNode } from 'react'
+import React, { Component, useRef, useMemo, useState, useEffect, useLayoutEffect, Suspense, type ReactNode } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { useTheme } from 'next-themes'
@@ -52,12 +52,14 @@ class MeshErrorBoundary extends Component<
 }
 
 const RotatingMesh = ({
+  file,
   color = '#3b82f6',
   opacity = 0.1,
   rotationSpeed = 0.5,
   scale = 1.0,
   onVisibilityChange
 }: {
+  file: string
   color: string
   opacity: number
   rotationSpeed: number
@@ -65,28 +67,8 @@ const RotatingMesh = ({
   onVisibilityChange: (visible: boolean) => void
 }) => {
   const meshRef = useRef<THREE.Group>(null)
-  const [selectedMesh, setSelectedMesh] = useState<string>('')
 
-  useEffect(() => {
-    const randomMesh = MESH_FILES[Math.floor(Math.random() * MESH_FILES.length)]
-    setSelectedMesh(randomMesh)
-  }, [])
-
-  useEffect(() => {
-    if (!selectedMesh) return
-    try {
-      const anyUseGltf = useGLTF as unknown as { preload?: (path: string) => void }
-      anyUseGltf.preload?.(`${MESH_BASE_PATH}${selectedMesh}`)
-    } catch {
-      // ignore preload failures
-    }
-  }, [selectedMesh])
-
-  const gltf = useGLTF(
-    selectedMesh
-      ? `${MESH_BASE_PATH}${selectedMesh}`
-      : `${MESH_BASE_PATH}${MESH_FILES[0]}`
-  )
+  const gltf = useGLTF(`${MESH_BASE_PATH}${file}`)
   const scene = gltf?.scene
 
   const rotationAxis = useMemo(() => {
@@ -103,9 +85,12 @@ const RotatingMesh = ({
     }
   })
 
-  useEffect(() => {
+  // A layout effect, not an effect: the GLB files carry no material, so a frame drawn before the wireframe
+  // material is set is solid black. The layout effect runs in the commit, before the next frame is drawn.
+  useLayoutEffect(() => {
     if (!scene) return
 
+    const made: THREE.Material[] = []
     scene.traverse((child: THREE.Object3D) => {
       if (child instanceof THREE.Mesh) {
         const geom = child.geometry as THREE.BufferGeometry
@@ -116,14 +101,17 @@ const RotatingMesh = ({
           geom.computeVertexNormals()
           geom.normalizeNormals()
         }
-        child.material = new THREE.MeshBasicMaterial({
+        const material = new THREE.MeshBasicMaterial({
           color: new THREE.Color(color),
           transparent: true,
           opacity: opacity,
           wireframe: true
         })
+        child.material = material
+        made.push(material)
       }
     })
+    return () => made.forEach((m) => m.dispose())
   }, [scene, color, opacity])
 
   useEffect(() => {
@@ -155,6 +143,10 @@ export default function BackgroundMesh({
 }: BackgroundMeshProps) {
   const { theme, systemTheme } = useTheme()
   const [isVisible, setIsVisible] = useState<boolean>(false)
+  // One file per visit, picked once here and not inside the part that loads it: that part suspends while the
+  // file loads, and a pick made there would be made again on every retry. Only the canvas uses it, which is
+  // client-only, so the server render does not depend on the pick.
+  const [file] = useState(() => MESH_FILES[Math.floor(Math.random() * MESH_FILES.length)])
 
   const getMeshColor = () => {
     if (color) return color
@@ -181,6 +173,7 @@ export default function BackgroundMesh({
         <MeshErrorBoundary onError={() => setIsVisible(false)}>
           <Suspense fallback={null}>
             <RotatingMesh
+              file={file}
               color={meshColor}
               opacity={opacity}
               rotationSpeed={rotationSpeed}

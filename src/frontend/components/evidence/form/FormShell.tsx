@@ -47,7 +47,7 @@ export type Step = {
 
 const EDGE: Record<SectionState | 'check', string> = {
   done: 'border-l-emerald-500',
-  missing: 'border-l-amber-500',
+  missing: 'border-l-warn-line',
   error: 'border-l-destructive',
   optional: 'border-l-border',
   check: 'border-l-primary',
@@ -64,8 +64,8 @@ const STATE_WORDS: Record<SectionState | 'check', string> = {
 function StateMark({ state, className }: { state: SectionState | 'check'; className?: string }) {
   if (state === 'done') return <Check className={cn('h-4 w-4 text-emerald-600 dark:text-emerald-400', className)} aria-hidden />
   if (state === 'error') return <AlertTriangle className={cn('h-4 w-4 text-destructive', className)} aria-hidden />
-  if (state === 'missing') return <CircleDashed className={cn('h-4 w-4 text-amber-600 dark:text-amber-400', className)} aria-hidden />
-  if (state === 'check') return <ClipboardCheck className={cn('h-4 w-4 text-primary', className)} aria-hidden />
+  if (state === 'missing') return <CircleDashed className={cn('h-4 w-4 text-warn-foreground', className)} aria-hidden />
+  if (state === 'check') return <ClipboardCheck className={cn('h-4 w-4 text-foreground', className)} aria-hidden />
   return <CircleDashed className={cn('h-4 w-4 text-muted-foreground', className)} aria-hidden />
 }
 
@@ -108,7 +108,7 @@ export function FormSection({
       tabIndex={-1}
       aria-labelledby={`${sectionDomId(id)}-title`}
       className={cn(
-        'scroll-mt-28 overflow-hidden rounded-xl border border-l-4 bg-card shadow-sm outline-none lg:scroll-mt-6',
+        'scroll-mt-28 overflow-hidden rounded-[var(--ds-r-card)] border border-transparent border-l-4 bg-card outline-none lg:scroll-mt-6',
         EDGE[state],
         className,
       )}
@@ -127,7 +127,7 @@ export function FormSection({
             className={cn(
               'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
               state === 'error' && 'border-destructive/40 text-destructive',
-              state === 'missing' && 'border-amber-500/50 text-amber-700 dark:text-amber-300',
+              state === 'missing' && 'border-warn-line/60 text-warn-foreground',
               state === 'done' && 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300',
               state === 'optional' && 'border-border text-muted-foreground',
             )}
@@ -195,7 +195,7 @@ export function Outline({ steps, active }: { steps: Step[]; active: FormStepId }
                   <span
                     className={cn(
                       'rounded-full px-1.5 text-[11px] font-medium tabular-nums',
-                      step.state === 'error' ? 'bg-destructive/15 text-destructive' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                      step.state === 'error' ? 'bg-destructive/15 text-destructive' : 'bg-warn text-warn-foreground',
                     )}
                     aria-label={`${step.count} to look at`}
                   >
@@ -212,8 +212,8 @@ export function Outline({ steps, active }: { steps: Step[]; active: FormStepId }
 }
 
 const BAR: Record<SectionState | 'check', string> = {
-  done: 'bg-emerald-500',
-  missing: 'bg-amber-500',
+  done: 'bg-primary',
+  missing: 'bg-muted-foreground/30',
   error: 'bg-destructive',
   optional: 'bg-muted-foreground/30',
   check: 'bg-primary',

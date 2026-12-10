@@ -1,5 +1,3 @@
-import { Network } from 'lucide-react'
-
 import DataTable, { type Column } from '@/components/reference/DataTable'
 import ModelDiagram from '@/components/reference/ModelDiagram'
 import ReferenceTabs, { FoldList } from '@/components/reference/ReferenceTabs'
@@ -174,7 +172,7 @@ export default function ReferencePage() {
           <Prose runs={RULES_INTRO} />
           <ol className="space-y-4">
             {RULES.map((rule, index) => (
-              <li key={rule.id} id={rule.id} className="scroll-mt-20 space-y-1 border-l-2 border-primary/40 pl-4">
+              <li key={rule.id} id={rule.id} className="scroll-mt-20 space-y-1 border-l-2 border-border pl-4">
                 <p className="font-medium">{index + 1}. {rule.title}</p>
                 <Prose runs={rule.body} className="text-muted-foreground" />
               </li>
@@ -216,7 +214,6 @@ export default function ReferencePage() {
       <div className="container mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
         <div className="mb-4 sm:mb-6">
           <div className="mb-2 flex items-center gap-2 sm:gap-3">
-            <Network className="h-6 w-6 text-primary" aria-hidden />
             <h1 className="text-xl font-bold sm:text-2xl">{PAGE_TITLE}</h1>
           </div>
           <p className="text-sm text-muted-foreground sm:text-base"><Runs runs={PAGE_LEAD} /></p>

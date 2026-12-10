@@ -68,8 +68,8 @@ export default function ComponentOverviewPagination({
   }, [clampedPage, pageCount, siblingCount]);
 
   return (
-    <div className="flex items-left justify-between py-2">
-      <div className="text-sm text-neutral-600">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+      <div className="whitespace-nowrap text-sm text-muted-foreground">
         Page {clampedPage} of {pageCount}
         {typeof total === 'number' ? ` · ${total} items` : null}
       </div>

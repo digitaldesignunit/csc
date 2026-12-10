@@ -5,6 +5,54 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4.8] - 2026-12-10
+
+A new look: the CSC logo and its dice loader, design C of the component page, and one set of colour roles for the
+whole site. No Grasshopper change: `CSC_Update` is not needed for this release. The web package updates that
+0.6.4.7 announced for this release follow in 0.6.4.9.
+
+### Added
+
+- **The CSC logo:** two dice, one with C, S, C on its faces and one with the six. The sidebar shows it with the DDU
+  logo above and the name below; the collapsed sidebar shows a single die with the small DDU logo above it. The home
+  page shows the two dice beside the name; they drop in once when the page opens and then stay still (still at once
+  with reduced motion). The sign-in page, the browser tab icon, the app icons and the link preview image of the site
+  carry the logo as well. The footer shows the DDU logo in place of the text "(DDU)".
+- **Home page text:** "We believe that every thing deserves a second chance." and "Find, record, inspect and reuse
+  building components that have a second life ahead of them." The first line types itself when the page opens, while
+  "thing" turns through a few building words; the second line fades in, and the word comes back to "thing". This
+  plays once per browser tab; with reduced motion the text shows at once.
+- **Dice loader:** whole pages and panels that load (the admin pages, the invitation and e-mail confirmation pages,
+  the history, the photo gallery, the swimlane graph) and the 3D viewer, now also while a point cloud loads, show a
+  tumbling die instead of a spinner. Small spinners in buttons and rows stay.
+- **Logo in the e-mails:** the header of every e-mail shows the logo, loaded from the site: one picture for the light
+  and one for the dark colour scheme, in mail clients that support it. Clients that block pictures show its name
+  instead. Loading the picture tells the site that an e-mail was opened, from which IP address and when, but not by
+  whom and not which e-mail.
+
+### Changed
+
+- **DDU Blue:** the light theme and the links of the e-mails use the corporate DDU Blue `#002CFF` in place of
+  `#0000ff`. The dark theme keeps its lighter blue.
+- **Component page:** a new layout. A title row with the dataset, the number and the name, Reserve and an Actions
+  button; a "Status and identifiers" card that names each id (number, component id, snapshot id), with help behind
+  "?"; the viewer controls sit inside the viewer and follow the light or dark theme; one snapshot rail under the
+  viewer, with a Details list, replaces the snapshot menu and the snapshot rows of the History card (its list and graph
+  stay). One or two columns follow the width of the content, not of the window.
+- **Colours and surfaces of the whole site:** pink marks the main action and the selected choice (blue in the dark
+  theme), DDU Blue marks links and focus, a teal marks read-only information such as status pills; warnings and errors
+  use one amber and one red. Cards are flat without a border, groups inside a card have a grey fill. Decorative icons
+  are grey, page titles have no icon. Secondary buttons are neutral.
+- **Forms and tables:** one style of drop-down everywhere; the steps of the evidence form show their state in colour;
+  tables and tab rows that scroll sideways on a narrow screen fade at the edge; the Data Model diagram keeps a
+  readable size on a phone and scrolls.
+- **My Work:** the page and its sidebar entry are written "My Work" (was "My work").
+
+### Fixed
+
+- **Background of the public pages:** the wireframe in the background no longer shows as a black shape for a moment
+  while it loads, and each visit loads one wireframe file instead of two.
+
 ## [0.6.4.7] - 2026-12-09
 
 Leftovers of the web after 0.6.4.5, cache headers for the snapshot files, and a security pass. No Grasshopper

@@ -17,6 +17,7 @@ import ComponentViewer from '@/components/components/ComponentViewer'
 import { Field } from '@/components/evidence/controls'
 import type { ViewerMark } from '@/components/viewer/EvidenceMarks'
 import { Button } from '@/components/ui/button'
+import { OptionSelect } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
@@ -257,7 +258,7 @@ function PickerBody({
 
       <div className="max-h-[34dvh] space-y-2 overflow-y-auto text-sm">
         {miss && (
-          <p className="text-xs text-amber-700 dark:text-amber-300" role="status">
+          <p className="text-xs text-warn-foreground" role="status">
             Nothing there: tap the model itself (for a point cloud, near a point).
           </p>
         )}
@@ -294,16 +295,15 @@ function PickerBody({
               </Button>
               <div className="flex items-center gap-1">
                 <Label htmlFor="grid-axis" className="text-xs">Rows run along</Label>
-                <select
+                <OptionSelect
                   id="grid-axis"
-                  className="h-8 rounded-md border border-input bg-transparent px-1 text-xs"
+                  size="sm"
+                  className="w-28 text-xs"
                   value={dirs ? (AXES.find((a) => Math.abs(dot(a.vec, dirs.u)) > 0.999)?.id ?? '') : ''}
-                  onChange={(event) => alongAxis(event.target.value)}
+                  onValueChange={(value) => alongAxis(value)}
                   disabled={!hit?.normal}
-                >
-                  <option value="">any</option>
-                  {AXES.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-                </select>
+                  options={[{ value: '', label: 'any' }, ...AXES.map((a) => ({ value: a.id, label: a.label }))]}
+                />
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -320,7 +320,7 @@ function PickerBody({
 
         {minEdgeMm ? (
           edge.tooClose.length > 0 ? (
-            <p className="rounded-md border border-red-300 bg-red-50 px-2 py-1.5 text-xs text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100" role="status">
+            <p className="rounded-md border border-bad-foreground/30 bg-bad px-2 py-1.5 text-xs text-bad-foreground" role="status">
               {mode === 'grid'
                 ? `${edge.tooClose.length} of ${points.length} points are closer than ${minEdgeMm} mm to an edge (shown red). Move or shrink the grid, or record the deviation.`
                 : `This point is closer than ${minEdgeMm} mm to an edge.`}

@@ -5,7 +5,9 @@ invitation, "added to a dataset" and the admin's "dataset created" notice.
 
 * Jinja2 templates in ``templates/mail/``: one layout (``base``) and one
   template per mail, each as HTML and plain text. English, the site's colour
-  theme, no logo and no image; the subject prefix ``[CSC]`` and a footer that
+  theme, the logo in the header as the only images of the HTML (a light and
+  a dark PNG, loaded from the site, the dark one swapped in by the dark scheme); the
+  subject prefix ``[CSC]`` and a footer that
   says why the address got the mail and links the imprint and the privacy
   notice. Every value that goes into the HTML is escaped.
 * One sender: ``From`` is ``SMTP_FROM_NAME <SMTP_FROM_EMAIL>`` (the noreply
@@ -143,6 +145,8 @@ def render_mail(kind: str, config: Dict[str, str], *, to: str, subject: str,
         'button_label': button[0] if button else '',
         'button_url': button[1] if button else '',
         'footer': footer,
+        'logo_light_url': f'{_base(config)}/logo/csc-mail-light.png',
+        'logo_dark_url': f'{_base(config)}/logo/csc-mail-dark.png',
         'imprint_url': f'{_base(config)}/imprint',
         'privacy_url': f'{_base(config)}/privacy',
         **context,

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Loader2, Save, UserCog } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Field, NativeSelect } from '@/components/evidence/controls'
+import { Field, FormSelect } from '@/components/evidence/controls'
 import { WriteButton } from '@/components/ui/write-button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -51,7 +51,7 @@ export default function ProfileSection() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-base">
-            <UserCog className="h-4 w-4 text-primary" aria-hidden />
+            <UserCog className="h-4 w-4 text-muted-foreground" aria-hidden />
             Profile
           </CardTitle>
         </CardHeader>
@@ -105,7 +105,7 @@ export default function ProfileSection() {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
-          <UserCog className="h-4 w-4 text-primary" aria-hidden />
+          <UserCog className="h-4 w-4 text-muted-foreground" aria-hidden />
           Profile
         </CardTitle>
       </CardHeader>
@@ -161,7 +161,7 @@ export default function ProfileSection() {
             </Field>
             <Field id="profile-role" label="Default role"
               help="The role you have in a record when you add yourself: you can change it in each record.">
-              <NativeSelect id="profile-role" value={fields.default_role}
+              <FormSelect id="profile-role" value={fields.default_role}
                 onChange={(value) => set({ default_role: value as ProfileFields['default_role'] }, 'default_role')}
                 options={ACTOR_ROLES.map((role) => ({ value: role, label: ACTOR_ROLE_LABELS[role] }))}
                 placeholder={null} className="max-w-56" />

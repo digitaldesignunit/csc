@@ -786,7 +786,7 @@ export default function ComponentMapPageClient() {
             </SelectContent>
           </Select>
           <Select value={colorBy} onValueChange={(value) => setColorBy(value as ColorBy)}>
-            <SelectTrigger className="h-8 w-[170px]" aria-label="Colour by">
+            <SelectTrigger className="h-8 w-[15rem]" aria-label="Colour by">
               <SelectValue placeholder="Colour by" />
             </SelectTrigger>
             <SelectContent>
@@ -804,7 +804,7 @@ export default function ComponentMapPageClient() {
             </span>
           ) : (
             <>
-              <span className={cn(error && 'text-amber-700 dark:text-amber-300')}>
+              <span className={cn(error && 'text-warn-foreground')}>
                 {error ?? countText}
               </span>
               {data && <Help label="About the similarity map" text={mapHelp} />}

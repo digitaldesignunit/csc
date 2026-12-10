@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import CscLogo from '@/components/brand/CscLogo'
 import { PASSWORD_CHANGED_PARAM, PASSWORD_CHANGED_VALUE } from '@/lib/password'
 import { RATE_LIMITED, RATE_LIMITED_TEXT } from '@/lib/signInErrors'
 import { safeCallbackPath } from '@/lib/safeCallback'
@@ -129,8 +130,15 @@ export default function SignInForm({ callbackUrl }: { callbackUrl: string }) {
   return (
     <div className="flex min-h-[70vh] md:min-h-[88vh] items-start sm:items-center justify-center p-4 pt-8 sm:pt-4">
       <Card className="w-full max-w-md bg-card/75">
-        <CardHeader>
-          <CardTitle>Sign in</CardTitle>
+        <CardHeader className="items-start gap-4">
+          <div className="flex items-center gap-3">
+            <CscLogo variant="cube" className="h-14" />
+            <p className="text-xl font-bold leading-tight">
+              <span className="block">Catalog of </span>
+              <span className="block">Second Chances</span>
+            </p>
+          </div>
+          <CardTitle>Tickets, please!</CardTitle>
         </CardHeader>
         <CardContent>
           {passwordChanged && !error && (
@@ -144,7 +152,7 @@ export default function SignInForm({ callbackUrl }: { callbackUrl: string }) {
               {isVerificationError && (
                 <p className="text-sm text-muted-foreground">
                   Need a new verification link?{' '}
-                  <Link href="/auth/verification-pending" className="text-primary hover:underline font-medium">
+                  <Link href="/auth/verification-pending" className="text-link hover:underline font-medium">
                     Resend verification email
                   </Link>
                 </p>
@@ -153,7 +161,7 @@ export default function SignInForm({ callbackUrl }: { callbackUrl: string }) {
           )}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="gap-1 flex flex-col">
-              <Label htmlFor="identifier">E-mail or username</Label>
+              <Label htmlFor="identifier">E-mail or Username</Label>
               <Input
                 id="identifier"
                 type="text"
@@ -184,7 +192,7 @@ export default function SignInForm({ callbackUrl }: { callbackUrl: string }) {
               {isPending ? 'Signing in...' : 'Sign in'}
             </Button>
             <div className="text-center text-sm">
-              <Link href="/auth/forgot-password" className="text-primary hover:underline">
+              <Link href="/auth/forgot-password" className="text-link hover:underline">
                 Forgot your password?
               </Link>
             </div>
@@ -195,7 +203,7 @@ export default function SignInForm({ callbackUrl }: { callbackUrl: string }) {
               {signInRegisterPrompt(registration)}{' '}
               <a
                 href="/auth/register"
-                className="text-primary hover:underline font-medium"
+                className="text-link hover:underline font-medium"
               >
                 {registerLinkText(registration)}
               </a>

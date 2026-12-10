@@ -74,7 +74,7 @@ function AccreditationNote({ actor }: { actor: Actor }) {
       )}
       {register && (
         <a href={register.url} target="_blank" rel="noopener noreferrer"
-          className="mt-1 inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline">
+          className="mt-1 inline-flex items-center gap-1 text-link underline-offset-4 hover:underline">
           {register.label}<ExternalLink className="h-3 w-3" />
         </a>
       )}

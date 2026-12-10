@@ -22,7 +22,7 @@ export default function ThemeSettingsSection() {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
-          <Palette className="h-4 w-4 text-primary" aria-hidden />
+          <Palette className="h-4 w-4 text-muted-foreground" aria-hidden />
           Appearance
         </CardTitle>
       </CardHeader>

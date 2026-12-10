@@ -14,6 +14,7 @@ import { Columns3, Search, X } from 'lucide-react'
 import CatalogFilterBar from '@/components/catalog/CatalogFilterBar'
 import ChipView from '@/components/common/ChipView'
 import { Button } from '@/components/ui/button'
+import { OptionSelect } from '@/components/ui/select'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import Help from '@/components/ui/help'
@@ -270,16 +271,14 @@ function PhoneCards({
     <div className="space-y-2">
       <div className="flex items-center gap-2 text-sm">
         <label htmlFor="browse-sort" className="text-muted-foreground">Sort</label>
-        <select
+        <OptionSelect
           id="browse-sort"
-          className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm"
+          size="sm"
+          className="flex-1"
           value={sortkey}
-          onChange={(e) => onSort(e.target.value, sortorder)}
-        >
-          {sortOptions(fitActive, nearActive).map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
+          onValueChange={(value) => onSort(value, sortorder)}
+          options={sortOptions(fitActive, nearActive).map((o) => ({ value: o.value, label: o.label }))}
+        />
         <Button
           type="button"
           variant="outline"
@@ -310,7 +309,7 @@ function BrowseCard({ row, line }: { row: CatalogShallowRow; line: string }) {
   return (
     <Link
       href={`/components/${row._id}`}
-      className="flex items-center gap-3 rounded-lg border bg-card p-2.5 shadow-xs active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex items-center gap-3 rounded-[var(--ds-r-card)] bg-card p-2.5 active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md border bg-white">
         <ComponentPreviewImage

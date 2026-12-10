@@ -173,7 +173,62 @@ function SelectScrollDownButton({
   )
 }
 
+/**
+ * The one Select of the app (F10): a Radix select driven by an option list, for the places that used a native
+ * <select>. An option with an empty value ("Any ...") is allowed; Radix does not accept an empty item value,
+ * so it is mapped to a private token.
+ */
+const EMPTY_TOKEN = "__empty__"
+
+type SelectOption = { value: string; label: React.ReactNode; disabled?: boolean }
+
+function OptionSelect({
+  value,
+  onValueChange,
+  options,
+  placeholder,
+  id,
+  className,
+  contentClassName,
+  size = "default",
+  disabled,
+  "aria-label": ariaLabel,
+}: {
+  value: string
+  onValueChange: (value: string) => void
+  options: readonly SelectOption[]
+  placeholder?: string
+  id?: string
+  className?: string
+  contentClassName?: string
+  size?: "sm" | "default"
+  disabled?: boolean
+  "aria-label"?: string
+}) {
+  const toToken = (v: string) => (v === "" ? EMPTY_TOKEN : v)
+  const hasValue = options.some((o) => o.value === value)
+  return (
+    <Select
+      value={hasValue ? toToken(value) : ""}
+      onValueChange={(v) => onValueChange(v === EMPTY_TOKEN ? "" : v)}
+      disabled={disabled}
+    >
+      <SelectTrigger id={id} size={size} aria-label={ariaLabel} className={cn("w-full min-w-0", className)}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent className={contentClassName}>
+        {options.map((o) => (
+          <SelectItem key={o.value || EMPTY_TOKEN} value={toToken(o.value)} disabled={o.disabled}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
 export {
+  OptionSelect,
   Select,
   SelectContent,
   SelectGroup,
@@ -185,3 +240,4 @@ export {
   SelectTrigger,
   SelectValue,
 }
+export type { SelectOption }

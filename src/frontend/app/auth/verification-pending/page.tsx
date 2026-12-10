@@ -56,7 +56,7 @@ export default function VerificationPendingPage() {
       <Card className='w-full max-w-md bg-card/75'>
         <CardHeader className='text-center'>
           <div className='flex justify-center mb-4'>
-            <Mail className='h-16 w-16 text-primary' />
+            <Mail className='h-16 w-16 text-muted-foreground' />
           </div>
           <CardTitle className='text-2xl'>Check Your Email</CardTitle>
           <CardDescription className='text-base'>
@@ -124,10 +124,10 @@ export default function VerificationPendingPage() {
               )}
 
               {error && (
-                <div className='bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-md p-3'>
+                <div className='bg-bad border border-bad-foreground/30 rounded-md p-3'>
                   <div className='flex items-start gap-2'>
-                    <AlertCircle className='h-4 w-4 text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0' />
-                    <p className='text-sm text-red-800 dark:text-red-200'>
+                    <AlertCircle className='h-4 w-4 text-bad-foreground mt-0.5 flex-shrink-0' />
+                    <p className='text-sm text-bad-foreground'>
                       {error}
                     </p>
                   </div>
@@ -143,7 +143,7 @@ export default function VerificationPendingPage() {
           {/* Sign In Link */}
           <div className='text-center text-sm text-muted-foreground pt-4 border-t'>
             Already verified?{' '}
-            <Link href='/auth/signin' className='text-primary hover:underline font-medium'>
+            <Link href='/auth/signin' className='text-link hover:underline font-medium'>
               Sign in here
             </Link>
           </div>

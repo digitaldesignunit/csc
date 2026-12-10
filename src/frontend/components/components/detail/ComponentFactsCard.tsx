@@ -65,7 +65,7 @@ export default function ComponentFactsCard({ catalog }: { catalog: CatalogCompon
   const state = proxy ? [...groups.state, proxy] : groups.state
 
   return (
-    <section aria-label="Facts" className="rounded-lg border border-border bg-card p-3 shadow-sm">
+    <section aria-label="Facts" className="rounded-[var(--ds-r-card)] bg-card p-3">
       <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">The component</h2>
       <dl>{groups.component.map((fact) => <Row key={fact.label} fact={fact} identity={identity} />)}</dl>
       <h2 className="mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">This snapshot</h2>

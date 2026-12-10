@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { OptionSelect } from '@/components/ui/select'
 import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -332,18 +333,14 @@ export function DateField({
           </PopoverContent>
         </Popover>
         {hasChoice && (
-          <select
+          <OptionSelect
             aria-label="Precision"
             value={mode}
             disabled={disabled}
-            onChange={(event) => changePrecision(event.target.value as DatePrecision)}
-            className={cn(
-              'border-input dark:bg-input/30 h-9 w-24 shrink-0 rounded-md border bg-transparent px-2 text-base shadow-xs outline-none md:text-sm',
-              'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:opacity-50',
-            )}
-          >
-            {allowed.map((p) => <option key={p} value={p}>{PRECISION_NAMES[p]}</option>)}
-          </select>
+            onValueChange={(value) => changePrecision(value as DatePrecision)}
+            className="w-24 shrink-0"
+            options={allowed.map((p) => ({ value: p, label: PRECISION_NAMES[p] }))}
+          />
         )}
       </div>
       {message && (

@@ -72,13 +72,13 @@
   display: inline-block;
   margin-top: 4px;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--ds-link);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
 }
 .csc-popup-link:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -97,7 +97,7 @@
 }
 .csc-pin:focus-visible span,
 .leaflet-marker-icon.csc-pin:focus span {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -115,7 +115,7 @@
   border-radius: 9999px;
   background: var(--card);
   color: var(--card-foreground);
-  border: 3px solid var(--primary);
+  border: 3px solid var(--muted-foreground);
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
   font-size: 13px;
   font-weight: 700;

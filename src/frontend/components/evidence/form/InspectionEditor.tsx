@@ -9,7 +9,7 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle, ChevronDown, ImagePlus, Plus, Trash2 } from 'lucide-react'
 
-import { Field, NativeSelect } from '@/components/evidence/controls'
+import { Field, FormSelect } from '@/components/evidence/controls'
 import {
   newKey,
   newObservation,
@@ -195,7 +195,7 @@ export default function InspectionEditor({
                   <span className="block truncate text-xs text-muted-foreground">{facts || <span className="italic">not filled in yet</span>}</span>
                 </span>
                 {flagged > 0 && !isOpen && facts ? (
-                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-label={`${flagged} to look at`} />
+                  <AlertTriangle className="h-4 w-4 text-warn-foreground" aria-label={`${flagged} to look at`} />
                 ) : (
                   <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', !isOpen && '-rotate-90')} aria-hidden />
                 )}
@@ -204,7 +204,7 @@ export default function InspectionEditor({
                 <div className="space-y-3 border-t border-border/60 bg-background px-3 py-3">
                   <Field id={`${id}-quantity`} label="What was observed"
                     help={describe.properties?.quantity?.description ?? ''} required errors={problems}>
-                    <NativeSelect
+                    <FormSelect
                       id={`${id}-quantity`}
                       value={observation.quantity}
                       onChange={(next) => update(observation.key, { quantity: next, value: '' })}
