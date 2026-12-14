@@ -1,4 +1,4 @@
-# Status --- logo and loaders (2026-12-10, after release 0.6.4.8)
+# Status --- logo and loaders (2026-12-14, after releases 0.6.4.9 and 0.6.4.10)
 
 ## Final (accepted by the maintainer)
 
@@ -37,4 +37,17 @@
   darken mail without `prefers-color-scheme` (Gmail apps): test with the admin page "Mail templates", "Send me a test".
 - **Repository hygiene:** Affinity lock files (`*.af~lock~`) are in `.gitignore`.
 
-2026-12-14 (0.6.4.9): the dice also come in the colours of the site's DDU scheme (pink in light, blue in dark): `logo/svg/*-ddu-*.svg`; the site's fixed files take them. The CSC files are unchanged.
+## The DDU scheme (release 0.6.4.9, 2026-12-14)
+
+- **Accepted by the maintainer:** the site has two colour schemes, "DDU" (the default) and "CSC", chosen in Settings
+  (decision 8.209). In the DDU scheme the dice are pink in light (faces with C `#B8195F`, faces with S or 6
+  `#EF509C`) and blue in dark (C `#4080FF`, S or 6 `#002CFF`): each carries the real CI colour on one face. In the
+  CSC scheme the dice keep petrol and teal; the CSC files are byte-identical to the accepted ones.
+- **Files:** `logo/svg/csc6-{dice,cube}-ddu-{light,dark}.svg`; on the site `public/logo/csc-{dice,cube}-ddu-{light,dark}.svg`.
+  The loader takes its colours from CSS variables (`--csc-petrol`, `--csc-teal`, `--csc-line`, `--csc-shadow`), so
+  `loader/csc-dice-loader.js` is unchanged.
+- **Fixed files** (tab icon, app icons, link preview, mail header) show the DDU dice, since they cannot follow the
+  scheme of a device.
+- **Not checked:** the new tab icon in a real browser tab, the pink and blue mail logo in mail clients, Firefox and
+  Safari. The Affinity script `logo/affinity/aff6-script.js` holds only the CSC colours.
+- **0.6.4.10 (2026-12-14):** the information pills of the CSC scheme are teal, as in DDU (no change to the logo).
