@@ -1,6 +1,6 @@
 # Handoff --- CSC logo and dice loaders
 
-**2026-12-10:** the design is finished and accepted. Read `STATUS.md` (what is final, what is open), `README.md`
+**2026-12-10:** the design is finished and accepted, and it is on the site since release 0.6.4.8. Read `STATUS.md` (what is final, what is open), `README.md`
 (files, colours, how to use and regenerate) and `NOTES.md` (how it is built).
 
 ## Where things are
@@ -14,7 +14,8 @@
 
 ## Decisions, in short
 
-1. Space Mono, petrol `#004E73` and teal.
+1. Space Mono for the letters on the dice, petrol `#004E73` and teal. The name is set in Inter, the font of the site
+   (maintainer, 2026-12-10).
 2. Dice are filled with an outline all around: they read as objects, not as three surfaces.
 3. One renderer for all loaders and logos. The logos are the loaders' rest poses: the two-dice logo is loader C at
    rest, the simple logo is loader A at rest.
@@ -25,12 +26,11 @@
 
 ## Next
 
-- Site integration (release item f of 0.6.4.8) by the implementation session: `.dev/BRIEF_logo_0.6.4.8.md`
-  (filled in, points to `design-system/`).
-- Derive the PNGs (favicons, app icons, mail header), the Open Graph image and an SVG lockup (see `NOTES.md`).
-- `design-system/` is committed by the maintainer (2026-12-10); `*.af~lock~` is in `.gitignore`.
+- Nothing is due. The site integration is released (0.6.4.8); `STATUS.md` lists what is not used or not tested.
+- A change to the mark or the motion: edit `source/`, regenerate (README.md), then run
+  `node scripts/build-logo-assets.mjs` in `src/frontend` so the site files follow.
 
 ## Standing rules
 
 The maintainer makes every commit, push and production step. ASCII only in code; no emoji. No names of people or
-accounts in committed files. Fonts: Space Mono is OFL, and its licence file stays beside the font files.
+accounts in committed files. Fonts: Space Mono and Inter are OFL, and their licence files stay beside the font files.
