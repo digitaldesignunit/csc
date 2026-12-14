@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * A segmented control (one choice of a few). The chosen segment has the accent
- * fill (pink in light, blue in dark) and a bold label; it has no underline. The
+ * fill (of the colour scheme) and a bold label; it has no underline. The
  * label is also the group's accessible name. `onCanvas` is the form that sits on
  * the 3D viewer canvas: a rounded pill that follows the light or dark theme.
  */

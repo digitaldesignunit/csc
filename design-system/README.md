@@ -8,7 +8,7 @@ The final CSC logo and the dice loaders. Every logo and loader is made from one 
 | Folder | Contents |
 | --- | --- |
 | `logo/` | Affinity files (`261210_CSC_Logo_Iterations_V6.af` is the latest), final SVGs, previews, the Affinity build script |
-| `logo/svg/` | `csc6-dice-{light,dark}.svg` (two-dice logo), `csc6-cube-{light,dark}.svg` (simple logo) |
+| `logo/svg/` | `csc6-dice-{light,dark}.svg` (two-dice logo), `csc6-cube-{light,dark}.svg` (simple logo); `-ddu-{light,dark}` of each for the DDU scheme |
 | `logo/preview/` | `logo-sheet.html` / `.png`: both logos, light and dark, small sizes, the lockup with the wordmark |
 | `logo/affinity/` | `aff6-script.js`: rebuilds both logos in Affinity from the same geometry (run it with the Affinity MCP) |
 | `loader/` | `csc-dice-loader.js` (the custom element), `index.html` (demo page), `filmstrip5.html` (frozen frames) |
@@ -36,6 +36,19 @@ The final CSC logo and the dice loaders. Every logo and loader is made from one 
 | Background | `#FFFFFF` | `#0D1117` |
 
 Face shading: white over the faces that face the light, black over the others (`shade4` in `source/dice3d.mjs`).
+
+### The DDU scheme
+
+The site has two colour schemes. The table above is the scheme "CSC", the colours of the logo itself. The default
+scheme of the site, "DDU", shows the same dice in pink in light and in blue in dark. Shapes, shading and motion do
+not change. The fixed files of the site (tab icon, app icons, link preview, mail header) take the DDU dice.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Faces with C | `#B8195F` | `#4080FF` |
+| Faces with S or 6 | `#EF509C` | `#002CFF` |
+| Outline | `#03141B` | `#E6EDF3` |
+| Shadow | `#000000` at 12--14 % | `#E6EDF3` at 12--14 % |
 
 ## The loaders
 

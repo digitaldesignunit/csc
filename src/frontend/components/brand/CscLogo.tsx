@@ -9,9 +9,11 @@
  *  - `dice`: the two-dice logo (sidebar header, home page)
  *  - `cube`: the simple logo, one die (collapsed sidebar, sign-in page)
  *
- * A light and a dark file are both in the markup, one hidden by CSS (the
- * `dark` class of next-themes), so there is no flash and no wait for the theme.
- * The display classes come last in `cn()`: a caller cannot show both files.
+ * Four files, a light and a dark one for each colour scheme (decision 8.209),
+ * are all in the markup and three are hidden by CSS (the `dark` class of
+ * next-themes, `data-scheme` of <html>), so there is no flash and no wait for
+ * the theme. The display classes come last in `cn()`: a caller cannot show two
+ * files.
  */
 import type { CSSProperties } from 'react'
 import { cn, resolveStatic } from '@/lib/utils'
@@ -23,6 +25,14 @@ const SIZE: Record<CscLogoVariant, { width: number; height: number }> = {
   dice: { width: 243, height: 250 },
   cube: { width: 161, height: 175 },
 }
+
+/** Each file and the classes that show it: DDU light, DDU dark, CSC light, CSC dark. */
+const FILES = [
+  { file: 'ddu-light', show: 'dark:hidden csc:hidden' },
+  { file: 'ddu-dark', show: 'hidden dark:block csc:hidden' },
+  { file: 'light', show: 'hidden csc:block csc:dark:hidden' },
+  { file: 'dark', show: 'hidden csc:dark:block' },
+]
 
 export default function CscLogo({
   variant,
@@ -42,10 +52,10 @@ export default function CscLogo({
   const common = { width, height, alt, draggable: false } as const
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img {...common} src={resolveStatic(`/logo/csc-${variant}-light.svg`)} style={style} className={cn('w-auto max-w-none', className, 'dark:hidden')} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img {...common} src={resolveStatic(`/logo/csc-${variant}-dark.svg`)} style={style} className={cn('w-auto max-w-none', className, 'hidden dark:block')} />
+      {FILES.map(({ file, show }) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={file} {...common} src={resolveStatic(`/logo/csc-${variant}-${file}.svg`)} style={style} className={cn('w-auto max-w-none', className, show)} />
+      ))}
     </>
   )
 }

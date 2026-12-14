@@ -47,15 +47,17 @@
 - The cut-outs are filled with the background colour, not real holes. For a transparent export, subtract them in
   Affinity (boolean) or use the SVGs.
 
-## Deriving more files (open)
+## Derived files (done in 0.6.4.8)
 
-- PNGs (favicon 16 / 32 / 48, apple-icon 180, icon 192 / 512, mail header): render the SVGs with headless Edge
-  (`source/shot.sh` on a small HTML page at the right window size and device scale factor 1). Check that the
-  simple logo still reads at 16 px. Without the shadow it may read better at that size: `restScene` returns the
-  shadows apart from the cubes.
-- Lockup: the simple logo plus "Catalog of / Second Chances" in Space Mono Bold, as on `logo/preview/logo-sheet.html`.
-  For an SVG lockup, use the glyph outlines (`source/ttf.mjs`), not a font reference.
-- Open Graph 1200 x 630: the lockup or the two-dice logo on the light background.
+- `src/frontend/scripts/build-logo-assets.mjs` (node, run in `src/frontend`) imports `source/` and writes the site's
+  files: `public/logo/csc-{dice,cube}-{light,dark}.svg`; `public/logo/csc-mail-{light,dark}.png` (mail header,
+  transparent ground, 2x); `app/favicon.ico` (16 / 32 / 48), `app/icon.png` (192), `app/apple-icon.png` (180);
+  `app/opengraph-image.png` and `app/twitter-image.png` (1200 x 630, with `.alt.txt`); and a byte-identical copy of
+  `loader/csc-dice-loader.js` in `lib/vendor/` (a test compares them).
+- PNGs are rendered with `sharp` (installed with Next.js), not headless Edge.
+- The name in the mail header and the link preview is drawn from the glyph outlines of `fonts/Inter-Bold.ttf`
+  (`source/ttf.mjs`), so no font is needed to show them; `CSC_INTER_TTF` points the script at another file. On the
+  site the name is real text in Inter.
 
 ## Headless Edge
 

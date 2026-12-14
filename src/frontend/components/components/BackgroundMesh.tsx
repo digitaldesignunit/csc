@@ -1,9 +1,8 @@
 'use client'
 
-import React, { Component, useRef, useMemo, useState, useEffect, useLayoutEffect, Suspense, type ReactNode } from 'react'
+import React, { Component, useRef, useMemo, useState, useEffect, useLayoutEffect, useSyncExternalStore, Suspense, type ReactNode } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { useTheme } from 'next-themes'
 import * as THREE from 'three'
 
 interface BackgroundMeshProps {
@@ -30,6 +29,16 @@ const MESH_FILES = [
   'b9521122-5d01-4392-bd51-026b9cc5fbf0_reduced.glb',
   '6dc08bb0-4ae3-42e6-8cd9-23b49f624706_reduced.glb'
 ]
+
+// The mesh takes its colour from `--ds-mesh` (app/globals.css), which follows the colour scheme and light or
+// dark: both show on <html>, as `data-scheme` and as the class of next-themes, so those two are watched.
+const watchHtml = (onChange: () => void) => {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-scheme'] })
+  return () => observer.disconnect()
+}
+const readMeshColor = () => getComputedStyle(document.documentElement).getPropertyValue('--ds-mesh').trim()
+const noMeshColor = () => ''
 
 class MeshErrorBoundary extends Component<
   { children: ReactNode; onError?: () => void },
@@ -141,20 +150,14 @@ export default function BackgroundMesh({
   scale = 1.0,
   fixed = false
 }: BackgroundMeshProps) {
-  const { theme, systemTheme } = useTheme()
   const [isVisible, setIsVisible] = useState<boolean>(false)
   // One file per visit, picked once here and not inside the part that loads it: that part suspends while the
   // file loads, and a pick made there would be made again on every retry. Only the canvas uses it, which is
   // client-only, so the server render does not depend on the pick.
   const [file] = useState(() => MESH_FILES[Math.floor(Math.random() * MESH_FILES.length)])
 
-  const getMeshColor = () => {
-    if (color) return color
-    const effectiveTheme = theme === 'system' ? systemTheme : theme
-    return effectiveTheme === 'dark' ? '#4080ff' : '#ef509c'
-  }
-
-  const meshColor = getMeshColor()
+  const schemeColor = useSyncExternalStore(watchHtml, readMeshColor, noMeshColor)
+  const meshColor = color || schemeColor
 
   return (
     <div
@@ -172,14 +175,17 @@ export default function BackgroundMesh({
         <ambientLight intensity={intensity} />
         <MeshErrorBoundary onError={() => setIsVisible(false)}>
           <Suspense fallback={null}>
-            <RotatingMesh
-              file={file}
-              color={meshColor}
-              opacity={opacity}
-              rotationSpeed={rotationSpeed}
-              scale={scale}
-              onVisibilityChange={setIsVisible}
-            />
+            {/* no colour yet (the server render, the hydration): nothing to draw */}
+            {meshColor ? (
+              <RotatingMesh
+                file={file}
+                color={meshColor}
+                opacity={opacity}
+                rotationSpeed={rotationSpeed}
+                scale={scale}
+                onVisibilityChange={setIsVisible}
+              />
+            ) : null}
           </Suspense>
         </MeshErrorBoundary>
       </Canvas>

@@ -12,7 +12,9 @@
 // never by the app.
 //
 // Writes (all ASCII, deterministic):
-//   public/logo/csc-{dice,cube}-{light,dark}.svg                 the two-dice logo and the simple logo
+//   public/logo/csc-{dice,cube}-{light,dark}.svg                 the two-dice logo and the simple logo (scheme CSC)
+//   public/logo/csc-{dice,cube}-ddu-{light,dark}.svg             the same in pink and blue (scheme DDU, decision 8.209)
+//   The files below cannot follow the choice of a device: they take the default scheme, DDU.
 //   public/logo/csc-mail-{light,dark}.png                        the mail header, transparent ground, 2x (needs Inter)
 //   app/favicon.ico, app/icon.png, app/apple-icon.png            favicon 16/32/48, icon 192, apple 180
 //   app/opengraph-image.png, app/twitter-image.png (+ .alt.txt)  1200 x 630 link preview (needs Inter)
@@ -127,9 +129,9 @@ if (font) { // the mail header: two PNGs on a transparent ground, the logo in it
   // block that darkens the card (base.html.j2). Drawn at twice the size they are shown: the width and
   // height attributes of base.html.j2 are half of this.
   const H = 96, padY = 4, h = H - 2 * padY, em = 28, gap = 18
-  for (const theme of Object.keys(THEMES)) {
-    const T = THEMES[theme]
-    const [mark, mw] = place(logoSVG('dice', theme), 0, padY, h)
+  for (const theme of ['light', 'dark']) {
+    const T = THEMES[`ddu-${theme}`]
+    const [mark, mw] = place(logoSVG('dice', `ddu-${theme}`), 0, padY, h)
     const [text, tw] = nameLines(mw + gap, H / 2, em, T.line)
     const W = 2 * Math.ceil((mw + gap + tw) / 2)
     write(out('public', 'logo', `csc-mail-${theme}.png`), await png(wrap(W, H, mark + text), W, H))
@@ -137,17 +139,17 @@ if (font) { // the mail header: two PNGs on a transparent ground, the logo in it
   }
 } else console.log(`no font at ${interPath}: the mail header PNGs and the link preview images are left as they are`)
 
-// small icons: the simple logo, no shadow, light colours on a transparent ground
-const small = iconSVG('light', 0.04)
+// small icons: the simple logo, no shadow, the light DDU colours on a transparent ground
+const small = iconSVG('ddu-light', 0.04)
 write(out('app', 'favicon.ico'), ico(await Promise.all([16, 32, 48].map(async (size) => ({ size, png: await png(small, size, size) })))))
-write(out('app', 'icon.png'), await png(iconSVG('light', 0.06), 192, 192))
+write(out('app', 'icon.png'), await png(iconSVG('ddu-light', 0.06), 192, 192))
 // the app icon of iOS is opaque: the white of the light theme behind it, a little air around the mark
-write(out('app', 'apple-icon.png'), await png(iconSVG('light', 0.16, '#FFFFFF'), 180, 180, '#FFFFFF'))
+write(out('app', 'apple-icon.png'), await png(iconSVG('ddu-light', 0.16, '#FFFFFF'), 180, 180, '#FFFFFF'))
 
 // Open Graph: the two-dice logo and the name in two lines, on the light ground
 if (font) {
-  const T = THEMES.light, W = 1200, H = 630
-  const [mark, mw] = place(logoSVG('dice', 'light'), 0, 0, 330)
+  const T = THEMES['ddu-light'], W = 1200, H = 630
+  const [mark, mw] = place(logoSVG('dice', 'ddu-light'), 0, 0, 330)
   const em = 76, gap = 56
   const tw = Math.max(...LINES.map((l) => advance(l, em)))
   const x0 = (W - (mw + gap + tw)) / 2, y0 = (H - 330) / 2

@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4.9] - 2026-12-14
+
+Two colour schemes for the site, and the web package updates that 0.6.4.8 moved here. No Grasshopper change:
+`CSC_Update` is not needed for this release.
+
+### Added
+
+- **Colour scheme:** Settings, card "Appearance", has a second choice beside Light, Dark and System: "DDU" (the
+  default) or "CSC". DDU keeps the colours of 0.6.4.8 (DDU Pink for actions and selection, DDU Blue for links). CSC
+  uses the colours of the logo: petrol for actions and selection, teal for links and the focus ring, grey for read-only
+  information, and petrol and teal for the background mesh and the first two chart colours. The choice is kept on the
+  device, signed in or not; a device without a choice shows DDU. The analytics and map colours stay the same in both
+  schemes for now.
+- **The dice in the DDU scheme:** the logo and the dice loader are pink in light and blue in dark, each with the CI
+  colour on one face. In the CSC scheme they stay petrol and teal as before.
+
+### Changed
+
+- **Tab icon, app icons, link preview image and the logo in the e-mail header** show the DDU dice (pink; the dark
+  e-mail picture blue), since they cannot follow the scheme of a device.
+- **Web packages:** `cross-spawn` 7.1.2 (fixes how commands and arguments are passed through `cmd.exe` on Windows),
+  `minimatch` 11.0.10 and 10.2.6. `shadcn` 4.24.1 follows in 0.6.4.10, once it is two weeks old.
+- **CI:** `softprops/action-gh-release` 3.0.5.
+
 ## [0.6.4.8] - 2026-12-10
 
 A new look: the CSC logo and its dice loader, design C of the component page, and one set of colour roles for the

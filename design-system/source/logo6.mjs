@@ -1,11 +1,15 @@
 // Round 6 logos = rest poses of the loaders: the single cube (loader A at rest) and the two dice (loader C at rest).
-// node logo6.mjs -> ../logo/svg/csc6-{cube,dice}-{light,dark}.svg, ../logo/preview/logo-sheet.html, ../logo/affinity/aff6-script.js (Affinity, same geometry)
+// node logo6.mjs -> ../logo/svg/csc6-{cube,dice}-{light,dark}.svg and -ddu-{light,dark}.svg (the DDU scheme of the site), ../logo/preview/logo-sheet.html, ../logo/affinity/aff6-script.js (Affinity, same geometry)
 import fs from 'node:fs'
 import { cubeFrame, pairFrame, PAIR, restScene } from './cube5.mjs'
 
 export const THEMES = {
   light: { petrol: '#004E73', teal: '#17A698', line: '#03141B', shadow: '#000000', bg: '#FFFFFF' },
   dark: { petrol: '#2F8DB0', teal: '#5CD6C9', line: '#E6EDF3', shadow: '#E6EDF3', bg: '#0D1117' },
+  // the DDU scheme of the site (decision 8.209): pink in light, blue in dark; `petrol` is the colour of the
+  // faces with C, `teal` that of the faces with S or 6, as the renderer names them
+  'ddu-light': { petrol: '#B8195F', teal: '#EF509C', line: '#03141B', shadow: '#000000', bg: '#FFFFFF' },
+  'ddu-dark': { petrol: '#4080FF', teal: '#002CFF', line: '#E6EDF3', shadow: '#E6EDF3', bg: '#0D1117' },
 }
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const mix = (base, over, a) => hex(base).map((v, k) => Math.round(v * (1 - a) + over[k] * a))
@@ -44,7 +48,7 @@ const BOX = { cube: bounds(LOGOS.cube), dice: bounds(LOGOS.dice) }
 // static SVG: the loader frame at rest with the CSS variables resolved
 const resolve = (svg, T) => svg.replace(/var\(--csc-(petrol|teal|line|shadow),#[0-9A-Fa-f]+\)/g, (_, k) => T[k])
 export function logoSVG(kind, th) {
-  const T = THEMES[th], box = BOX[kind], id = `l${kind[0]}${th[0]}`
+  const T = THEMES[th], box = BOX[kind], id = `l${kind[0]}${th.startsWith('ddu-') ? 'u' + th[4] : th[0]}`
   const body = kind === 'cube' ? cubeFrame('tumble', 0, id, box).svg : pairFrame(PAIR.intro, id, box)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}">${resolve(body, T)}</svg>`
 }
@@ -63,9 +67,9 @@ if (process.argv[1] && process.argv[1].endsWith('logo6.mjs')) {
 .band{display:flex;align-items:center;gap:48px;padding:28px 40px;flex-wrap:wrap}.small{display:flex;align-items:end;gap:18px}
 .lock{display:flex;align-items:center;gap:16px}.lock b{font:700 26px/1.1 SM}</style>${row('light')}${row('dark')}`)
 
-  // Affinity data: per theme, the shapes in drawing order, colours already mixed
+  // Affinity data: per theme, the shapes in drawing order, colours already mixed (the CSC colours only)
   const data = { box: BOX, themes: {} }
-  for (const [th, T] of Object.entries(THEMES)) {
+  for (const [th, T] of Object.entries(THEMES).filter(([name]) => !name.startsWith('ddu-'))) {
     const bg = hex(T.bg), shadowRGB = hex(T.shadow), white = [255, 255, 255], black = [0, 0, 0]
     data.themes[th] = { bg, line: hex(T.line), logos: {} }
     for (const [kind, sc] of Object.entries(LOGOS)) {
