@@ -12,6 +12,7 @@ import BetaPhaseLoginNotice from '@/components/common/BetaPhaseLoginNotice'
 import { ReadOnlyBanner } from '@/components/common/ReadOnlyProvider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { SIDEBAR_COOKIE, parseSidebarChoice } from '@/lib/sidebarState'
+import { SCHEME_COOKIE, parseScheme, schemeAttribute } from '@/lib/colourScheme'
 import { getBetaBannerText, getBetaLoginMessage, isBetaPhaseEnabled } from '@/lib/beta'
 import { ThemeProvider } from 'next-themes'
 
@@ -61,12 +62,14 @@ export default async function RootLayout({
   // the sidebar choice is read on the server, so the first paint has the
   // right width (decision 8.29)
   const sidebarChoice = parseSidebarChoice((await cookies()).get(SIDEBAR_COOKIE)?.value)
+  // the colour scheme of this device, on <html> from the first paint (decision 8.209)
+  const scheme = parseScheme((await cookies()).get(SCHEME_COOKIE)?.value)
   // the nonce of this request's Content-Security-Policy (proxy.ts, 8.164): the
   // inline script of next-themes carries it
   const nonce = (await headers()).get('x-nonce') ?? undefined
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scheme={schemeAttribute(scheme)} suppressHydrationWarning>
       <body className={`${inter.className} min-h-screen`}>
         <ThemeProvider
           nonce={nonce}

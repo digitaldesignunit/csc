@@ -5,8 +5,8 @@
  * `design-system/loader`, the custom element `<csc-dice-loader variant="tumble">`.
  * The wrapper is a status region with the accessible name "Loading"; with
  * `prefers-reduced-motion` it shows the die at rest with a slow fade, and it
- * takes its colours from the `--csc-*` variables (`app/globals.css`, light and
- * dark). Use it for a whole page or a whole panel that waits, not inside a
+ * takes its colours from the `--csc-*` variables (`app/globals.css`, per colour
+ * scheme, light and dark). Use it for a whole page or a whole panel that waits, not inside a
  * button or a table row (those keep their small spinners).
  *
  * The element is defined on the client only, by importing its file as a module

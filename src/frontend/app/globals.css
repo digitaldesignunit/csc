@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* the CSC colour scheme (decision 8.209), set on <html> by the server layout and by Settings */
+@custom-variant csc (&:is(html[data-scheme="csc"] *));
 
 /*
  * The sidebar's icon rail (decision 8.29): when chosen, or by default below
@@ -57,8 +59,6 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
 
-  --color-background-mesh: var(--background-mesh-color);
-
   /* colour roles beyond shadcn's (decision 8.208): links, read-only information pills, notices */
   --color-link: var(--ds-link);
   --color-sunken: var(--ds-sunken);
@@ -77,11 +77,20 @@
 }
 
 /* === Light theme ===
+ * Two colour schemes (decision 8.209): the values of :root and .dark are the scheme "DDU", the default; the
+ * scheme "CSC" overrides them further down.
  * Colour roles (decision 8.208). DDU Pink is the action and selection colour (white text, 3.3:1, accepted);
  * DDU Blue #002cff is for links and focus; the teal #00504b and its tint #a8ccc7 mark read-only information
  * only (pills), never a control or a selection; neutrals are pure greys. */
 :root {
   --radius: 0.625rem;
+
+  /* the dice (logo and loaders): pink in light, blue in dark (design-system/README.md) */
+  --csc-petrol: #b8195f;       /* the faces with C */
+  --csc-teal: #ef509c;         /* the faces with S or 6 */
+  --csc-line: #03141b;
+  --csc-shadow: #000000;
+  --ds-mesh: #ef509c;          /* the background mesh */
 
   /* roles */
   --ds-link: #002cff;          /* DDU blue: links and the focus ring */
@@ -148,9 +157,6 @@
   --chart-4: #00c2ff;  /* cyan-ish for variety */
   --chart-5: #ffa600;  /* amber */
 
-  /* background mesh */
-  --background-mesh-color: #4080ff;  /* blue for light mode */
-
   /* sidebar */
   --sidebar: #ffffff;
   --sidebar-foreground: #000000;
@@ -190,11 +196,11 @@
  * text; links and focus are a lifted blue #6c86ff (5.9:1 on the page); the teal
  * is lifted to #5cd6c9 for text and marks, its pill surface is #14504b. */
 .dark {
-  /* the logo keeps its own colours (design-system/README.md); the dice loader reads these */
-  --csc-petrol: #2f8db0;
-  --csc-teal: #5cd6c9;
+  --csc-petrol: #4080ff;
+  --csc-teal: #002cff;
   --csc-line: #e6edf3;
   --csc-shadow: #e6edf3;
+  --ds-mesh: #4080ff;
   /* roles */
   --ds-link: #6c86ff;
   --ds-info-bg: #14504b;
@@ -259,9 +265,6 @@
   --chart-4: #00d2ff;
   --chart-5: #ffb347;
 
-  /* background mesh */
-  --background-mesh-color: #ef509c;  /* pink for dark mode */
-
   /* sidebar */
   --sidebar: #151b23;
   --sidebar-foreground: #e6edf3;
@@ -271,6 +274,69 @@
   --sidebar-accent-foreground: #e6edf3;
   --sidebar-border: #3d444d;
   --sidebar-ring: #6c86ff;
+}
+
+/* === Scheme "CSC" (decision 8.209) ===
+ * The petrol and teal of the logo in place of DDU Pink and DDU Blue: petrol for actions and selections, teal
+ * for links and focus, grey information pills (teal means a link here). The dark block sets every token of
+ * the light one: the light selector also wins over `.dark`. */
+html[data-scheme="csc"] {
+  --csc-petrol: #004e73;
+  --csc-teal: #17a698;
+  --csc-line: #03141b;
+  --csc-shadow: #000000;
+  --ds-mesh: #004e73;
+
+  --ds-link: #00796e;          /* dark teal: the logo teal is too pale for text on white */
+  --ds-focus: #00796e;
+  --ring: #00796e;
+  --sidebar-ring: #00796e;
+
+  --ds-accent: #004e73;
+  --ds-on-accent: #ffffff;
+  --primary: #004e73;
+  --primary-foreground: #ffffff;
+  --accent: #004e73;
+  --accent-foreground: #ffffff;
+  --sidebar-primary: #004e73;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ccdce3;   /* light tint of petrol */
+
+  --ds-info-bg: #e8ebee;
+  --ds-info-text: #000000;
+  --ds-teal: #5b6470;          /* the mark of an information pill: grey in this scheme */
+
+  --chart-1: #004e73;
+  --chart-2: #17a698;
+}
+html[data-scheme="csc"].dark {
+  --csc-petrol: #2f8db0;
+  --csc-teal: #5cd6c9;
+  --csc-line: #e6edf3;
+  --csc-shadow: #e6edf3;
+  --ds-mesh: #2f8db0;
+
+  --ds-link: #5cd6c9;
+  --ds-focus: #5cd6c9;
+  --ring: #5cd6c9;
+  --sidebar-ring: #5cd6c9;
+
+  --ds-accent: #2f8db0;
+  --ds-on-accent: #000000;
+  --primary: #2f8db0;
+  --primary-foreground: #000000;
+  --accent: #2f8db0;
+  --accent-foreground: #000000;
+  --sidebar-primary: #2f8db0;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #262c36;
+
+  --ds-info-bg: #262d36;
+  --ds-info-text: #e6edf3;
+  --ds-teal: #9198a1;
+
+  --chart-1: #2f8db0;
+  --chart-2: #5cd6c9;
 }
 
 /* base element wiring */
