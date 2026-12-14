@@ -54,6 +54,18 @@
   transparent ground, 2x); `app/favicon.ico` (16 / 32 / 48), `app/icon.png` (192), `app/apple-icon.png` (180);
   `app/opengraph-image.png` and `app/twitter-image.png` (1200 x 630, with `.alt.txt`); and a byte-identical copy of
   `loader/csc-dice-loader.js` in `lib/vendor/` (a test compares them).
+- Since 0.6.4.9 also `public/logo/csc-{dice,cube}-ddu-{light,dark}.svg` for the DDU scheme. The fixed files above
+  (mail, icons, link preview) are drawn from the themes `ddu-light` and `ddu-dark`.
+
+## Themes (since 0.6.4.9)
+
+- `THEMES` in `source/logo6.mjs` holds four colour sets: `light`, `dark` (CSC, petrol and teal) and `ddu-light`,
+  `ddu-dark` (the DDU scheme). `petrol` is the colour of the faces with C, `teal` of the faces with S or 6. Shapes,
+  shading and motion are the same for all four.
+- The Affinity export skips the `ddu-` themes.
+- On the site the loader reads its colours from CSS variables set per scheme in `app/globals.css`; the logo component
+  `CscLogo.tsx` picks one of four files with the variants `dark:` and `csc:` (the attribute `data-scheme="csc"` on
+  `<html>`).
 - PNGs are rendered with `sharp` (installed with Next.js), not headless Edge.
 - The name in the mail header and the link preview is drawn from the glyph outlines of `fonts/Inter-Bold.ttf`
   (`source/ttf.mjs`), so no font is needed to show them; `CSC_INTER_TTF` points the script at another file. On the

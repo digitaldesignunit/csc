@@ -64,14 +64,12 @@ test('the scheme DDU keeps its values and the scheme CSC has its own, light and 
     'html[data-scheme="csc"]': {
       '--primary': '#004e73', '--primary-foreground': '#ffffff', '--accent': '#004e73', '--sidebar-primary': '#004e73',
       '--ds-accent': '#004e73', '--ds-link': '#00796e', '--ds-focus': '#00796e', '--ring': '#00796e',
-      '--ds-info-bg': '#e8ebee', '--ds-info-text': '#000000', '--ds-teal': '#5b6470',
       '--chart-1': '#004e73', '--chart-2': '#17a698', '--ds-mesh': '#004e73',
       '--csc-petrol': '#004e73', '--csc-teal': '#17a698',
     },
     'html[data-scheme="csc"].dark': {
       '--primary': '#2f8db0', '--primary-foreground': '#000000', '--accent': '#2f8db0', '--sidebar-primary': '#2f8db0',
       '--ds-accent': '#2f8db0', '--ds-link': '#5cd6c9', '--ds-focus': '#5cd6c9', '--ring': '#5cd6c9',
-      '--ds-info-bg': '#262d36', '--ds-info-text': '#e6edf3', '--ds-teal': '#9198a1',
       '--chart-1': '#2f8db0', '--chart-2': '#5cd6c9', '--ds-mesh': '#2f8db0',
       '--csc-petrol': '#2f8db0', '--csc-teal': '#5cd6c9',
     },
@@ -80,6 +78,10 @@ test('the scheme DDU keeps its values and the scheme CSC has its own, light and 
   }
   for (const [selector, tokens] of Object.entries(expected)) {
     for (const [token, value] of Object.entries(tokens)) assert.equal(values(selector).get(token), value, `${selector} ${token}`)
+  }
+  // the information pills keep the teal of the scheme DDU in both schemes
+  for (const selector of ['html[data-scheme="csc"]', 'html[data-scheme="csc"].dark']) {
+    for (const token of ['--ds-info-bg', '--ds-info-text', '--ds-teal']) assert.equal(values(selector).has(token), false, `${selector} ${token}`)
   }
   // the light CSC selector also wins over `.dark`, so the dark block must set everything the light one sets
   assert.deepEqual([...values('html[data-scheme="csc"].dark').keys()], [...values('html[data-scheme="csc"]').keys()])

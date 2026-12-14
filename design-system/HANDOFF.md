@@ -1,6 +1,7 @@
 # Handoff --- CSC logo and dice loaders
 
-**2026-12-10:** the design is finished and accepted, and it is on the site since release 0.6.4.8. Read `STATUS.md` (what is final, what is open), `README.md`
+**2026-12-14:** the design is finished and accepted, and it is on the site since release 0.6.4.8. Release 0.6.4.9 added
+the DDU colours of the dice (pink in light, blue in dark) for the site's default colour scheme. Read `STATUS.md` (what is final, what is open), `README.md`
 (files, colours, how to use and regenerate) and `NOTES.md` (how it is built).
 
 ## Where things are
@@ -23,6 +24,8 @@
 5. The two-dice orientation follows the reference drawing (both dice seen from above, the front die leaning left).
 6. All three loaders are kept (A tumble, B corner bounce, C two dice); pick by occasion.
 7. The flat C S C square is dropped.
+8. The site's DDU scheme shows the dice in pink (light) and blue (dark), each with the real CI colour on one face;
+   the CSC scheme keeps petrol and teal (decision 8.209).
 
 ## Next
 

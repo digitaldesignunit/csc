@@ -278,8 +278,8 @@
 
 /* === Scheme "CSC" (decision 8.209) ===
  * The petrol and teal of the logo in place of DDU Pink and DDU Blue: petrol for actions and selections, teal
- * for links and focus, grey information pills (teal means a link here). The dark block sets every token of
- * the light one: the light selector also wins over `.dark`. */
+ * for links and focus. The information pills keep the teal of the scheme DDU (not set here). The dark block
+ * sets every token of the light one: the light selector also wins over `.dark`. */
 html[data-scheme="csc"] {
   --csc-petrol: #004e73;
   --csc-teal: #17a698;
@@ -301,10 +301,6 @@ html[data-scheme="csc"] {
   --sidebar-primary: #004e73;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #ccdce3;   /* light tint of petrol */
-
-  --ds-info-bg: #e8ebee;
-  --ds-info-text: #000000;
-  --ds-teal: #5b6470;          /* the mark of an information pill: grey in this scheme */
 
   --chart-1: #004e73;
   --chart-2: #17a698;
@@ -330,10 +326,6 @@ html[data-scheme="csc"].dark {
   --sidebar-primary: #2f8db0;
   --sidebar-primary-foreground: #000000;
   --sidebar-accent: #262c36;
-
-  --ds-info-bg: #262d36;
-  --ds-info-text: #e6edf3;
-  --ds-teal: #9198a1;
 
   --chart-1: #2f8db0;
   --chart-2: #5cd6c9;
