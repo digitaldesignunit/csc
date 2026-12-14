@@ -84,19 +84,19 @@ export function ViewerMenu({ sections, className = '' }: ViewerMenuProps) {
           width: 8px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-          background: hsl(var(--muted));
+          background: var(--muted);
           border-radius: 4px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: hsl(var(--muted-foreground) / 0.3);
+          background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
           border-radius: 4px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: hsl(var(--muted-foreground) / 0.5);
+          background: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
         }
         .custom-scrollbar {
           scrollbar-width: thin;
-          scrollbar-color: hsl(var(--muted-foreground) / 0.3) hsl(var(--muted));
+          scrollbar-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent) var(--muted);
         }
       `}</style>
     </Card>
