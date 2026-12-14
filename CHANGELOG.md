@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4.10] - 2026-12-14
+
+A small follow-up to 0.6.4.9. No Grasshopper change: `CSC_Update` is not needed for this release. `shadcn` 4.24.1
+and `actions/setup-node` 7.2.0 follow in 0.6.4.11, once they are two weeks old.
+
+### Changed
+
+- **Information pills in the CSC scheme** are teal, as in the DDU scheme, in place of grey, which was hard to see on
+  grey surfaces.
+
+### Fixed
+
+- **Scrollbar of the viewer menu:** its colours were invalid CSS, so the browser drew its default scrollbar; it now
+  uses the colours of the theme.
+
 ## [0.6.4.9] - 2026-12-14
 
 Two colour schemes for the site, and the web package updates that 0.6.4.8 moved here. No Grasshopper change:
