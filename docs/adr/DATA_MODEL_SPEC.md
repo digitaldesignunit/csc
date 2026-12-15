@@ -1,6 +1,6 @@
 # CSC Data Model Specification
 
-**Status:** describes the data model as of 0.6.4.11 (checked against the code 2026-12-15). Glossary: `CONTEXT.md`
+**Status:** describes the data model as of 0.6.4.12 (checked against the code 2026-12-15). Glossary: `CONTEXT.md`
 (repo root) --- field names follow its terms. Why: `DESIGN_DECISIONS.md` (decisions are cited by number). What
 changed: `CHANGELOG.md`. Open work: `ROADMAP.md`; loose ideas: `FUTURE.md`. Items marked **deferred** are not built
 (triage rule, 6.8).
@@ -778,7 +778,8 @@ the capture but is **not the component** out of `geometry`:
 - `markers` --- labelled reference points: `role: rig` (fixed on the capture rig, e.g. the four
   blue markers of the DDU gripper) or `role: component` (stuck on the component, e.g. green markers).
 - `fixtures` --- meshes captured together with the component that are not part of it (the gripper that
-  held a stone during scanning), one PLY each under `capture/<snapshot_id>/fixtures/`.
+  held a stone during scanning), one PLY each under `capture/<snapshot_id>/fixtures/`. The upload route sets
+  `file`; it names a file of this snapshot or of one it corrects, and no other is served (8.212).
 
 No derivation (section 4.3) ever reads markers or fixtures, and they never satisfy I1. Every entry of
 `geometry.meshes` / `point_clouds` is the component.
@@ -1655,6 +1656,7 @@ PATCH  /snapshots/{sid}                           per-field permission (section 
 GET    /snapshots/{sid}/proxies/{i}/faces/{face}   deviation map PNG (16-bit RGB, decision 8.49); same visibility as the snapshot
 GET    /snapshots/{sid}/proxies/{i}/mesh           the proxy as PLY / OBJ in stored coordinates (every primitive)
 GET    /snapshots/{sid}/capture/fixtures/{i}.ply   fixture mesh (section 3.2.3); visibility of the snapshot
+PUT    /snapshots/{sid}/capture/fixtures/{i}.ply   author / moderator(D) before publish: PLY + label; published --> 409 (8.212)
 POST   /snapshots/{sid}/proxies/recompute          moderator(D); runs every stage of section 4.3 on one snapshot, stale or not
 GET    /geometry/stale | /geometry/work/{sid}      admin: the geometry runner off the server (decisions 8.45, 8.51)
 POST   /geometry/results/{sid}                     admin: a worker's derived fields + files; 409 when the inputs changed

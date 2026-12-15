@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4.12] - 2026-12-15
+
+An upload route for the fixtures of a scan, and a cleanup of the documentation. No Grasshopper change: `CSC_Update` is
+not needed for this release. The package updates and the chart and map colours announced for it follow in 0.6.4.13.
+
+### Added
+
+- **Fixture upload:** the mesh of a scanning fixture (for example the gripper that held a stone) can be uploaded to a
+  draft through the API, `PUT /snapshots/{id}/capture/fixtures/{index}.ply` with the file and a label. The server sets
+  the path. Rights and size limit are those of the mesh upload; a published snapshot refuses it (409).
+
+### Changed
+
+- **Documentation:** the data model specification describes what is built today, open work has its own file
+  (`docs/adr/ROADMAP.md`), finished plans are in `docs/adr/archive/`, and the READMEs follow the current code and
+  server layout.
+
+### Fixed
+
+- **Deleting a draft** also removes its fixture files.
+- **Mesh and point cloud files:** when a snapshot is published while one of its files is uploaded or deleted, the
+  request is refused (409) and the published file stays as it is.
+
+### Security
+
+- **Fixture files** are served only from the folder of their own snapshot or of one it corrects. An edit that names the
+  file of any other snapshot is refused (422).
+
 ## [0.6.4.11] - 2026-12-15
 
 New preview images and a better home page text on phones. No Grasshopper change: `CSC_Update` is not needed for this

@@ -5,7 +5,7 @@ Starlette spools a whole multipart body to a temporary file before the route
 runs, and a JSON body had no cap at all. This ASGI middleware sits in front of
 every route and gives each route group its cap from the settings:
 
-* the mesh and point cloud uploads: ``GEOMETRY_UPLOAD_LIMIT_MB``
+* the mesh, point cloud and capture fixture uploads: ``GEOMETRY_UPLOAD_LIMIT_MB``
 * the evidence attachments: ``EVIDENCE_UPLOAD_LIMIT_MB``
 * the photos: ``SNAPSHOT_PHOTO_UPLOAD_LIMIT_MB``
   (each plus ``MULTIPART_OVERHEAD_BYTES`` for the multipart framing)
@@ -36,6 +36,8 @@ BODY_METHODS = ('POST', 'PUT', 'PATCH', 'DELETE')
 _GROUPS: List[Tuple[str, 're.Pattern', Optional[str]]] = [
     ('PUT', re.compile(r'^/snapshots/[^/]+/meshes/'), 'geometry_upload_limit_mb'),
     ('PUT', re.compile(r'^/snapshots/[^/]+/point_clouds/'),
+     'geometry_upload_limit_mb'),
+    ('PUT', re.compile(r'^/snapshots/[^/]+/capture/fixtures/'),
      'geometry_upload_limit_mb'),
     ('POST', re.compile(r'^/evidence/attachments/?$'),
      'evidence_upload_limit_mb'),

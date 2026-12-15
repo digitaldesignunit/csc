@@ -8,7 +8,7 @@ Each release is grilled before it is built. An item leaves this file when it shi
 
 ## Next releases
 
-**0.6.4.12 --- leftovers of 0.6.4.11 (8.211):** web only, `bump-version` without `--gh`.
+**0.6.4.13 --- leftovers of 0.6.4.11 and Rhino 9 (8.211, 8.212):** not grilled yet. With (e) it is a `--gh` release.
 - (a) Dependabot #64, `actions/setup-node` 7.2.0 (from 2026-12-16).
 - (b) `shadcn` 4.24.1 (from 2026-12-18, `npm install --before`), which pulls `ts-morph` 28 and `@ts-morph/common`
   0.29.1.
@@ -16,6 +16,12 @@ Each release is grilled before it is built. An item leaves this file when it shi
   blindness: `app/analytics/page.tsx` and `lib/mapColors.ts`, with the magenta `#d6146f` away from the primary pink.
   Needs grilling and frames.
 - (d) Remove `src/frontend/tailwind.config.ts`, which Tailwind 4 does not read.
+- (e) The Grasshopper user objects in Rhino 9 (Python 3.13) beside Rhino 8 (Python 3.9), decided in 8.213: one set of
+  user objects, one header with `numpy<2.3` and `scipy<1.17`, one `csc_gh` per Rhino version. To build: the limits in
+  `envs.json` and `headers.py`, `scripts_folder()` in `CSC_Update`, `Marshal.SizeOf` in `csc_gh/rhino.py`, the texts
+  that say "Rhino 8", and the export of 31 user objects by hand. About one day of work and one day of tests in both
+  Rhinos. To grill: the packages without a pin, the wording in user texts, the tests in Rhino 9. To check first: the
+  update of an existing Rhino 8 environment, a full `CSC_Update` in Rhino 9, and a saved definition with the old header.
 
 **0.6.5 --- reinforcement from Grasshopper (about 6--8 days):** a `--gh` release.
 - (a) Units: every Grasshopper component scales by the document unit, all of them together (today stored millimetres
@@ -65,6 +71,7 @@ once its licence has arrived.
 
 ## Outside a release (the maintainer)
 
+- The corrections of eight scans of `ddu_build_with_debris` (8.212 d), once 0.6.4.12 is deployed.
 - The Atlas traffic measurement after 0.6.1.0: if it stays near the limits of the free tier, decide between a paid tier
   and a MongoDB on the server.
 - The backend CI job back to `ubuntu-latest` once MongoDB 8.0 starts on the runner's kernel (SERVER-121912).

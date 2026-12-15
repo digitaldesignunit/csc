@@ -211,6 +211,19 @@ ROWS = [
      lambda api, h: api.put(f'/snapshots/{DRAFT}/meshes/0/reduced',
                             files={'mesh_file': ('m.ply', PLY)}, headers=h),
      _expect(401, 403, OK, 403, OK, 403, OK), None),
+    ('upload a capture fixture to a published snapshot: frozen (409) for all '
+     'who can see it',
+     lambda api, h: api.put(
+         f'/snapshots/{sid("beam", 1)}/capture/fixtures/0.ply',
+         files={'fixture_file': ('f.ply', PLY)},
+         data={'label': 'end_effector'}, headers=h),
+     _expect(401, 403, 409, 409, 409, 403, 409), None),
+    ('upload a capture fixture to a draft: its author, moderator(D)',
+     lambda api, h: api.put(
+         f'/snapshots/{DRAFT}/capture/fixtures/0.ply',
+         files={'fixture_file': ('f.ply', PLY)},
+         data={'label': 'end_effector'}, headers=h),
+     _expect(401, 403, OK, 403, OK, 403, OK), None),
     ('add a photo to a published snapshot: contributor(D), moderator(D)',
      lambda api, h: api.put(f'/snapshots/{sid("beam", 1)}/photos/0',
                             files={'photo': ('p.jpg', b'not an image')},

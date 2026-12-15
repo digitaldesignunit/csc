@@ -7,7 +7,6 @@ Point cloud files of a snapshot.
     -> PLY file (GET falls back to inline points when no file on disk)
 """
 
-import asyncio
 import os
 from typing import Annotated
 
@@ -37,10 +36,10 @@ from .snapshot_common import (
     OptionalUser,
     _mesh_etag,
     derived_etag,
+    remove_geometry_file,
     snapshot_file_not_modified,
     snapshot_file_response,
-    _write_bytes,
-    mark_file,
+    store_geometry_file,
 )
 
 
@@ -170,24 +169,10 @@ async def put_snapshot_point_cloud_ply(
             detail='Invalid PLY file (expected ASCII or binary PLY header)',
         )
 
-    dest_dir = os.path.join(
-        request.app.snapshot_point_clouds_dir,
-        snapshot_id,
-    )
-    os.makedirs(dest_dir, exist_ok=True)
-    dest = _point_cloud_path(request, snapshot_id, index)
-
-    try:
-        await asyncio.to_thread(_write_bytes, dest, raw)
-    except OSError:
-        log.exception('put_snapshot_point_cloud_ply write')
-        raise HTTPException(
-            status_code=500,
-            detail='Failed to save point cloud file',
-        )
-
-    marked = await mark_file(request, snapshot_id, 'point_cloud_files', index,
-                             present=True)
+    marked = await store_geometry_file(
+        request, snapshot_id, _point_cloud_path(request, snapshot_id, index),
+        raw, status=doc.get('status'), field='point_cloud_files', value=index,
+        what='point cloud')
 
     await derive_sync(request, snapshot_id)
     return JSONResponse(
@@ -236,17 +221,10 @@ async def delete_snapshot_point_cloud_ply(
             detail='Point cloud file not found'
         )
 
-    try:
-        os.remove(path)
-    except OSError:
-        log.exception('delete_snapshot_point_cloud_ply')
-        raise HTTPException(
-            status_code=500,
-            detail='Failed to delete point cloud file',
-        )
-
-    marked = await mark_file(request, snapshot_id, 'point_cloud_files', index,
-                             present=False)
+    # the marker first, on the status that was read; then the file
+    marked = await remove_geometry_file(
+        request, snapshot_id, path, status=doc.get('status'),
+        field='point_cloud_files', value=index, what='point cloud')
 
     await derive_sync(request, snapshot_id)
     return JSONResponse(

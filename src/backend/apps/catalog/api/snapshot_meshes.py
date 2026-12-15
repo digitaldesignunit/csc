@@ -13,7 +13,6 @@ Mesh files of a snapshot.
     `/primitive` is an alias until P5)
 """
 
-import asyncio
 import os
 from typing import Annotated
 
@@ -48,11 +47,11 @@ from .snapshot_common import (
     _http_mesh_format,
     _mesh_etag,
     _mesh_export_attachment_response,
-    _write_bytes,
     derived_etag,
-    mark_file,
+    remove_geometry_file,
     snapshot_file_not_modified,
     snapshot_file_response,
+    store_geometry_file,
 )
 
 
@@ -287,26 +286,12 @@ async def put_snapshot_mesh_ply(
             detail='Invalid PLY file (expected ASCII or binary PLY header)',
         )
 
-    dest_dir = os.path.join(
-        request.app.snapshot_meshes_dir,
-        snapshot_id,
-        str(primitive_index),
-    )
-    os.makedirs(dest_dir, exist_ok=True)
-    dest = os.path.join(dest_dir, f'{resolution}.ply')
-
-    try:
-        await asyncio.to_thread(_write_bytes, dest, raw)
-    except OSError:
-        log.exception('put_snapshot_mesh_ply write')
-        raise HTTPException(
-            status_code=500,
-            detail='Failed to save mesh file',
-        )
-
-    resolutions_map = await mark_file(
-        request, snapshot_id, 'mesh_ply_resolutions', resolution,
-        present=True, key=str(primitive_index), descending=True)
+    resolutions_map = await store_geometry_file(
+        request, snapshot_id,
+        _mesh_path(request, snapshot_id, primitive_index, resolution), raw,
+        status=doc.get('status'), field='mesh_ply_resolutions',
+        value=resolution, key=str(primitive_index), descending=True,
+        what='mesh')
 
     await derive_sync(request, snapshot_id)
     return JSONResponse(
@@ -371,20 +356,13 @@ async def delete_snapshot_mesh_ply(
     if not in_manifest and not on_disk:
         raise HTTPException(status_code=404, detail='Mesh PLY not found')
 
-    if on_disk:
-        try:
-            os.remove(path)
-        except OSError:
-            log.exception('delete_snapshot_mesh_ply')
-            raise HTTPException(
-                status_code=500,
-                detail='Failed to delete mesh file',
-            )
-
+    # the marker first, on the status that was read; then the file
+    updated = await remove_geometry_file(
+        request, snapshot_id, path, status=doc.get('status'),
+        field='mesh_ply_resolutions', value=resolution, key=key,
+        marked=in_manifest, what='mesh')
     if in_manifest:
-        resolutions_map = await mark_file(
-            request, snapshot_id, 'mesh_ply_resolutions', resolution,
-            present=False, key=str(primitive_index))
+        resolutions_map = updated
 
     await derive_sync(request, snapshot_id)
     return JSONResponse(
