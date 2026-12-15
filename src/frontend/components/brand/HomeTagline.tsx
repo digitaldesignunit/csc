@@ -10,18 +10,22 @@
  * The animation is a courtesy of the first visit in a browser tab: later visits in the same tab, and
  * `prefers-reduced-motion`, show the final text at once, without the rotation.
  *
- * The first line is two parts that do not break inside (`whitespace-nowrap`), "We believe that every thing" and
- * "deserves a second chance.", with a normal space between. Below 640 px (`sm`) a `<br>` between them always
- * breaks the line before "deserves"; from 640 px the line is always one row (it fits: the longest variant needs
- * 524 px, the paragraph is at least 592 px wide). So the break does not depend on the word on show, and nothing
- * jumps while the word rotates. The same markup is used by the typed copy, the invisible reserved copy and the
- * final text.
+ * Each sentence is two parts that do not break inside (`whitespace-nowrap`), with a normal space between: "We
+ * believe that every thing" + "deserves a second chance.", and "Find, record, inspect and reuse" + "building
+ * components in your designs.". The width of the paragraph decides (a container query, so an open sidebar counts).
+ * From 37rem (592 px, the paragraph of a 640 px window) each sentence is one row in the same size; the longest
+ * rows need 524 px (with "component") and 587 px. Below it a `<br>` always breaks each sentence between its parts,
+ * and the first sentence is larger than the second (22 to 16 px): its two parts are equally long, and at this ratio
+ * the longest row of both sentences ends at the same edge. On a narrow phone the sizes follow the width (`cqi`):
+ * "We believe that every component" is 15.8 em and "building components in your designs." 17.7 em wide, so 6.2cqi
+ * and 5.6cqi always fit. So the breaks do not depend on the word on show, and nothing jumps while the word rotates.
+ * The same classes are used by the typed copy, the invisible reserved copy and the final text.
  *
  * While the first line is typed, its whole final text is laid out and the characters not typed yet are
  * `invisible`, and the second line is there with opacity 0, so the lines do not re-wrap and the height of the
  * paragraph is the final one from the first paint. Only the rotating word changes the width of its line; its box
  * follows the width with a short transition. An invisible copy with the longest word ("component") shares the grid
- * cell of the text as a guard: the paragraph is as high as the highest of them (with the fixed break above, both
+ * cell of the text as a guard: the paragraph is as high as the highest of them (with the fixed breaks above, both
  * are the same height at every width).
  *
  * Before the script runs the text is hidden by `globals.css` (`[data-home-tagline]`) so the final text is not
@@ -35,7 +39,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 const A = 'We believe that every '
 const WORD = 'thing'
 const B = 'deserves a second chance.' // the second part of the first line, after a space
-const C = 'Find, record, inspect and reuse building components in your designs.'
+const C = 'Find, record, inspect and reuse'
+const D = 'building components in your designs.' // the second part of the second line, after a space
 const WORDS = ['thing', 'component', 'beam', 'slab', 'column', 'rubble', 'stone', 'wall', 'panel', 'truss']
 const LONGEST = WORDS.reduce((a, w) => (w.length > a.length ? w : a), WORD)
 
@@ -65,11 +70,20 @@ function nextWord(prev: string): string {
   return rest[Math.floor(Math.random() * rest.length)]
 }
 
+// The two sentences and the break between the parts of each (see above); `@min-[37rem]` is the width of the paragraph
+const SENTENCE1 = 'block text-[min(1.375rem,6.2cqi)] leading-[1.3] @min-[37rem]:text-lg @min-[37rem]:leading-7'
+const SENTENCE2 = 'mt-1.5 block text-[min(1rem,5.6cqi)] leading-normal @min-[37rem]:mt-0 @min-[37rem]:text-lg @min-[37rem]:leading-7'
+const PART = 'whitespace-nowrap'
+const BREAK = <br className="@min-[37rem]:hidden" />
+const LINE2 = <><span className={PART}>{C}</span>{' '}{BREAK}<span className={PART}>{D}</span></>
+
 function text(word: string) {
   return (
     <>
-      <span className="whitespace-nowrap">{A}{word}</span>{' '}<br className="sm:hidden" /><span className="whitespace-nowrap">{B}</span><br />
-      {C}
+      <span className={SENTENCE1}>
+        <span className={PART}>{A}{word}</span>{' '}{BREAK}<span className={PART}>{B}</span>
+      </span>{' '}
+      <span className={SENTENCE2}>{LINE2}</span>
     </>
   )
 }
@@ -171,7 +185,7 @@ export default function HomeTagline() {
   const typedWord = Math.max(0, n - SLOT_START)
 
   return (
-    <p ref={box} className="text-base text-muted-foreground sm:text-lg" data-home-tagline data-phase={phase}>
+    <p ref={box} className="@container text-muted-foreground" data-home-tagline data-phase={phase}>
       {phase === 'done' ? FINAL : (
         <span className="grid">
           <span aria-hidden="true" className="invisible" style={CELL}>{text(LONGEST)}</span>
@@ -179,27 +193,31 @@ export default function HomeTagline() {
             <span style={CELL}>
               <span className="sr-only">{FINAL}</span>
               <span aria-hidden="true">
-                <span className="whitespace-nowrap">
-                  {aV}<span className="invisible">{aH}</span>
-                  {n < SLOT_END ? (
-                    <>{WORD.slice(0, typedWord)}<span className="invisible">{WORD.slice(typedWord)}</span></>
-                  ) : (
-                    <span
-                      className="inline-block whitespace-nowrap"
-                      style={{ width, transition: `width ${FADE_MS}ms ease-out` }}
-                    >
+                <span className={SENTENCE1}>
+                  <span className={PART}>
+                    {aV}<span className="invisible">{aH}</span>
+                    {n < SLOT_END ? (
+                      <>{WORD.slice(0, typedWord)}<span className="invisible">{WORD.slice(typedWord)}</span></>
+                    ) : (
                       <span
-                        ref={wordBox}
-                        className="inline-block"
-                        style={{ opacity: shown ? 1 : 0, transition: `opacity ${FADE_MS}ms ease-out` }}
+                        className="inline-block whitespace-nowrap"
+                        style={{ width, transition: `width ${FADE_MS}ms ease-out` }}
                       >
-                        {word}
+                        <span
+                          ref={wordBox}
+                          className="inline-block"
+                          style={{ opacity: shown ? 1 : 0, transition: `opacity ${FADE_MS}ms ease-out` }}
+                        >
+                          {word}
+                        </span>
                       </span>
-                    </span>
-                  )}
-                </span>{' '}<br className="sm:hidden" />
-                <span className="whitespace-nowrap">{bV}<span className="invisible">{bH}</span></span><br />
-                <span style={{ opacity: line2 ? 1 : 0, transition: `opacity ${LINE2_MS}ms ease-out` }}>{C}</span>
+                    )}
+                  </span>{' '}{BREAK}
+                  <span className={PART}>{bV}<span className="invisible">{bH}</span></span>
+                </span>
+                <span className={SENTENCE2} style={{ opacity: line2 ? 1 : 0, transition: `opacity ${LINE2_MS}ms ease-out` }}>
+                  {LINE2}
+                </span>
               </span>
             </span>
           )}
