@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4.11] - 2026-12-15
+
+New preview images and a better home page text on phones. No Grasshopper change: `CSC_Update` is not needed for this
+release. After the deploy every preview image is drawn once more (`main_geometry.py --stages previews --all`); until
+then the old images stay in place. `shadcn` 4.24.1 and `actions/setup-node` 7.2.0 follow in 0.6.4.12.
+
+### Changed
+
+- **Preview images** are drawn by a new renderer: flat shading with thin grey lines only at sharp edges and on the
+  outline, in place of the black edges of every triangle, which covered flat surfaces. They show the reduced mesh
+  where there is one, so the surface of a scan is visible, and the inline mesh or the simple shape otherwise. Each
+  component lies on its largest face along its length (a column stands), so similar components look alike.
+- **Geometry worker** (`main_geometry.py --remote`): it downloads the reduced mesh for the preview image. Update a
+  worker together with the server; the server refuses a preview image drawn from other files.
+
+### Fixed
+
+- **Home page text on phones:** the two sentences break between their halves, and the first one is larger, in place of
+  an early break in the first sentence and a stray one in the second.
+
 ## [0.6.4.10] - 2026-12-14
 
 A small follow-up to 0.6.4.9. No Grasshopper change: `CSC_Update` is not needed for this release. `shadcn` 4.24.1
