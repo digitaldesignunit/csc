@@ -75,7 +75,7 @@ python labels.py 23 --nfc --base-name MY_COMP
 Python API:
 
 ```python
-from csc_labels import generate_nfc_labels
+from csc_labels.labels import generate_nfc_labels
 
 generate_nfc_labels(21)
 ```
@@ -161,7 +161,7 @@ python labels.py 23 --base-name MY_COMP --start-index 22
 You can also use the module programmatically:
 
 ```python
-from csc_labels import generate_labels, generate_nfc_labels
+from csc_labels.labels import generate_labels, generate_nfc_labels
 
 # Generate 21 QR codes with default settings
 generate_labels(21)
@@ -228,7 +228,7 @@ generate_nfc_labels(
 - `cols` (int, default=3): Columns per sheet
 - `rows` (int, default=7): Rows per sheet
 - `outdir` (str): Output directory path
-- `qr_size` (float, default=0.8): QR code size (0.0-1.0)
+- `qr_size` (float, default=0.5): QR code size (0.0-1.0)
 - `error_correction` (str, default='L'): Error correction level
 - `qr_version` (int, default=1): QR code version (1-40)
 - `uuid_file` (str, optional): `.txt` file with one UUID per line
@@ -278,7 +278,7 @@ python labels.py 21 --qr-size 0.8 --error-correction H --qr-version 2
 
 ## Requirements
 
-- Python 3.6+
+- Python 3
 - numpy >= 1.15.4
 - pillow
 - qrcode

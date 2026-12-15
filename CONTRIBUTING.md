@@ -16,7 +16,7 @@ Thank you for helping with the Catalog of Second Chances (CSC). Everyone taking 
 
 ## Pull requests
 
-- Work on a branch; the maintainers use `v-<version>` branches for releases.
+- Work on a branch; the maintainers name a release branch after its version.
 - Keep changes focused; add or update tests for what you change; CI must pass.
 - Do not commit generated files, local configuration (`.env*`, `fastapi.ini`, `dbconfig.json`) or data.
 - Use plain ASCII in code, scripts and docs, and do not name people or accounts in committed files (refer to

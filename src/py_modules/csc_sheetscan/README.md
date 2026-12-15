@@ -1,3 +1,3 @@
 # CSCScan
 
-Scanning module for the catlog of second chances.
+Scanning module for the Catalog of Second Chances.

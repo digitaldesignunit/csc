@@ -1,4 +1,4 @@
-# Status --- logo and loaders (2026-12-14, after releases 0.6.4.9 and 0.6.4.10)
+# Status --- logo and loaders (2026-12-14; 0.6.4.11 did not change them)
 
 ## Final (accepted by the maintainer)
 
@@ -18,11 +18,10 @@
 - The Affinity render of the script matches the SVGs: same geometry, colours, outline widths, shadows and the gap
   between the dice. In Affinity, each die's outline path clips its faces.
 - Filmstrips of A, B and C, light and dark: `loader/preview/loader-filmstrip.png`.
-- `design-system/` is committed (`b08bcdad`; the Inter font in the 0.6.4.8 release commits).
 
 ## On the site (release 0.6.4.8, 2026-12-10)
 
-- **Done:** the site integration (release item f; brief `.dev/BRIEF_logo_0.6.4.8.md`, items 1 to 41). Sidebar (DDU
+- **Done:** the site integration. Sidebar (DDU
   logo above the two-dice logo, the name below; collapsed: the DDU logo above the simple logo), home (two-dice logo
   that drops in once, the name beside it in Inter, the animated home text), sign-in, footer (DDU logo), tab icon, app
   icons, link preview image, mail header (one PNG for light and one for dark). Loader A (tumble) on loading pages and

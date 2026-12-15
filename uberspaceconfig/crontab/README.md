@@ -24,8 +24,7 @@
 - Logs: every job appends to a file of the day in `~/csc/shared/logs/`
   (`<job>_cronjob.$(date +\%F).log`; cron needs the `%` escaped), and the last
   line of the file deletes the cron and deploy logs older than 14 days. The
-  admin log pages show the newest dated file. After the first run of the new
-  crontab delete the old undated `*_cronjob.log` files by hand.
+  admin log pages show the newest dated file.
 - Adjust timings if you deem it necessary; the file has LF line endings
   (`.gitattributes`), keep them.
 - A `.crontab` file in this folder is a local copy for the maintainer and is

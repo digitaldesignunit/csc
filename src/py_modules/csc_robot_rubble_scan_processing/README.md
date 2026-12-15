@@ -1,5 +1,8 @@
 # Robot Rubble Scan Processing
 
+> **The upload does not work at present.** The scripts still build the component in the shape of version 0.5, which the
+> API refuses. The rework is planned, see `docs/adr/ROADMAP.md`.
+
 Processes aligned 3D scan meshes into a CSC identity plus version-0 snapshot,
 then optionally uploads them to the catalog API.
 
@@ -60,10 +63,6 @@ success = process_scan_by_path('/path/to/uuid-folder')
 from upload_robot_scan import load_credentials, upload_scan_by_path
 credentials = load_credentials('csc_credentials.json')
 success = upload_scan_by_path('/path/to/uuid-folder', credentials)
-
-# Process and upload
-from process_and_upload_scan import main
-main('/path/to/uuid-folder')
 ```
 
 ### Command Line (Testing)
@@ -76,5 +75,5 @@ python process_robot_scan.py /path/to/uuid-folder
 python upload_robot_scan.py /path/to/uuid-folder [credentials_file]
 
 # Process and upload
-python process_and_upload_scan.py /path/to/uuid-folder [credentials_file]
+python process_and_upload_scan.py /path/to/uuid-folder [--credentials FILE]
 ```

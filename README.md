@@ -127,9 +127,9 @@ the dump is not loaded, and an export file of 0 bytes holds no documents.
 ### Tests
 
 ```
-invoke test-changed               # tier 1, while working: the tests of the changed paths
-invoke test-all                   # tier 2, before a hand-off: everything but `slow`, -n auto; prints the tree hash
-invoke test-release               # tier 4, before tagging: everything including `slow`
+invoke test-changed               # while working: the tests of the changed paths
+invoke test-all                   # before a hand-off: everything but `slow`, -n auto; prints the tree hash
+invoke test-release               # before tagging: everything including `slow`
 invoke test                       # plain pytest run (--all: with slow, --parallel: -n auto)
 invoke test -k auth               # a subset
 invoke test --dump 260916         # also the smoke test against a local dump
@@ -140,7 +140,8 @@ Route tests are skipped with a message if no `mongod` is found. Tests marked
 `slow` (`pytest.ini`) are left out by default; `pytest -m ""` runs them too.
 `-n auto` (pytest-xdist) gives every worker its own throwaway `mongod`; against a
 shared server (`CSC_TEST_MONGODB_URI`) every worker gets its own database
-`csc_<worker>`. CI runs only `tests/api`, the frontend and the deploy checks.
+`csc_<worker>`. CI runs `tests/api`, `tests/ci`, the frontend checks, the deploy checks
+and the checks of the Grasshopper sources.
 
 ### Troubleshooting
 
@@ -150,8 +151,11 @@ shared server (`CSC_TEST_MONGODB_URI`) every worker gets its own database
   `src/frontend/.next`, start again. Run only one dev server per checkout --- a
   second one shares and corrupts the same cache.
 - **`Fatal error in launcher`** from `invoke` / `pytest`: the conda env was
-  renamed or moved; recreate it (see step 2) or use `python -m invoke ...`. Every request
-to a backend is logged with its `X-CSC-Client` header in
+  renamed or moved; recreate it (see step 2) or use `python -m invoke ...`.
+
+### Logs
+
+Every request to a backend is logged with its `X-CSC-Client` header in
 `logs/client_versions.log` (locally `.dev/logs/`). The line holds the time, the
 client name and version (or the browser's name), the method, the path and the
 status: no IP address and no user name. Both this file and gunicorn's
@@ -232,8 +236,9 @@ gitignored; only the `.example` file is tracked).
 - Copy `.env.example` and rename it to `.env`
 - Edit `.env` and fill in the values following the comments in the file
 - Proceed in the same way with copying `.env.local.example` and renaming it to `.env.local`
-- Set `NEXTAUTH_SECRET` to a long random value of its own: it only encrypts the NextAuth session cookie and is independent of the backend's `JWT_SECRET` (the frontend never verifies the backend token). There is no `API_SECRET`; delete it from older `.env` files.
-- The frontend has no database access and needs no MongoDB variables: the sign-in sends the credentials to the backend's `POST /auth/token`, the only place a password is checked. Older `.env` files may keep `MONGODB_*`; nothing reads them.
+- On the server the two files are in `~/csc/shared/frontend/`; the deploy links them into each release
+- Set `NEXTAUTH_SECRET` to a long random value of its own: it only encrypts the NextAuth session cookie and is independent of the backend's `JWT_SECRET` (the frontend never verifies the backend token).
+- The frontend has no database access and needs no MongoDB variables: the sign-in sends the credentials to the backend's `POST /auth/token`, the only place a password is checked.
 - The pages carry a Content-Security-Policy built per request with a fresh nonce (`proxy.ts`, `lib/csp.ts`): scripts only by nonce, styles inline, everything else from the app's own origin; the Google map frame and the static host of `NEXT_PUBLIC_STATIC_BASE_URL` (images only) are the exceptions. If a page breaks on a server because of it, set `CSC_CSP_REPORT_ONLY=1` in the frontend `.env` and restart the frontend: the same policy is then sent as `Content-Security-Policy-Report-Only`, which only logs violations in the browser console. Remove the line again once fixed.
 - `NEXT_PUBLIC_STATIC_BASE_URL` is optional and only for public UI files under `/static/` served by Apache. Leave it empty otherwise. Catalogue files (previews, photos, meshes, point clouds, proxies, capture fixtures) are private: they live outside the web root (`~/csc_assets_private/`) and are served only through the authenticated `/snapshots/...` routes of the API. It is ignored on localhost.
 
@@ -243,7 +248,7 @@ The CSC Grasshopper Interface consists of Python 3 components that can be used d
 
 - **Location**: `grasshopper_userobjects_src/` - Source files for development
 - **Installation**: Copy `.ghuser` files from `grasshopper_userobjects/` to your Grasshopper UserObjects folder
-- **Requirements**: Python 3 with packages: requests, numpy, scipy, scikit-learn
+- **Requirements**: Rhino 8 (Python 3.9); Rhino installs the packages a component names in its header (see `grasshopper_development/README.md`)
 - **Authentication**: Use the `CSC_Session` component first to sign in (see "Signing in from Grasshopper" below)
 - **Documentation**: Component reference, copy-to-clipboard XML, and release download on the frontend at `/gh-interface`
 - **Backend routes**: Release download, sources, XML and updater assets are served under `/ghinterface/` (e.g. `version`, `download`, `src/{name}`, `xml/{name}`, `userobject/{name}`). They come from the GitHub release of the running backend (tag `v<version>`); a `channel` query param (GitHub branch or tag) overrides that for testing.
@@ -289,8 +294,8 @@ push is automated.
 **Cutting a release**
 
 1. On your working branch, in this order:
-   1. `invoke bump-version --version 0.5.1.1` writes the version everywhere and
-      opens a `## [0.5.1.1] - unreleased` section in `CHANGELOG.md`. Add `--gh`
+   1. `invoke bump-version --version <version>` writes the version everywhere and
+      opens a `## [<version>] - unreleased` section in `CHANGELOG.md`. Add `--gh`
       if the Grasshopper UserObjects changed --- then re-export the changed
       `.ghuser` / XML in Rhino. With `--gh`, a client version that already is
       the new version leaves `DDU_CSC_Session.py` as it is (the `Version:`
@@ -313,7 +318,7 @@ push is automated.
    version consistency. On a PR the frontend and backend jobs run only when
    their paths changed; CI does not run on a push to a branch.
 4. Merge, then tag the merge commit on `main` and push the tag:
-   `git tag v0.5.1.1 && git push origin v0.5.1.1`.
+   `git tag v<version> && git push origin v<version>`.
 5. `.github/workflows/release.yml` runs CI again (every job, whatever changed), builds
    `csc-backend-<v>.tar.gz`, `csc-frontend-<v>.zip`, `csc-gh-interface-<v>.zip`
    and `SHA256SUMS`, attests each of the three bundles (a signed statement that
@@ -350,34 +355,13 @@ The server runs whatever `~/csc/current` points to:
 +- venvs/<hash>/         one per requirements + constraints content
 +- shared/frontend/      .env / .env.local (frontend secrets, linked into releases)
 +- shared/logs/          backend and cron logs (linked as backend/logs)
-+- bin/                  csc_release_deploy.sh, csc_deploy_gate.sh
++- bin/                  csc_release_deploy.sh, csc_deploy_gate.sh, csc_maintenance.sh
 ```
 
-The one-time setup (Python 3.13, directories, services, cron, deploy key, GitHub
-environment) is described step by step in `uberspaceconfig/deployment/README.md`.
+The one-time setup (Python 3.13, directories, services, web backends, cron,
+deploy key, GitHub environment) is described step by step in `uberspaceconfig/deployment/README.md`.
 Templates: `uberspaceconfig/etc/services.d/` (supervisord),
 `uberspaceconfig/crontab/` (cron jobs), `uberspaceconfig/.bash_profile.example`.
-
-## Upgrading Next.js
-
-Use the official Next.js codemod to upgrade the frontend to a newer version:
-
-```bash
-# Upgrade to the latest patch (e.g. 16.0.7 -> 16.0.8)
-npx @next/codemod upgrade patch
-
-# Upgrade to the latest minor (e.g. 15.3.7 -> 15.4.8). This is the default.
-npx @next/codemod upgrade minor
-
-# Upgrade to the latest major (e.g. 15.5.7 -> 16.0.7)
-npx @next/codemod upgrade major
-
-# Upgrade to a specific version
-npx @next/codemod upgrade 16
-
-# Upgrade to the canary release
-npx @next/codemod upgrade canary
-```
 
 ## Services Config using Supervisor
 
@@ -388,62 +372,6 @@ copy `fastapi.ini.example` to `~/etc/services.d/fastapi.ini` and fill in the
 commit a filled-in copy), copy `frontend.ini.example` to
 `~/etc/services.d/frontend.ini`, then `supervisorctl reread && supervisorctl
 update`. Deploys restart both services themselves.
-
-## Configuring Web Backends
-
-- _Gunicorn_ is set up to run the _FastAPI_ backend on Port 8000
-- The _Next.js_ frontend is configured to run on Port 3000
-- The Web Backends have to be set to the port that the apps are listening on!
-
-- First, we list the active backends:
-
-```
-[user@servername ~]$ uberspace web backend list
-/ apache (default)
-[user@servername ~]$
-```
-
-- We will not use the default backend, so we delete it
-
-```
-[user@servername ~]$ uberspace web backend del /
-The web backend has been deleted.
-[user@servername ~]$
-```
-
-- Next we register a subdomain for our _FastAPI_ backend...
-
-```
-[user@servername ~]$ uberspace web domain add api.username.uber.space
-The webserver's configuration has been adapted.
-Now you can use the following records for your DNS:
-    A -> 185.26.156.55
-    AAAA -> 2a00:d0c0:200:0:b9:1a:9c:37
-[user@servername ~]$
-```
-
-- Then we add the corresponding web backend for _FastAPI_
-
-```
-[user@servername ~]$ uberspace web backend set api.username.uber.space/ --http --port 8000
-Set backend for api.username.uber.space/ to port 8000; please make sure something is listening!
-You can always check the status of your backend using "uberspace web backend list".
-[user@servername ~]$ 
-```
-
-- Lastly, we set our default backend to point to the _Next.js_...
-
-```
-[user@servername ~]$ uberspace web backend set / --http --port 3000
-Set backend for / to port 3000; please make sure something is listening!
-You can always check the status of your backend using "uberspace web backend list".
-[user@servername ~]$ 
-```
-
-For further information please refer to the corresponding Uberspace manual and
-Uberlab guides:
-- [Uberspace Web Backends](https://manual.uberspace.de/web-backends/)
-- [Uberspace Web Domains](https://manual.uberspace.de/web-domains/)
 
 ## Client addresses and rate limits
 
@@ -588,7 +516,7 @@ authorizing and the token endpoint.
 
 ## Custom domain (`2ndchances.build`)
 
-`2ndchances.build` is the canonical frontend origin; The old address `ddu.uber.space`
+`2ndchances.build` is the canonical frontend origin; the old address `ddu.uber.space`
 stays registered and redirects to it. The app cannot be served on both origins
 at once: NextAuth v4 resolves every absolute auth URL from the single
 `NEXTAUTH_URL`, and its session cookie is host-only, so a login on the
@@ -596,22 +524,15 @@ non-canonical host would set a cookie there and then be redirected away from
 it. The redirect lives in `src/frontend/next.config.ts` and matches on the
 request host.
 
-Register the domain and point it at the frontend port:
-
-```
-[user@servername ~]$ uberspace web domain add 2ndchances.build
-[user@servername ~]$ uberspace web backend set 2ndchances.build/ --http --port 3000
-```
-
-Then update these values and restart both services:
+These values name the domain; after a change restart both services:
 
 | Value | Location |
 | --- | --- |
-| `NEXTAUTH_URL=https://2ndchances.build` | `~/csc/frontend/.env` |
+| `NEXTAUTH_URL=https://2ndchances.build` | `~/csc/shared/frontend/.env` |
 | `FRONTEND_URL="https://2ndchances.build"` (verification email links) | `~/etc/services.d/fastapi.ini` and `~/.bash_profile` |
 | `CSC_PUBLIC_API_URL="https://api.2ndchances.build"` (optional: the API address in the links of the JSON-LD and PDF exports) | `~/etc/services.d/fastapi.ini` and `~/.bash_profile` |
 | `FASTAPI_CORS_ORIGINS` (add the new origin) | `~/etc/services.d/fastapi.ini` and `~/.bash_profile` |
-| `CSC_WORKERS="2"` (optional, 1 to 8, default 2: gunicorn workers; each loads the geometry libraries, so the number follows the memory of the account) and `CSC_LOG_LEVEL="info"` (optional: `debug`, `info`, `warning`, `error`, `critical`, default `info`) | `~/etc/services.d/fastapi.ini` (read by `conf.py`; a deploy no longer resets them) |
+| `CSC_WORKERS="2"` (optional, 1 to 8, default 2: gunicorn workers; each loads the geometry libraries, so the number follows the memory of the account) and `CSC_LOG_LEVEL="info"` (optional: `debug`, `info`, `warning`, `error`, `critical`, default `info`) | `~/etc/services.d/fastapi.ini` (read by `conf.py`) |
 | `Access-Control-Allow-Origin` allowlist | `~/html/.htaccess` |
 
 `NEXT_PUBLIC_STATIC_BASE_URL` (public UI files under `/static/` only) describes
@@ -627,13 +548,15 @@ not subject to CORS.
 ## Deploying .htaccess
 
 The repo contains `uberspaceconfig/html/.htaccess` which must be placed at
-`~/html/.htaccess` on the server. It sets CORS headers for the Apache layer and
+`~/html/.htaccess` on the server. A release does not
+carry it, so fetch it from the release tag. It sets CORS headers for the Apache layer and
 forces `.wsc` files to download as `application/octet-stream` rather than being
 served inline. Without it, Grasshopper component downloads will not work
 correctly.
 
 ```
-[user@servername ~]$ cp ~/csc/uberspaceconfig/html/.htaccess ~/html/.htaccess
+[user@servername ~]$ base=https://raw.githubusercontent.com/digitaldesignunit/csc/v<version>/uberspaceconfig/html
+[user@servername ~]$ curl -fsSL -o ~/html/.htaccess $base/.htaccess
 ```
 
 Before deploying, update the origin allowlist in the `SetEnvIf Origin` line to
@@ -647,11 +570,11 @@ The six `SNAPSHOT_*_DIR` folders (previews, photos, meshes, point clouds,
 proxies, capture fixtures) live in `~/csc_assets_private/`, outside the web
 root, next to the evidence attachments, and are served only by the API. Two
 more `.htaccess` files keep the old location closed and the public UI files
-open:
+open (`$base` as above):
 
 ```
-[user@servername ~]$ cp ~/csc/uberspaceconfig/html/csc_assets/.htaccess ~/html/csc_assets/.htaccess
-[user@servername ~]$ cp ~/csc/uberspaceconfig/html/csc_assets/static/.htaccess ~/html/csc_assets/static/.htaccess
+[user@servername ~]$ curl -fsSL -o ~/html/csc_assets/.htaccess $base/csc_assets/.htaccess
+[user@servername ~]$ curl -fsSL -o ~/html/csc_assets/static/.htaccess $base/csc_assets/static/.htaccess
 ```
 
 `~/html/csc_assets/.htaccess` denies everything (`Require all denied`) as a
@@ -712,79 +635,36 @@ environment variables. To run a job by hand:
 deletes the previews and deviation maps of snapshots that no longer exist: never
 run it against a local copy of the assets.
 
-## OpenAPI Model Generation
+## Generated TypeScript models
 
-This project uses OpenAPI schema generation to keep frontend TypeScript models in sync with backend Pydantic models.
-
-### How It Works
-
-1. **Backend**: Pydantic models are enhanced with OpenAPI documentation and Field descriptions
-2. **Schema Endpoint**: `/schema/component` endpoint exposes the ComponentModel schema
-3. **Frontend Generation**: Script fetches schema and generates TypeScript interfaces
-4. **Auto-sync**: Models are automatically kept in sync
-
-### Usage
-
-#### Generate Models
+The types in `src/frontend/generated/` are generated from the `/schema/*` routes of the backend, which serve
+the JSON schema of its Pydantic models. Do not edit them by hand. After a change to a model, start the backend
+and run in `src/frontend`:
 
 ```bash
-# Generate data models from backend
-npm run generate:models
+FASTAPI_URL=http://127.0.0.1:8000 npm run generate:models
 ```
 
-#### Development Workflow
-
-1. **Update Backend Model**: Modify Pydantic model in `src/backend/apps/catalog/models.py`
-2. **Restart Backend**: Restart FastAPI to regenerate OpenAPI schema
-3. **Generate Frontend Models**: Run `npm run generate:models`
-4. **Use Generated Models**: Import from `src/generated/ComponentModel`
-
-#### Import Generated Models
-
-```typescript
-// Instead of importing from components/common/models
-// import { ComponentData } from '@/components/common/models';
-
-// Import from generated models
-import { ComponentModel, ComponentType, ComponentComplexity } from '@/generated/ComponentModel';
-
-// Use the generated interface
-const component: ComponentModel = {
-  _id: "uuid",
-  type: "slab",
-  material: "concrete",
-  // ... other properties
-};
-```
-
-### File Structure
-
-```
-src/frontend/
-+-- scripts/
-|   +-- generate-models.ts    # Generation script
-+-- generated/                 # Auto-generated models
-|   +-- ComponentModel.ts     # Generated ComponentModel interface
-|   +-- index.ts             # Export index
-+-- package.json              # Contains generate:models script
-```
+Without `FASTAPI_URL` the script reads the production API. Import from the generated files, for example
+`import type { CatalogRow } from '@/generated/CatalogModels'`. Which route feeds which file is listed at the top
+of `scripts/generate-models.ts`.
 
 ## Testing and linting
 
 See "Local development and tests" above: `invoke test` runs the Python tests;
-the frontend is checked with `npx tsc --noEmit` and `npm run lint` in
-`src/frontend`. CI runs the route tests and the frontend checks on a PR (see above for the rest).
+the frontend is checked with `npx tsc --noEmit`, `npm run lint` and `npm test`
+in `src/frontend`. CI runs the route tests and the frontend checks on a PR (see above for the rest).
 
 ## Test data: open datasets
 
-> **Note:** these imports aare used for validation within a doctoral thesis at the Digital Design Unit (DDU), TU Darmstadt. They
+> **Note:** these imports are used for validation within a doctoral thesis at the Digital Design Unit (DDU), TU Darmstadt. They
 > validate the CSC data model against precedents: other researchers' component databases, each recorded with
 > its own schema and purpose. Importing them as published, inventing nothing and documenting every assumption,
 > shows what the model can represent and what it cannot.
 
 | Dataset | Source | Tools and instructions |
 |---|---|---|
-| ReCreate pilot elements: 1150 reclaimed precast concrete components of three donor buildings | <https://doi.org/10.5281/zenodo.16809738>, CC BY 4.0 | [`scripts/import/recreate/`](scripts/import/recreate/README.md) |
+| ReCreate pilot components: 1150 reclaimed precast concrete components of three donor buildings | <https://doi.org/10.5281/zenodo.16809738>, CC BY 4.0 | [`scripts/import/recreate/`](scripts/import/recreate/README.md) |
 | EPFL stones for augmented stacking: 452 scanned quarry offcut stones | <https://doi.org/10.5281/zenodo.7180964>, MIT | [`scripts/import/epfl_stacking/`](scripts/import/epfl_stacking/README.md) |
 
 The data is fetched from Zenodo and never committed. Everything else (environments, the order of the steps,
@@ -827,8 +707,9 @@ Max Benjamin Eschenbach.
 - The `csc_sheetscan` python module was developed based on the scanning setup
 for sheets that was developed by Mirko Dutschke. The functional code has been
 written by Max Benjamin Eschenbach.
-- Idea and prototype code for `FindLargestFlatSide` Grsshopper component by Alessandro Garruto. The code has been refactored and integrated by Max Benjamin Eschenbach.
-Idea and prototype code for `MaxInscribedQuad` Grasshopper component by Alessandro Garruto. The code has been refactored and integrated by Max Benjamin Eschenbach.
+- Idea and prototype code for `FindLargestFlatSide` Grasshopper component by Alessandro Garruto. The code has been refactored and integrated by Max Benjamin Eschenbach.
+- Idea and prototype code for `MaxInscribedQuad` Grasshopper component by Alessandro Garruto. The code has been refactored and integrated by Max Benjamin Eschenbach.
+
 ## Licensing
 
 - Original code is licensed under the MIT License.
@@ -840,8 +721,7 @@ via conda-forge.
 ## References
 
 - The technical main inspiration for the _Catalog of Second Chances_
-interface is the [Catalog Explorer](https://github.com/ibois-epfl/catalogue-explorer)
-by [@AymbericBr](https://github.com/AymericBr).
+interface is the [Catalog Explorer](https://github.com/ibois-epfl/catalogue-explorer).
 - Another huge inspiration and reference is the
 [Timberstone Project](https://epfl-enac.github.io/MANSLAB-IBOIS-EESD-timberstone/),
 which is the origin of abovementioned Catalog Explorer.
@@ -872,4 +752,7 @@ When using, extending or building upon this piece of software in your work, plea
 
 Find pre-written citations in the style of your choice over at [Zenodo](https://zenodo.org/records/20156666) (Citation box on the right side).
 
-# To-Do & Extension Ideas
+# Open work and ideas
+
+Open work is in [`docs/adr/ROADMAP.md`](docs/adr/ROADMAP.md), loose ideas in
+[`docs/adr/FUTURE.md`](docs/adr/FUTURE.md).

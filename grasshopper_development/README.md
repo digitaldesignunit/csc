@@ -35,7 +35,7 @@ code). `tests/grasshopper/test_frame_parity.py` keeps the frame of
 
 The code the components share lives in the package `grasshopper_lib/csc_gh/`
 (modules `ply`, `build`, `read`, `convention`, `frame`, `upload`, `texture`, `rhino`,
-`doc`, `ports`, `messages`; `csc_gh.__version__`). It is installed to Rhino's
+`doc`, `ports`, `messages`, `layout`, `signin`; `csc_gh.__version__`). It is installed to Rhino's
 scripts folder, which Rhino 8 puts on `sys.path` of every Python 3 script, so
 a component does `import csc_gh` (and `from csc_gh.build import ...`) instead
 of carrying a copy. Users get it with `CSC_Update`; **you** link the folder to
@@ -100,11 +100,11 @@ ghenv.Component.SubCategory = '1 User'
 ghenv.Component.SubCategory = '2 Catalog Interface'
 ghenv.Component.SubCategory = '3 Component Operations'
 ghenv.Component.SubCategory = '4 RhinoDoc Interaction'
-ghenv.Component.SubCategory = '5 Matchamking Tools'
+ghenv.Component.SubCategory = '5 Matchmaking Tools'
 ghenv.Component.SubCategory = '6 Data Tools'
 ghenv.Component.SubCategory = '7 Geometry Tools'
 ghenv.Component.SubCategory = '8 Visualization'
-ghenv.Component.SubCategory = '9 Admin Actions'
+ghenv.Component.SubCategory = '9 D2P Components Interface'
 ```
 
 

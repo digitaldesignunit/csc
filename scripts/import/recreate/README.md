@@ -1,6 +1,6 @@
 # Import of the ReCreate pilot element data (open dataset, CC BY 4.0)
 
-Test data for the Catalog of Second Chances (decision 8.145): 1150 reclaimed precast concrete elements of
+Test data for the Catalog of Second Chances (decision 8.145): 1150 reclaimed precast concrete components of
 three donor buildings, with their geometry, concrete values and reinforcement, imported through the HTTP
 API like any other contribution. The data is **fetched from Zenodo and never committed**; this folder holds
 the tools only.
@@ -141,11 +141,11 @@ Per dataset, one after the other (`--dataset recreate_nl`, then `recreate_de`, `
    account's own dataset gets one derived from its name and a limit of three datasets). The account is made
    moderator and contributor of each dataset the run creates.
 3. `run.py --server https://<api host> --username <admin> --dataset recreate_nl --dry-run`, then without
-   `--dry-run`. The datasets are created **private** (visibility `members`, pieces not public).
+   `--dry-run`. The datasets are created **private** (visibility `members`, no component public).
 4. The geometry stages (frame, shape class, proxies, descriptors, complexity, previews) are derived by the
    production cron (`main_geometry.py --due`, every 20 minutes; the import marks every snapshot as due); wait
    for it or run it by hand with a limit.
-5. Check the result in the web app: the counts per dataset against `report.md`, and a few elements of each
+5. Check the result in the web app: the counts per dataset against `report.md`, and a few components of each
    type (`spotcheck.py` reads a local database only and is for the rehearsal).
 6. **Making a dataset public** (the public switch on the dataset page, `POST /datasets/{did}/public`) is a
    separate step that needs the project owner's approval; nothing in these tools does it.
