@@ -1,7 +1,9 @@
 # Source check against the full texts --- 2026-10-02
 
-Read from `reference/pdf/` (TU Darmstadt licences; PDFs stay untracked). Findings not yet worked
-into `DATA_MODEL_SPEC.md`; each becomes a spec fix or an open topic to grill.
+> Archived 2026-12-15. Every finding is settled: the spec corrections are in `DATA_MODEL_SPEC.md` (8.41), O13 is closed
+> by 8.37, O14 by 8.36, O15 by 8.42, O16 by 8.38.
+
+Read from `reference/pdf/` (TU Darmstadt licences; PDFs stay untracked).
 
 ## Confirmed
 

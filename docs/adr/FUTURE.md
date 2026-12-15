@@ -1,6 +1,6 @@
 # Future ideas
 
-Loose ideas for after 0.6. Nothing here is decided or scheduled; an idea becomes work only
+Loose ideas. Nothing here is decided or scheduled (that is in `ROADMAP.md`); an idea becomes work only
 through a grilling session and a numbered entry in `DESIGN_DECISIONS.md`. Additive items the 0.6
 triage rule (decision 6.8) deferred are listed in `DATA_MODEL_SPEC.md` (search **deferred**) and
 are not repeated here.
@@ -26,8 +26,7 @@ gap.
 ## BIM / IFC
 
 - **IFC export via IfcOpenShell** --- proxies map to `IfcExtrudedAreaSolid` / `IfcTriangulatedFaceSet`,
-  properties to a PSet (spec section 10.4). Unlocks professional AEC workflows. *(On the 0.6.0.x backlog since
-  2026-10-08, plan P12 "Backlog after P12"; to grill.)*
+  properties to a PSet (spec section 10.4). Unlocks professional AEC workflows. *(Planned for 0.6.6, see `ROADMAP.md`.)*
 - **xeokit** (for later) --- open-source WebGL BIM viewer for whole IFC building models. In CSC it could show a
   piece in its donor building (floor, axis, facade highlighted) and check our own IFC export; replacing the
   three.js component viewer brings nothing for a single piece. Only once donor-building IFC models exist (no
@@ -37,9 +36,6 @@ gap.
 
 ## Geometry search and processing
 
-- **Similarity search** over the stored descriptors (scores, radial signature, HKS). The missing
-  piece is a search endpoint; candidates are Faiss (local) or a vector index in MongoDB. Lets a
-  designer find geometrically similar pieces.
 - **Radial signature matching** must compare across circular shifts, or the descriptor needs a
   rotation-invariant form: `rest_position` picks no stable rotation for symmetric outlines (a mesh
   and a point cloud of the same L-panel landed a quarter turn apart). Changing the descriptor
@@ -71,11 +67,9 @@ gap.
   is lost by waiting.
 - **ASTM variants** of rebound (C805) and cores (C42, C39) as additional methods with their own
   rules, once a user outside Europe needs them and the texts are at hand (8.40).
-- **Grasshopper evidence components** (create / add / fetch evidence), after the web form.
+- **Fetching evidence in Grasshopper** beyond reinforcement layouts (`AddEvidence` and `FetchReinforcementLayout` exist).
 - **Further evidence methods** (UPV, carbonation, cover meter, half-cell, pull-off, moisture,
   timber grading, steel coupons) --- one `EvidenceMethodSpec` each, list in spec section 2.5.
-- **DIN SPEC 91484** cross-check against the identity record and Appendix A once the standard is
-  obtained.
 - **Timber evidence: what does not map yet** (user 2026-10-16; analytical case for the thesis, not imported, decision
   8.149). Reference: the multimodal reclaimed timber dataset, <https://doi.org/10.5281/zenodo.17682666> (CC BY 4.0;
   56 reclaimed structural beams with CT volumes, visual grading, dynamic excitation, four-point bending, CM and FE
@@ -117,21 +111,8 @@ gap.
 ## Grasshopper interface
 
 - Add geometry (a mesh or point cloud) to an existing snapshot from Grasshopper.
-- Full D2P component suite; `PassportToD2P` is partial.
-- gh-interface cards: 14 components still show the placeholder image (list in the archived 0.5
-  plan); the `CSC_RadialSignature` card should say that reproducing a non-panel descriptor needs
+- The description of `CSC_RadialSignature` should say that reproducing a non-panel descriptor needs
   `RestPositionAlign=False` plus the PCA-plane section curve.
-- Convenient and secure sign-in for the GH client (user 2026-10-13). Today the `Session` component takes username
-  and password as Grasshopper inputs, so a Panel wired to them stores the password in clear in the `.gh` file (and
-  in every copy shared with others). Goal: no secret in any input, panel or document, and no retyping per session.
-  Candidate to grill: a device sign-in like `gh auth login`: the component shows a short code and opens the browser
-  at a `/connect` page; the user, signed in on the website, approves the device; the component polls and receives a
-  long-lived, revocable token for the GH client (scoped to the client, stored hashed on the server, last-used date,
-  expiry with renewal, a list with revoke in Settings), exchanged for the short-lived JWT as now. On the machine the
-  token lives in the Windows user's protected store (DPAPI / Credential Manager; macOS Keychain if Rhino for Mac
-  matters), never in the document; a `Sign out` clears it. Fallbacks to weigh: a personal access token pasted once
-  into a Rhino dialog (masked Eto field, not a GH input), or a masked password dialog per Rhino session. Until
-  then: a warning in the component description and the GH docs not to wire a Panel to the password input.
 
 ## Linked data
 
@@ -141,23 +122,13 @@ gap.
 
 ## Agent access (MCP)
 
-- **A read-only MCP server over the API** (after the cutover, 0.6.x; user 2026-10-05): tools for
-  search with filters (function, material, size, circulation, condition), the component passport,
-  properties and evidence, lineage, descriptor neighbours (the map) and links to geometry files ---
-  never geometry itself through MCP. Designers ask in plain language; with a Rhino / Grasshopper MCP
-  server an agent can match pieces to a design and place them. Same access tiers as the API: per-user
-  tokens, the public tier without people for anonymous callers (8.101). Writes at most as drafts that
-  go through moderation; never publish, withdraw or reserve. A thin server (S--M), e.g. Streamable
-  HTTP mounted next to FastAPI on Uberspace (one more supervisord / web backend route), or a local
-  stdio server that calls the public API.
+- **Writes through MCP**, at most as drafts that go through moderation; never publish, withdraw or reserve. Today the MCP
+  layer only reads (8.168).
 
 ## Brand
 
-- A CSC logo (user 2026-10-10, moved out of 0.6.1.0 on 2026-10-12: not ready yet): a mark and a wordmark, light and
-  dark, SVG source in `resources/brand/` with generated PNGs; the main brand in the sidebar, favicon and app icons,
-  PDF passport, mails (a hosted PNG with alt text) and the Open Graph image; the lab's logo to the footer, About page
-  and passport footer ("by DDU, TU Darmstadt"); GH icons later; repository licence with a note that the brand is not
-  free to reuse. Details in 8.138 (a)--(d).
+- The CSC logo (on the site and in the mails since 0.6.4.8) in the PDF passport and on the Grasshopper icons; a repository
+  licence note that the brand is not free to reuse (8.138).
 
 ## Usage statistics
 
@@ -177,5 +148,3 @@ gap.
 ## Housekeeping
 
 - **Transactions for record write plus change-log entry** (8.159 d, 2026-10-16): wrap each write and its `log_change` in a MongoDB transaction once the T4 refactor has put the writes in fewer places; needs a session through the write helpers, a one-node replica set for the test `mongod` and CI, and retry-safe route bodies (no mail or file writes inside `with_transaction`).
-
-- ...

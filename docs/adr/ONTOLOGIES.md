@@ -7,8 +7,9 @@ University Bochum, CC BY 4.0)? Open topic O18.
 
 **Decided (8.39, 8.44, 2026-10-02):** translate, never adopt. A JSON-LD view and a CERO exporter
 read mapping columns on the vocabulary rows; four CERO-listed quantities become rows
-(`exposure_class`, `chloride_content`, `elastic_modulus`, `crack_width`); exports land in P10
-(0.6.1, after cutover). Spec section 7.8.
+(`exposure_class`, `chloride_content`, `elastic_modulus`, `crack_width`). Shipped with 0.6.0.0:
+`compose?format=jsonld` and the CERO export for concrete and AAC components (8.116). Spec section 7.8. The
+rest of this file is the check of 2026-10-02 that led to the decision; its table shows CSC before those rows.
 
 ## What CERO is (version 0.1, repository last changed 2026-01-28)
 

@@ -1,5 +1,8 @@
 # Implementation plan --- CSC 0.5.1.0 and 0.6.0.0
 
+> Archived 2026-12-15. The plan of 0.5.1.0 to 0.6.4.11, kept for the history and for the decisions that name it. Status
+> words such as "in review", "next" or "not yet sent" are those of the time. Open work: `docs/adr/ROADMAP.md`.
+
 **Status:** draft 3, 2026-09-30 --- accepted by the user with the changes in section 5; P0--P3 done (2026-10-02). Implements `docs/adr/DATA_MODEL_SPEC.md` (draft 5) and the
 decisions in `docs/adr/DESIGN_DECISIONS.md` (1.1--8.30). Terms follow `CONTEXT.md`.
 **Branches:** P0 on `v-0.5.1.0`; P1--P12 on `v-0.6.0.0`, each phase on its own `v-0.6.0.0-P<n>` branch (P2b, P3, P4, ...).

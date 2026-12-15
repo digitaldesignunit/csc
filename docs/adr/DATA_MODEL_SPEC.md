@@ -1,12 +1,9 @@
-# CSC Data Model Specification --- v0.6 (draft 5)
+# CSC Data Model Specification
 
-**Status:** draft 5, 2026-09-30 --- review gaps closed (decisions 1.1--8.22,
-`docs/adr/DESIGN_DECISIONS.md`). Draft 4 2026-09-28 (consistency pass, 8.1--8.6), draft 3
-2026-09-24 (7.x), draft 2 2026-09-23 (6.x), first draft
-2026-09-12. Glossary: `CONTEXT.md` (repo root) --- field names follow its terms. Supersedes
-the 0.5 measurements draft (2026-09-09, retired 2026-10-02): its domain research is Appendix A.0,
-its standards in section 2.5 and the Sources list. Loose ideas beyond 0.6: `docs/adr/FUTURE.md`.
-Nothing here is open; items marked **deferred** are out of 0.6 by the triage rule (6.8).
+**Status:** describes the data model as of 0.6.4.11 (checked against the code 2026-12-15). Glossary: `CONTEXT.md`
+(repo root) --- field names follow its terms. Why: `DESIGN_DECISIONS.md` (decisions are cited by number). What
+changed: `CHANGELOG.md`. Open work: `ROADMAP.md`; loose ideas: `FUTURE.md`. Items marked **deferred** are not built
+(triage rule, 6.8).
 **Precedent:** the hybrid-representation ideas here --- proxies that keep their deviation from
 the scan, `{range, confidence, source}` property descriptors, resolution following design
 relevance --- follow M. Bernhard, *HYBREP: A Hybrid Representation Framework for Computational
@@ -15,7 +12,6 @@ CSC does not adopt the name; it adopts the ideas and cites the paper.
 **Regulatory reference:** Regulation (EU) 2024/3110 (recast CPR). Every field it touches carries a
 `CPR:` note pointing at the article/annex; the full analysis is section 10, the wider EU passport
 landscape section 10.6.
-**Target:** 0.6.0.0 on branch `v-0.6.0.0` (decision 6.7); release path section 8.0.
 **Calibration:** research prototype. Correctness and best practice over migration cost.
 
 ---
@@ -26,13 +22,12 @@ landscape section 10.6.
 |---|---|
 | 1 | Conceptual model --- the entities and the four rules that bind them |
 | 2 | Vocabularies --- every controlled list, with authority and extension policy |
-| 3 | Documents --- field-by-field for each collection (identities, snapshots, evidence, datasets, users, materials, change log), plus on-disk companions |
+| 3 | Documents --- field-by-field for each collection (identities, snapshots, evidence, datasets, users, invitations, materials, change log), on-disk companions and the service collections |
 | 4 | Derivations --- the pure functions that compute derived fields |
 | 5 | Invariants --- what the backend must reject |
 | 6 | Type x representation matrix |
 | 7 | API surface |
-| 8 | Migration from 0.5 |
-| 9 | Decided questions (index into the decision log) |
+| 8, 9 | Archived: migration from 0.5, decided questions |
 | 10 | CPR 2024/3110 & DPP alignment |
 | A | Evidence payloads: domain notes, rebound hammer, core compression, non-instrumental kinds, reinforcement layout |
 | B | Proxy primitive definitions: params, faces, UV |
@@ -92,12 +87,11 @@ Four rules:
 
 ## 2. Vocabularies
 
-Extension policy for every vocabulary: values live in code (`apps/catalog/vocab.py`, replacing
-`catalog_meta_vocab.py` for these lists), each with a display label. A vocabulary change is a code
+Extension policy for every vocabulary: values live in code (`apps/catalog/vocab.py`), each with a
+display label. A vocabulary change is a code
 change with a migration if it renames. **Two exceptions live in collections** because they grow
 with the projects, not with the code: `datasets` (section 3.6) and `materials` (section 2.10, seeded from
-code, admin-extensible). The 0.5 `merge_additional_with_catalog` pattern (DB distinct values union
-code list) is **removed**.
+code, admin-extensible).
 
 ### 2.1 `original_function` (identity)
 
@@ -232,12 +226,11 @@ Units are UCUM codes, stored as-entered plus canonical (server converts).
 > requirements --- e.g. compressive strength --> Annex I 1 structural integrity). The 19 `env_*`
 > quantities proposed in section 10.3 are Annex II verbatim, which is EN 15804+A2's 13 core + 6
 > additional indicators (section 10.6). A future column `cpr_essential_characteristic` carries the
-> mapping (section 10.5 item 5).
+> mapping (section 10.3; **deferred**).
 
 ### 2.7 Timestamp precision
 
-`exact | day | month | year | unknown` --- extends the existing `ALLOWED_MANUFACTURED_PRECISIONS`
-with `day`. (CPR: the CE mark carries only the *year* of deinstallation, Art 18(2)(a) --- `year`
+`exact | day | month | year | unknown`. (CPR: the CE mark carries only the *year* of deinstallation, Art 18(2)(a) --- `year`
 precision is a legitimate, expected value for `origin.at`.) Applies to `manufactured_at`,
 `origin.at`, `exit.at`, `effective_from`, `observed_at`, `sampled_at`.
 
@@ -376,18 +369,19 @@ possibility".
 
 ## 3. Documents
 
-Conventions unchanged from 0.5: `_id` = UUID string; timestamps ISO-8601 UTC strings with `Z`;
-`etag` = sha256 over canonical JSON excluding `etag`/`lastmodified`; Pydantic v2 models with
-`populate_by_name`; `extra = "ignore"` on envelopes, **`extra = "forbid"` on typed payloads**.
+Conventions: `_id` = UUID string; timestamps ISO-8601 UTC strings with `Z`; `etag` = sha256 over
+canonical JSON excluding `etag`, `lastmodified` and `derivation_due`; Pydantic v2 models with
+`populate_by_name`; the top-level document ignores unknown fields (`extra = "ignore"`), **every nested
+block and typed payload refuses them (`extra = "forbid"`)**.
 
 ### 3.1 `component_identities`
 
 ```jsonc
 {
   "_id": "uuid",                             // CPR: batch / serial number --- Art 22(5), Annex V 1(a); section 10.2
-  "catalog_number": 42,                      // unchanged: monotonic, never recycled
+  "catalog_number": 42,                      // monotonic, never recycled
                                              // CPR: unique identification code of the product type --- Art 22(5), Art 18(2)(d), Annex V 1(a); section 10.2
-  "original_function": "IfcBeam",            // section 2.1 --- REPLACES `type`
+  "original_function": "IfcBeam",            // section 2.1
                                              // CPR: input to product family (Annex VII) and BIM interoperability (Art 75(2)(a)); section 10.3
   "material": "concrete",                    // section 2.10 --- FK --> materials; controlled, admin-extensible
   "material_class": "17 01 01", "material_class_source": "derived" | "assigned",   // section 2.10 --- EU List of Waste ch. 17
@@ -396,10 +390,10 @@ Conventions unchanged from 0.5: `_id` = UUID string; timestamps ISO-8601 UTC str
   "connection_features": "..." | null,         // anchors, cast-in plates, holes on the component itself (8.38); not inherited
   "material_separability": { "class": "<dgnb_class>", "assessed_by": [ /* actor */ ], "note": "..." | null } | null,   // section 2.11; inheritable
                                              // CPR: "main materials used" --- Annex IV 1.2(e); input to product family (Annex VII)
-  "dataset": "beyond_debris",                // FK --> datasets._id (section 3.6); no longer a free string
+  "dataset": "beyond_debris",                // FK --> datasets._id (section 3.6)
   "manufactured_at": "...", "manufactured_precision": "year",
-  "origin": {                                // section 3.1.1 --- REPLACES salvage_source + salvaged_at (decision 6.1)
-                                             // CPR: when kind == deinstallation this IS "date and place of the latest deinstallation" --- Annex V 1(h);
+  "origin": {                                // section 3.1.1 (decision 6.1)
+                                             // CPR: when kind == deinstallation and not planned this IS "date and place of the latest deinstallation" --- Annex V 1(h);
                                              //      year of deinstallation on the CE mark --- Art 18(2)(a); life cycle of a used product starts here --- Art 3(53);
                                              //      deinstallation *process* on request --- Art 21(3)
     "kind": "deinstallation" | "demolition" | "offcut" | "surplus" | "unknown",   // section 2.8
@@ -418,7 +412,7 @@ Conventions unchanged from 0.5: `_id` = UUID string; timestamps ISO-8601 UTC str
   "parent_identities": ["uuid"] | null,      // CPR: key parts / kits lineage --- Art 3(16), 3(17), Art 76(2)(a)(vii)
   "inherited_fields": ["origin", "manufactured_at", "material", "trade_name", "original_function"],   // section 3.1.2; server-maintained, [] for roots
   "inherited_from": "uuid" | null,           // section 3.1.2; the parent the listed fields mirror
-  "exit": {                                  // section 3.1.3 --- REPLACES consumed_at (decision 6.3); null = in circulation
+  "exit": {                                  // section 3.1.3 (decision 6.3); null = in circulation
                                              // CPR: retention --- the identity stays available after exit, 25 y / >=10 y, Art 75(2)(i); soft end-of-life only
     "kind": "split" | "merged" | "installed" | "recycled" | "disposed" | "returned" | "lost",   // section 2.9
     "at": "...", "at_precision": "day",
@@ -445,25 +439,19 @@ Conventions unchanged from 0.5: `_id` = UUID string; timestamps ISO-8601 UTC str
   },
   "properties_version": 1,                   // fold-rule version that produced `properties`
 
-  "attributes": {},                          // kept; migration empties the three ad-hoc keys (section 8)
+  "attributes": {},                          // free-form; imports keep their source data in `attributes.<source>` (8.145 d, 8.146 d, 8.147 c)
                                              // capture metadata lives on the SNAPSHOT (section 3.2, decision 7.7) --- a re-scan has its own
-  "created_by_user_id": "uuid",              // NEW (decision 8.9): the creator --- may edit metadata while the identity is unpublished (section 3.1.5)
+  "created_by_user_id": "uuid",              // decision 8.9: the creator --- may edit metadata while the identity is unpublished (section 3.1.5)
+  "geo_current": { }, "geo_origin": { },     // DERIVED, never served: GeoJSON points of the current snapshot's `location` and of `origin.place.location`, each with a 2dsphere index (near search, map; 8.170)
   "created": "...", "lastmodified": "..."
 }
 ```
-
-Removed: `type`, `salvage_source`, `salvaged_at`, `consumed_at`; `material` becomes an FK.
-Added: `original_function`, `material_class(+_source)`, `trade_name`, `manufacturer`,
-`connection_features`, `material_separability`, `origin`, `exit`,
-`past_cycles`, `inherited_fields`, `inherited_from`, `withdrawn`, `properties`,
-`properties_version`, `created_by_user_id`.
 
 #### 3.1.1 `origin` --- how the component entered circulation
 
 One block per identity, describing its **latest** origin: the event that took it out of its
 previous context (a building, a demolition, a production line, a stock) and made it available
-for reuse. Authored, not derived. Replaces the 0.5 free-text `salvage_source`, which in the data
-mixed an organisation, an address, a place and a stray note in one string.
+for reuse. Authored, not derived.
 
 | field | meaning | applies to `kind` |
 |---|---|---|
@@ -479,9 +467,8 @@ mixed an organisation, an address, a place and a stray note in one string.
 | `notes` | anything that fits nowhere else | all |
 | `planned` | `true` while the component is **in place**: identified in its works, not yet deinstalled; `at` is then the planned date or null. Cleared by the deinstall act (section 3.1.6, decision 8.104) | `deinstallation`, `demolition` |
 
-`origin` is `null` only on identities created without any provenance; migration never produces
-`null` (it writes `kind: unknown`). CPR export: Annex V 1(h) is filled from `origin` **iff**
-`kind == "deinstallation"`; otherwise the field is emitted empty and `kind` is carried as a note
+`origin` is `null` only on identities created without any provenance. CPR reading: Annex V 1(h) is filled
+from `origin` **iff** `kind == "deinstallation"` and not `planned` (8.104); otherwise the field is emitted empty and `kind` is carried as a note
 (section 10.3).
 
 #### 3.1.2 Lineage inheritance (split / merge children)
@@ -512,8 +499,8 @@ materialized on the child by the **server**, never copied by clients. `dataset` 
 #### 3.1.3 `exit` --- how the component left circulation
 
 The counterpart of `origin`. `exit == null` means the component is in the catalogue's circulation
-(available, reservable). Replaces 0.5 `consumed_at`, which conflated a component that no longer
-exists (split, recycled) with one that exists elsewhere (installed, returned).
+(available, reservable). A component that no longer exists (split, recycled) and one that exists
+elsewhere (installed, returned) have different kinds.
 
 - **Split / merge are server-derived from published children (decision 8.8).** Creating a child
   (an identity with `parent_identities`) changes nothing on the parent: while the child's v0 is a
@@ -534,51 +521,17 @@ exists (split, recycled) with one that exists elsewhere (installed, returned).
   authored exit is ever overwritten.
 - **Everything else is authored**: `POST /identities/{id}/exit` (`moderator(D)`, section 7.0) with the block.
   `construction_work` only for `kind == installed` (I18).
-- **Re-entry** (an `installed` or `returned` component comes back, e.g. from a temporary pavilion):
+- **Re-entry** (an `installed`, `returned` or `lost` component comes back, e.g. from a temporary pavilion):
   `POST /identities/{id}/reenter` with a new `origin`. The server appends `{origin, exit}` to
   `past_cycles`, clears `exit`, writes the new `origin`. Evidence dated inside an archived gap
   resolves to `after_exit` (section 4.1); the next snapshot defaults to the new `origin.at` (8.19). `split`, `merged`, `recycled`,
   `disposed` are terminal --- re-entry is rejected (the physical component no longer exists as this
   identity). `past_cycles` is never client-writable.
-- **Reservation** is only possible with `exit == null` (0.5 rule, unchanged); in-place components can be reserved (8.104).
+- **Reservation** is only possible with `exit == null`; in-place components can be reserved (8.104).
 - **Exit from in place** (8.104): `recycled`, `disposed`, `lost` are allowed while `origin.planned`; `installed`,
   `returned` are refused (409), since the component never left its works.
 - **Batches** (8.105): a drawn child does not split its batch; the batch gets the server-set `split` only when
   `remaining` reaches 0 (section 3.1.6).
-
-#### 3.1.6 In place, deinstall, batches and draws (decisions 8.104, 8.105)
-
-**In place.** `origin.planned == true`. Counts as in circulation (`exit == null`): listed by default with a badge,
-reservable. Circulation filter: `active` (no exit) with the sub-values `in_place` (`origin.planned`) and
-`deinstalled` (not planned; web label "Not in place", since it also holds offcuts, surplus and unknown origins, 8.115), and `exited`. The v0 of an in-place component starts at its survey date, not at `origin.at`.
-
-**Deinstall** --- `POST /identities/{id}/deinstall {at, at_precision, method?, performed_by?, notes?, kind?}`,
-`moderator(D)`: sets `planned: false`, writes the given fields into the existing origin (`kind` may switch
-`deinstallation` <--> `demolition`), keeps the reservation, creates no snapshot; the timeline shows "Deinstalled" at
-`at`. `POST /identities/{id}/undo-deinstall` restores `planned: true` only while no snapshot `effective_from` and no
-evidence valid time lies after `at`, and only when `at` is set and the latest origin change was the deinstall act (else 409; a moderator PATCHes the origin; 8.115). CPR Annex V 1(h) is filled only when
-`kind == deinstallation` and not planned (section 10.3).
-
-**Batch.** An identity whose current snapshot has `quantity > 1`: homogeneous elements (same type, material, nominal
-size; one proxy describes each). `snapshot.quantity` is the recorded batch size and stays frozen.
-`remaining = quantity - sum(quantity of the published children drawn from it)` is derived and served on the
-identity read. **Draw** = creating a child with the batch as its only parent and a `quantity` <= `remaining` (else
-409, checked at create and at the child's first publish). The child inherits as any child (section 3.1.2); its v0
-copies the batch's authored proxy unless it states a size or carries a scan; the batch's evidence is not copied.
-At `remaining == 0` the server sets the batch's `exit = {kind: split, at: <latest draw effective_from>}`;
-withdrawing a drawn child recomputes `remaining` and clears that exit if it was server-set. Reservation is
-whole-identity: to hold part of a batch, draw a sub-batch; while a batch is reserved, only the reserving user or
-`moderator(D)` draws from it (409 otherwise). A merge never takes a batch as a parent (409). Later snapshots keep
-the batch's `quantity`; a correction may change it, but not below the drawn sum (I32). The `remaining` check is
-atomic, so concurrent draws cannot overdraw. **Deinstalling a batch** (or any parent) propagates like a parent
-PATCH of `origin` (section 3.1.2) to the descendants that still inherit `origin`, and each child's timeline
-records it; a component deinstalled on its own owns its origin and is not touched. Undo propagates the same way
-(decision 8.110).
-
-**The moment of the cut** is the child's first snapshot's `effective_from` (valid time, section 4.1).
-`manufactured_at` is never the cut date: it is when the *material* was made, inherited from the
-parent. (0.5 GH wrote the child's creation timestamp into `manufactured_at` --- migration section 8
-step 10b.)
 
 #### 3.1.4 Withdrawal, redaction, purge (decision 6.4)
 
@@ -589,10 +542,10 @@ hard-deleted.**
 |---|---|---|
 | evidence, snapshot in `draft\|pending\|rejected` | hard delete (+ files) | gone; never public |
 | evidence, snapshot `published` | `POST .../withdraw {reason}` --> `status: withdrawn` | out of default lists, fold, public tier, promotion (`current_snapshot_id` cannot point at it: withdrawing the current snapshot falls back to the latest remaining published, non-superseded one --- a named replacement is optional --- or, if none remains, sets `current_snapshot_id = null`: identity out of default lists, `/id` shows "no current state"); retrievable by id as a **tombstone** outside the dataset (below); files kept, members only. `POST .../reinstate` reverses. |
-| identity never published | `DELETE /identities/{id}` | hard delete, as 0.5 (reject a new v0) |
-| identity ever published | `POST /identities/{id}/withdraw {reason, duplicate_of?}` | `identity.withdrawn = {at, by_user_id, reason, duplicate_of}`; hidden everywhere by default; `GET /identities/{id}` returns it with the tombstone; with `duplicate_of`, `/id/{uuid}` (section 7.5) and the component page redirect to the canonical identity (**the 0.5 hard delete was a stand-in for this**) |
+| identity never published | `DELETE /identities/{id}` | hard delete |
+| identity ever published | `POST /identities/{id}/withdraw {reason, duplicate_of?}` | `identity.withdrawn = {at, by_user_id, reason, duplicate_of}`; hidden everywhere by default; `GET /identities/{id}` returns it with the tombstone; with `duplicate_of`, `/id/{uuid}` (section 7.5) and the component page redirect to the canonical identity |
 | any | `?purge=1` (admin, body must repeat the id) | hard delete incl. files, then insert stub `{_id, purged_at, purged_by_user_id, reason}` in `purged_records`; every GET on that id --> **410 Gone** |
-| personal data in actors | `POST /actors/redact {user_id \| name+organization}` (admin; GDPR Art 17) | in every evidence/origin/exit actor: `name`, `email`, `orcid` --> null, `redacted_at` set; `organization` kept. Files are not reached: the response lists the attachments of records naming the person (`performed_by`, `recorded_by`, `uploaded_by`) as a moderator worklist --- add a redacted copy, remove the original with reason `gdpr` (blanks the tombstone's `name`; `sha256` kept) (decision 8.13) |
+| personal data in actors | `POST /actors/redact {user_id \| name+organization}` (admin; GDPR Art 17) | in every actor of the evidence (`performed_by`, `verification.by`, the core's `sampling` operator) and of the identity (`origin`, also in `past_cycles`): `name`, `email`, `orcid` --> null, `redacted_at` set; `organization` kept. Also the old and new values of the change log (section 3.8) and the account's profile (section 3.7). `dry_run` only reports. Files are not reached: the response lists the attachments of records naming the person (`performed_by`, `recorded_by`, `uploaded_by`) as a moderator worklist --- add a redacted copy, remove the original with reason `gdpr` (blanks the tombstone's `name`; `sha256` kept) (decision 8.13) |
 
 ```jsonc
 "withdrawn": { "at": "...", "by_user_id": "uuid", "reason": "...", "duplicate_of": "uuid" | null } | null
@@ -619,7 +572,7 @@ The tombstone body (every JSON read of the record answers 200 with it; file rout
 Snapshot lists and the lineage graph show a withdrawn snapshot outside D as a bare row (version,
 dates, `status: withdrawn`, no name); the passport leaves it out.
 
-**Implementation notes (P3).** Withdrawing a component that other withdrawn components name as their
+**Rules.** Withdrawing a component that other withdrawn components name as their
 `duplicate_of` needs a `duplicate_of` of its own, and those followers are re-pointed to it (I19
 stays flat); without one the request is refused (409). Purge (`DELETE /identities/{id}?purge=1`,
 `DELETE /snapshots/{sid}?purge=1`; admin; body `{confirm_id, reason}`) refuses a component that other
@@ -642,36 +595,66 @@ unpublished:
   first", I26). The moderation queue shows such evidence next to the v0 it belongs to, so both are
   published in one pass.
 
-Migration: `created_by_user_id` = the `added_by_user_id` of the identity's v0 (step 1c); every
-260916 identity is already published.
+#### 3.1.6 In place, deinstall, batches and draws (decisions 8.104, 8.105)
+
+**In place.** `origin.planned == true`. Counts as in circulation (`exit == null`): listed by default with a badge,
+reservable. Circulation filter: `active` (no exit) with the sub-values `in_place` (`origin.planned`) and
+`deinstalled` (not planned; web label "Not in place", since it also holds offcuts, surplus and unknown origins, 8.115), and `exited`. The v0 of an in-place component starts at its survey date, not at `origin.at`.
+
+**Deinstall** --- `POST /identities/{id}/deinstall {at, at_precision, method?, performed_by?, notes?, kind?}`,
+`moderator(D)`: sets `planned: false`, writes the given fields into the existing origin (`kind` may switch
+`deinstallation` <--> `demolition`), keeps the reservation, creates no snapshot; the timeline shows "Deinstalled" at
+`at`. `POST /identities/{id}/undo-deinstall` restores `planned: true` only while no snapshot `effective_from` and no
+evidence valid time lies after `at`, and only when `at` is set and the latest origin change was the deinstall act (else 409; a moderator PATCHes the origin; 8.115). CPR Annex V 1(h) is filled only when
+`kind == deinstallation` and not planned (section 10.3).
+
+**Batch.** An identity whose current snapshot has `quantity > 1` --- without a current snapshot, its newest snapshot
+that was ever published and not superseded decides (8.205): homogeneous elements (same type, material, nominal
+size; one proxy describes each). `snapshot.quantity` is the recorded batch size and stays frozen.
+`remaining = quantity - sum(quantity of the published children drawn from it)` is derived and served on the
+identity read. **Draw** = creating a child with the batch as its only parent and a `quantity` <= `remaining` (else
+409, checked at create and at the child's first publish). The child inherits as any child (section 3.1.2); its v0
+copies the batch's authored proxy unless it states a size or carries a scan; the batch's evidence is not copied.
+At `remaining == 0` the server sets the batch's `exit = {kind: split, at: <latest draw effective_from>}`;
+withdrawing a drawn child recomputes `remaining` and clears that exit if it was server-set. Reservation is
+whole-identity: to hold part of a batch, draw a sub-batch; while a batch is reserved, only the reserving user or
+`moderator(D)` draws from it (409 otherwise). A merge never takes a batch as a parent (409). Later snapshots keep
+the batch's `quantity`; a correction may change it, but not below the drawn sum (I32). The `remaining` check is
+atomic, so concurrent draws cannot overdraw. **Deinstalling a batch** (or any parent) propagates like a parent
+PATCH of `origin` (section 3.1.2) to the descendants that still inherit `origin`, and each child's timeline
+records it; a component deinstalled on its own owns its origin and is not touched. Undo propagates the same way
+(decision 8.110).
+
+**The moment of the cut** is the child's first snapshot's `effective_from` (valid time, section 4.1).
+`manufactured_at` is never the cut date: it is when the *material* was made, inherited from the
+parent.
 
 ### 3.2 `component_snapshots`
 
 ```jsonc
 {
-  "_id": "uuid", "identity_id": "uuid", "version": 2,
-                                               // `virtual` REMOVED (decision 7.12): every snapshot is a state that existed
-  "status": "draft" | "pending" | "published" | "rejected" | "withdrawn",   // REPLACES validated; same lifecycle as evidence (section 3.3.3, I15)
+  "_id": "uuid", "identity_id": "uuid", "version": 2,      // every snapshot is a state that existed (7.12)
+  "status": "draft" | "pending" | "published" | "rejected" | "withdrawn",   // same lifecycle as evidence (section 3.3.3, I15)
                                              // CPR: `published` = the tier visible to all actors (Art 76(2)(e)); never hard-deleted (Art 75(2)(i)) --- section 10.4
   "status_changed_by_user_id": "uuid" | null, "status_changed_at": "..." | null,
-  "status_history": [ { "from": "pending", "to": "rejected", "at": "...", "by_user_id": "uuid", "reason": "..." | null } ],   // NEW 8.30, append-only, server only
-  "supersedes": "uuid" | null, "superseded_by": "uuid" | null,   // NEW section 3.2.2 --- corrections, same semantics as evidence section 3.3.4
+  "status_history": [ { "from": "pending", "to": "rejected", "at": "...", "by_user_id": "uuid", "reason": "..." | null } ],   // 8.30, append-only, server only
+  "supersedes": "uuid" | null, "superseded_by": "uuid" | null,   // section 3.2.2 --- corrections, same semantics as evidence section 3.3.4
   "name": "...",
 
-  "effective_from": "2026-02-01T00:00:00Z",   // NEW section 4.1; always set
+  "effective_from": "2026-02-01T00:00:00Z",   // section 4.1; always set
   "effective_from_precision": "day",
 
-  "shape_class": "linear",                    // NEW section 4.2
+  "shape_class": "linear",                    // section 4.2
   "shape_class_source": "derived" | "assigned",
 
   "geometry": {                              // CPR: this block is a "3D-dataset" --- Art 3(11): "shape of an object by its outer dimensions and its cavities"
-    "meshes": [ { "vertices": [...], "faces": [...], "colors": [...] } ],      // unchanged
-    "point_clouds": [ { "points": [...], "colors": [...] } ],                  // unchanged
-    "proxies": [ /* section 3.2.1 */ ]                                                // NEW --- replaces extrusions[]; CPR: primary proxy params = "nominal dimensions" Annex V 1(d); BIM export Art 75(2)(a)
-                                               // marker_points --> capture.markers (7.7); reinforcements --> evidence `reinforcement_layout` (7.8)
+    "meshes": [ { "vertices": [...], "faces": [...], "colors": [...] } ],      // the inline preview: at most 1000 faces (8.148)
+    "point_clouds": [ { "points": [...], "colors": [...] } ],                  // at most 1000 points (8.148)
+    "proxies": [ /* section 3.2.1 */ ]                                                // CPR: primary proxy params = "nominal dimensions" Annex V 1(d); BIM export Art 75(2)(a)
+                                               // markers: capture.markers (7.7); reinforcement: evidence `reinforcement_layout` (7.8)
   },
 
-  "capture": {                                 // NEW section 3.2.3 (decision 7.7) --- how THIS geometry was captured; replaces identity.capture
+  "capture": {                                 // section 3.2.3 (decision 7.7) --- how THIS geometry was captured
                                                // CPR: provenance of the "3D-dataset" (Art 3(11)); part of the technical documentation, Art 22(3)
     "method": "photogrammetry" | "lidar" | "structured_light" | "manual" | null,
     "device": "..." | null, "software": "..." | null, "captured_at": "..." | null, "notes": "..." | null,
@@ -680,21 +663,20 @@ Migration: `created_by_user_id` = the `added_by_user_id` of the identity's v0 (s
     "fixtures": [ { "label": "end_effector", "file": "capture/<snapshot_id>/fixtures/0.ply" } ]
   } | null,
 
-  "descriptors": { "boxscore": ..., "radial_distance_32": ..., "hks": ... },        // DERIVED, runner stage 4 (section 4.3); frame-aligned
+  "descriptors": { "boxscore": ..., "radial_distance_32": ..., "hks": ... },        // DERIVED, stage 1 (the four hull scores, 8.7) and stage 4 (section 4.3)
   "properties": {                              // DERIVED section 4.4 as-of fold --- snapshot-scoped quantities only
     "spalling": { "range": [1, 2], "confidence": 0.35, "source": "visual", "n": 2, "evidence_ids": ["..."], "derived_at": "..." }
   },
   "properties_version": 1,
-  "frame": { "o": [x,y,z], "x": [...], "y": [...], "z": [...] },   // DERIVED stage 1 (decision 7.10): minimum-volume box, axis convention section 4.3; REPLACES pca_frame + bbx_origin
+  "frame": { "o": [x,y,z], "x": [...], "y": [...], "z": [...] },   // DERIVED stage 1 (decision 7.10): minimum-volume box, axis convention section 4.3
   "bbx": [X, Y, Z],                            // DERIVED: box extents along frame x / y / z (not sorted by PCA variance)
-                                               // `iframe` REMOVED (7.11): only designs gave it meaning
   "complexity": 2, "complexity_source": "derived" | "assigned",   // 0--3 ordinal, DERIVED + overridable (6.15)
   "derivation": {                              // DERIVED: what each runner stage last did (section 4.3, decision 8.46); keys frame | shape_class | proxies | descriptors | complexity | previews
     "proxies": { "version": 1, "input": "<fingerprint of what the stage read>", "at": "...", "error": null }
   },
-  "fragment": false,                         // `assembly` REMOVED (never true; = shape_class composite) --- 6.13
-                                               // `condition` REMOVED --- visual state is evidence (section 2.6, section 8 step 6b)
+  "fragment": false,                         // visual state is evidence, not a field here (section 2.6)
   "color": [r,g,b], "location": {"lat":...,"lon":...},
+  "photo_credit": { "text": "...", "url": "https://..." | null } | null,   // 8.128
   "notes": "...", "quantity": 1,               // CPR: quantity > 1 is the one case where a batch shares a product type --- Art 22(5), Annex V 1(a); a batch, section 3.1.6 (8.105)
   "added_by_user_id": "...", "added_by_username": "...",
   "photo_count": 0,
@@ -705,20 +687,12 @@ Migration: `created_by_user_id` = the `added_by_user_id` of the identity's v0 (s
 }
 ```
 
-Removed: `geometry.extrusions`, `validated`, `condition`, `processes`, `assembly` (6.13),
-`virtual` (7.12), `iframe` (7.11), `pca_frame` + `bbx_origin` (--> `frame`, 7.10),
-`geometry.marker_points` (7.7), `geometry.reinforcements` (7.8). Added: `status(+_changed_*)`,
-`supersedes` / `superseded_by`, `effective_from(+_precision)`, `shape_class(+_source)`,
-`complexity_source`, `frame`, `geometry.proxies`, `capture` (7.7). `bbx` keeps its name with a new
-meaning (extents along `frame` x / y / z).
-
-Snapshot status semantics: `published` is what `validated: true` meant --- listable by default,
-eligible for promotion to `current_snapshot_id`, on the timeline. Promotion remains a separate
-act (`current_snapshot_id`), so a published snapshot need not be current. The 0.5 rule "one
-pending snapshot per identity" becomes **one snapshot with `status in {draft, pending}` per
+Snapshot status semantics: `published` = listed by default, eligible for promotion to
+`current_snapshot_id`, on the timeline. Promotion is a separate act (`current_snapshot_id`), so a
+published snapshot need not be current. At most **one snapshot with `status in {draft, pending}` per
 identity**. Snapshots carry no `verification` block --- geometry is a capture, not a claim.
 
-The representation invariant becomes (section 5):
+The representation invariant (I1, section 5):
 
 > at least one of `meshes`, `point_clouds`, or a proxy with `fit.method == "authored"`.
 
@@ -746,7 +720,7 @@ The representation invariant becomes (section 5):
               "distance": { "scale_mm": 0.01, "offset_mm": -20.0 } }
     }
   },
-  "regions": [                                 // local resolution relevance; schema slot only this release
+  "regions": [                                 // local resolution relevance; schema slot only, nothing writes or reads it
     { "label": "east connection",
       "bounds": { "min": [x,y,z], "max": [x,y,z] },   // proxy-local AABB
       "resolution_hint": "original" | "reduced" | "proxy",   // 8.23
@@ -761,8 +735,6 @@ defaults to `[]`; nothing consumes it yet (section 6).
 
 #### 3.2.2 Freeze, corrections, state changes (decision 6.6)
 
-Generalises ADR-015 ("geometry changes drive a new version") and closes its loopholes (file
-routes on published snapshots, client-writable `descriptors`, publish-before-upload).
 "Before publish" below means **a draft** (author or `moderator(D)`); a **pending** record is edited
 by `moderator(D)` only --- the author recalls it to draft first --- and a **rejected** one by nobody
 until it is resubmitted as a draft (decision 8.18; same for evidence).
@@ -771,9 +743,9 @@ until it is resubmitted as a draft (decision 8.18; same for evidence).
 |---|---|---|---|
 | **frozen** --- claims about the component's state | inline `geometry.*` (meshes, point_clouds, authored proxies); mesh + point-cloud PLY files; `capture` except `capture.notes` (incl. fixture files); `fragment`, `quantity` | author / `moderator(D)` | never in place --> correction (below) |
 | **overrides** | `shape_class` / `complexity` set by hand (`*_source: assigned`) | author / `moderator(D)` | `moderator(D)` in place (8.3); never overwritten by a recompute |
-| **derived** --- server only | `descriptors`, fitted proxies + `deviation_maps`, `shape_class` / `complexity` when `derived`, `properties`, `frame`, `bbx`, previews, `mesh_ply_resolutions`, `point_cloud_files` | server | server, any time (crons, recompute routes). **Never accepted from a client** --- `descriptors` leaves `UpdateComponentSnapshotModel` |
+| **derived** --- server only | `descriptors`, fitted proxies + `deviation_maps`, `shape_class` / `complexity` when `derived`, `properties`, `frame`, `bbx`, previews, `mesh_ply_resolutions`, `point_cloud_files` | server | server, any time (crons, recompute routes). **Never accepted from a client** |
 | **mutable metadata** | `name`, `notes`, `location`, `color`, `photo_credit` (8.128) | author / `moderator(D)` | `moderator(D)` in place |
-| **photos** | `photos/<sid>/*` | author / `moderator(D)` | append: `contributor(D)`; delete: `moderator(D)` |
+| **photos** | `photos/<sid>/*` | author / `moderator(D)` | append: `contributor(D)` or `moderator(D)`; delete: `moderator(D)` (the file and its slot go; no tombstone is kept) |
 | **valid time** | `effective_from(+precision)` | --- | `moderator(D)` (a correction of *when*, not *what*; triggers snapshot-fold recompute, section 4.4) |
 | **fill once** (8.123 a) | a frozen `capture` field that is still empty (`method`, `device`, `software`, `captured_at`, `coordinate_system`, `markers`, `fixtures`) | author / `moderator(D)` | `moderator(D)` in place, once; a set value changes only by correction |
 
@@ -790,9 +762,9 @@ Two distinct acts, both explicit:
   first record of its `supersedes` chain in the order (I3) and on the timeline (decision 8.123 b).
   No role edits a frozen field in place; an empty `capture` field is filled once (8.123 a).
 
-**Creation is always `draft`.** Files (PLYs, photos) are uploaded while `draft`; then `submit`, or
-for a moderator `submit` + `publish?promote=1` in one call. The 0.5 immediate-promote branch of
-`create_snapshot` is removed.
+**Creation is always `draft`.** Files (PLYs, photos) are uploaded while `draft`; then `submit` moves it to
+`pending`, for every role. Nobody publishes directly: `publish` (optionally with `?promote=1`) is a
+separate act of a `moderator(D)`, also for a moderator's own submission (8.120).
 
 #### 3.2.3 Capture (decision 7.7)
 
@@ -808,13 +780,10 @@ the capture but is **not the component** out of `geometry`:
 - `fixtures` --- meshes captured together with the component that are not part of it (the gripper that
   held a stone during scanning), one PLY each under `capture/<snapshot_id>/fixtures/`.
 
-No derivation (section 4.3) ever reads markers or fixtures, and they never satisfy I1. The 0.5
-convention "`meshes[0]` is the component, anything else is whatever" (descriptors read only index 0)
-ends: every entry of `geometry.meshes` / `point_clouds` is the component.
+No derivation (section 4.3) ever reads markers or fixtures, and they never satisfy I1. Every entry of
+`geometry.meshes` / `point_clouds` is the component.
 
 ### 3.3 `component_evidence`
-
-Replaces `component_measurements` (unused binding at `main_fastapi.py:90`).
 
 ```jsonc
 {
@@ -842,7 +811,7 @@ Replaces `component_measurements` (unused binding at `main_fastapi.py:90`).
     "description": "north face, mid-span"
   },
 
-  "summary": {                                 // exactly one; the fold input
+  "summary": {                                 // exactly one, the fold input; may be absent on an `archival_document` (8.106)
                                                // CPR: one performance per essential characteristic, "levels or classes" --- Art 3(13--15), Annex V 9(b)
     "quantity": "compressive_strength",
     "value": 38.3, "range": null,              // value for measurements; range for claims; either or both
@@ -858,7 +827,7 @@ Replaces `component_measurements` (unused binding at `main_fastapi.py:90`).
   "payload": { /* Appendix A, discriminated on method */ },
 
   "destructive": true,                         // copied from method spec
-  "attachments": [                             // decision 7.3 --- replaces attachment_count; files at evidence/<_id>/<index>.<ext> (section 3.5)
+  "attachments": [                             // decision 7.3; files at evidence/<_id>/<index>.<ext> (section 3.5)
                                                // CPR: certificates / validation reports attached --- Annex V 7; documents exempt from machine-readability, Art 77(1)(d); integrity per file, Art 78(h)
     { "index": 0, "name": "Pruefbericht_2026-117.pdf", "media_type": "application/pdf", "size": 812345,
       "sha256": "...",                           // same checksum on several records = the same document (e.g. one lab report for 8 cores)
@@ -869,6 +838,7 @@ Replaces `component_measurements` (unused binding at `main_fastapi.py:90`).
 
   "status": "draft" | "pending" | "published" | "rejected" | "withdrawn",   // moderation lifecycle (section 3.3.3, I15)
   "status_changed_by_user_id": "uuid" | null, "status_changed_at": "..." | null,
+  "status_history": [ /* as on snapshots, section 3.2 (8.30) */ ],
   "verification": {                                            // epistemic state (section 3.3.3)
                                                                // CPR: `accredited` <=> notified body (Art 52 id) or accreditation (Art 3(51)); Annex V 5, 7
     "state": "unverified" | "self_attested" | "reviewed" | "accredited",
@@ -908,10 +878,10 @@ Replaces `component_measurements` (unused binding at `main_fastapi.py:90`).
 notified bodies (CPR Art 52) are for conformity assessment --- both are needed.
 
 **Profile copy (decision 8.133 e).** When a record is written (create, PATCH, correction, web and GH
-alike), an actor of kind `user` whose `name`, `organization`, `organization_ror` or `orcid` is empty
-gets the value from that account's profile (section 3.7); a typed value wins, a redacted actor is
+alike), an actor of kind `user` whose `name`, `organization`, `organization_ror`, `orcid` or `url` is empty
+gets the value (`url` from `organization_url`) from that account's profile (section 3.7); a typed value wins, a redacted actor is
 left alone. It is a copy: a later profile change never rewrites a record. The same fill applies to
-the `origin.source` actor of an identity. In Grasshopper the `Actor` component's `Me` input builds the
+the `origin.performed_by` actors of an identity. In Grasshopper the `Actor` component's `Me` input builds the
 signed-in account's actor from `GET /users/me` (id, name, organisation, ROR, ORCID, role = the `Role` input
 or the profile's default role; typed inputs override, a typed `UserID` that is not the account's own adds a
 warning; no e-mail), read at most once a minute per server and user.
@@ -931,15 +901,13 @@ When the snapshot is later corrected in new coordinates, the record keeps its `s
 point; the viewer draws it only on that snapshot. When a correction changes the geometry, the
 correction dialog warns "N evidence records are positioned on the previous snapshot" and lists
 them, each linked to its own correction in the evidence form, where the point is picked again
-(a reinforcement layout: re-imported bars); there is no bulk re-placing tool in 0.6 (decision
+(a reinforcement layout: re-imported bars); there is no bulk re-placing tool (decision
 8.87). A correction that keeps the geometry keeps the coordinates and warns nothing. No transform
-between snapshots is stored in 0.6 (decision 8.16).
+between snapshots is stored (decision 8.16).
 
 #### 3.3.3 Moderation vs. verification
 
-The 0.5 snapshot `validated` boolean was a **publish gate** (admin-only, "pending approval",
-default filter everywhere). One bit conflates three concerns, so they are split --- and the same
-`status` lifecycle now applies to snapshots (section 3.2):
+Three concerns, kept apart; the `status` lifecycle applies to snapshots as well (section 3.2):
 
 | field | concern | actor | effect |
 |---|---|---|---|
@@ -965,7 +933,7 @@ which state (decision 8.12):
 - **`accredited`** additionally needs I22 (the typed-in `accreditation` block covers the standard)
   and a `verification.note` saying what the reviewer checked; the reviewer view shows the block
   and links the accreditation body's public register (e.g. DAkkS). No curated organisation
-  registry in 0.6.
+  registry.
 - Changing a result field (the frozen set of section 3.3.4) while `draft` / `pending` resets
   `reviewed` / `accredited` to `unverified` --- a review never outlives what it reviewed.
 
@@ -989,27 +957,26 @@ Once `status == "published"`, these fields are frozen: `payload`, `summary`, `de
 retrievable by id and appears in the timeline as "superseded". Still editable in place after
 publish: `notes`, `position.description`, `verification`. **Attachments are add-only after
 publish** (decision 7.3): `contributor(D)` adds; only `moderator(D)` removes, with a reason, and
-the `attachments[]` entry stays as a tombstone (`removed`) while the file is deleted --- the same
-rule as snapshot photos (section 3.2.2).
+the `attachments[]` entry stays as a tombstone (`removed`) while the file is deleted. (Snapshot photos
+have no such entry, section 3.2.2.)
 
 Every list query defaults to `superseded_by: null`; `?include=superseded` lifts it.
 
-### 3.4 `designs` --- removed (decision 7.11)
+### 3.4 No `designs` (decision 7.11)
 
 CSC records components, not designs. Evaluating a design built from catalog components happens in GH
 on fetched passports; published, editable designs belong in tools built for that (e.g. Speckle).
-The `designs` collection, its routes, the web `/designs` pages and the GH design components go.
 
 ### 3.5 On-disk companions
 
 ```
-meshes/<snapshot_id>/<i>/{reduced,detailed}.ply     unchanged
-point_clouds/<snapshot_id>/<i>.ply                  unchanged
-previews/<snapshot_id>.webp                         unchanged
-photos/<snapshot_id>/<index>.jpg                    unchanged
-proxies/<snapshot_id>/<i>/<face_id>.png             NEW  16-bit PNG, one per face, channels per section 3.2.1
-capture/<snapshot_id>/fixtures/<i>.ply              NEW  fixture meshes (e.g. robot gripper), never read by derivations (section 3.2.3)
-evidence/<evidence_id>/<index>.<ext>                NEW  pdf | jpg | png | webp; sniffed, not trusted  (CPR: Annex V 7 reports; retention Art 75(2)(i))
+meshes/<snapshot_id>/<i>/{reduced,detailed}.ply
+point_clouds/<snapshot_id>/<i>.ply
+previews/<snapshot_id>.webp
+photos/<snapshot_id>/<index>.jpg
+proxies/<snapshot_id>/<i>/<face_id>.png             16-bit PNG, one per face, channels per section 3.2.1
+capture/<snapshot_id>/fixtures/<i>.ply              fixture meshes (e.g. robot gripper), never read by derivations (section 3.2.3)
+evidence/<evidence_id>/<index>.<ext>                pdf | jpg | png | webp; sniffed, not trusted  (CPR: Annex V 7 reports; retention Art 75(2)(i))
 ```
 
 Detail levels (decision 8.23): the inline `geometry.meshes` / `point_clouds` are the **preview**,
@@ -1025,16 +992,16 @@ bytes.
 
 **Photo metadata (decision 7.13)** --- for snapshot photos and evidence images alike, the upload
 pipeline removes the EXIF GPS block, owner / artist and body serial number, and keeps orientation,
-capture time (`DateTimeOriginal`) and camera make / model. Where a component is stays the snapshot's
+capture time (`DateTimeOriginal`) and camera make / model (at most 64 characters each); an image comment is
+dropped. Size, EXIF and scan count are checked on the raw bytes before decoding (8.197). Where a component is stays the snapshot's
 chosen `location`, never the photo's GPS.
 
-New env vars: `SNAPSHOT_PROXIES_DIR` (the `proxies/` folder above) and `SNAPSHOT_CAPTURE_DIR`
-(the `capture/` folder), both required since P5; `EVIDENCE_ATTACHMENTS_DIR` (+ upload limit)
-follows with P6, added to `_REQUIRED_ENV`.
+Each folder is a required setting of the API (`SNAPSHOT_*_DIR`, `EVIDENCE_ATTACHMENTS_DIR`; the list is
+`REQUIRED_FOR_API` in `settings.py`, 8.156).
 
 ---
 
-### 3.6 `datasets` (NEW collection --- decision 6.5)
+### 3.6 `datasets` (decision 6.5)
 
 A dataset is a **project**: the unit of membership, permission and visibility. Every identity
 belongs to exactly one.
@@ -1043,7 +1010,7 @@ belongs to exactly one.
 {
   "_id": "beyond_debris",                    // slug, immutable; = identity.dataset (FK)
   "name": "Beyond Debris",
-  "description": "...",                     // set by step 11b from the mapping (8.25)
+  "description": "...",                     // free text
   "visibility": "members" | "catalog",       // DEFAULT "members" (user decision)
   "reviewed": true | false,                  // 8.139: an admin has looked at a user-created dataset; false hides it from the catalog
   "created_by_user_id": "uuid" | null,       // the creating account (a user-created dataset), else null
@@ -1055,8 +1022,7 @@ belongs to exactly one.
 }
 ```
 
-Index: `members.user_id`. `identity.dataset` stops being a merge-vocab string (section 2 extension
-policy: the merge pattern is removed; `datasets` and `materials` are collections).
+Index: `members.user_id`.
 
 **User-created datasets (decision 8.139).** Any signed-in account with a verified e-mail address (not
 disabled) may create a dataset with `POST /datasets` (name; the `_id` slug is derived from the name,
@@ -1065,9 +1031,8 @@ it; the dataset starts `visibility: members` and `reviewed: false`. A dataset th
 cannot be `catalog`, and no component of it can be made public (the metadata PATCH, the create with
 `is_public`, `POST /datasets/{did}/public`; the dry run still answers) until an admin sets
 `reviewed: true` with `PATCH /datasets/{did}` (the only admin-only field; 409 otherwise). The reviewed
-flag is not a member right: admins pass the gate. Datasets created by an admin, and every dataset that
-existed before 0.6.1.0, are `reviewed: true` (the field defaults to true; startup sets it once on
-documents without it). A non-admin may create `CSC_MAX_DATASETS_PER_USER` datasets (env, default 3,
+flag is not a member right: admins pass the gate. Datasets created by an admin
+are `reviewed: true` (the default of the field). A non-admin may create `CSC_MAX_DATASETS_PER_USER` datasets (env, default 3,
 counted by `created_by_user_id`; admins are not limited; 403 beyond). The last `moderator` of a dataset
 cannot be removed or demoted with `PUT /datasets/{did}/members/{user_id}` (409; an admin may). A
 dataset is deleted with `DELETE /datasets/{did}` by `moderator(D)` or an admin, **only while it holds
@@ -1096,14 +1061,14 @@ flag on the dataset's components that were ever published (3.1.5) and are not wi
 differs, and logs each change like a metadata PATCH. No component follows another: children never
 inherit the flag (6.2).
 
-### 3.7 `users` changes
+### 3.7 `users` and `invitations`
 
-Global `role in {user, admin}` unchanged. `username` is stored lowercase and unique; sign-in by username or e-mail ignores case (decision 8.28, I29). `admin` = system role and **implicit full membership of
+Global `role in {user, admin}`. `username` is stored lowercase and unique (3 to 32 characters: letters, digits, `.`, `_`, `-`,
+starting with a letter or digit; checked at registration, 8.161); sign-in by username or e-mail ignores case (decision 8.28, I29). `admin` = system role and **implicit full membership of
 every dataset** --- kept as the testing and emergency hatch (user decision); at least one enabled
-admin must exist (I20). No `moderated_datasets` field (0.5.0.2 plan superseded by memberships).
-The shared `ddu` account stays as the internal **user-role test account** (decision 8.22); all
-its records move to personal accounts by the 8.24 mapping (section 8 step 11b), so a test session
-never acts as the author of real records. The `admin` account likewise stays as the system admin
+admin must exist (I20).
+The shared `ddu` account stays as the internal **user-role test account** (decision 8.22); it
+authors no real records. The `admin` account likewise stays as the system admin
 and the **admin-role test account**; personal admin accounts are additional (decision 8.25). Admins see every
 dataset, so production has exactly two admin accounts, both held by the maintainer (decision 8.125 b). Snapshot
 files are served only through the checked `/snapshots/...` routes, never from the web server's document root
@@ -1111,18 +1076,18 @@ files are served only through the checked `/snapshots/...` routes, never from th
 
 **Profile (decision 8.133).** An account carries `full_name` (editable), `organization` (free text,
 max 200), `organization_ror` (optional; any of `https://ror.org/<id>`, `ror.org/<id>` or the bare id is
-format-checked and stored as `https://ror.org/<id>`), `orcid` (optional; format and ISO 7064 MOD 11-2
+format-checked and stored as `https://ror.org/<id>`), `organization_url` (optional; http or https, max 500), `orcid` (optional; format and ISO 7064 MOD 11-2
 checksum checked; a URL or an id without hyphens is accepted, stored as `0000-0002-1825-0097`) and
 `default_role` (an actor role, default `operator`). `GET /users/me` returns them with the roles per
-dataset; `PATCH /users/me` changes `full_name`, `organization`, `organization_ror`, `orcid` and
+dataset; `PATCH /users/me` changes `full_name`, `organization`, `organization_ror`, `organization_url`, `orcid` and
 `default_role` (a blank value clears; a bad value is 422 with the field named). The profile is not
 shown anywhere on its own: it appears through the records it fills (section 3.3.1). `POST
-/actors/redact` blanks `full_name`, `organization`, `organization_ror` and `orcid` of the account as
+/actors/redact` blanks `full_name`, `organization`, `organization_ror`, `organization_url` and `orcid` of the account as
 well (the account and its `default_role` stay).
 
 **Registration (decision 8.14).** Self-registration is open to addresses of
 `CSC_OPEN_REGISTRATION_DOMAINS` (env, comma-separated, subdomains included; empty by default, which
-means invite only, 8.172), with the verification email as in 0.5. Every other address needs an **invitation**:
+means invite only, 8.172), with a verification email. Every other address needs an **invitation**:
 
 ```jsonc
 // invitations
@@ -1133,24 +1098,29 @@ means invite only, 8.172), with the verification email as in 0.5. Every other ad
   "created_by_user_id": "uuid", "created": "...",
   "expires_at": "...",                       // default created + 14 days
   "used_at": "..." | null, "used_by_user_id": "uuid" | null,
-  "revoked_at": "..." | null }
+  "revoked_at": "..." | null, "revoked_by_user_id": "uuid" | null,
+  "mail_failed": false }
 ```
 
 `admin` invites anyone into any dataset; `moderator(D)` invites only into D with D's roles. The
-mail carries `/auth/register?code=...`; registering with a code requires the invited address,
-which then counts as verified. A code is single-use; a batch is a list of addresses, one
+mail links to `/invite?code=...`, which leads a new address to the registration and an existing account to
+*Accept*; registering with a code requires the invited address, which then counts as verified. A code is single-use; a batch is a list of addresses, one
 invitation each. There are no open codes. Index: `code_sha256` (unique), `email`.
-An invitation also carries `revoked_by_user_id`; the account made from it carries
-`invitation_id` (the admin list's "invited" filter, 8.21). `POST /invitations` reports an
-address that already has an account as `exists` instead of inviting it (add it with the member
-editor). A code is compared case-insensitively.
+The account made from an invitation carries `invitation_id` (the admin list's "invited" filter, 8.21).
+A code is compared case-insensitively. A non-admin sends at most 50 invitation mails in 24 hours (8.144 c).
+
+**Reviewed and unreviewed datasets (decision 8.144 b).** In a reviewed dataset, and for an admin,
+`POST /invitations` reports an address that already has an account as `exists` (add it with the member editor).
+In a dataset no admin has reviewed, every address is invited, with the same answer and the same mail whether
+or not it has an account; an existing account joins by opening the link, signed in with that address, and
+accepting (`POST /invitations/accept`). So an unreviewed dataset cannot be used to find out who is registered.
 
 **Adding people to a dataset (decision 8.20).** The member editor takes an **email address** and
-the roles. An existing account is added at once and notified by mail ("added to dataset X as
-contributor by Y"); an address without an account gets an invitation --- for **any** domain, so an
+the roles. In a reviewed dataset (and for an admin) an existing account is added at once and notified by mail ("added to dataset X as
+contributor by Y"); any other address gets an invitation --- for **any** domain, so an
 open-domain registrant (a TU student) arrives with the dataset roles already assigned. Lookup:
 `moderator(D)` must type the exact address (no user search, no user list --- moderators cannot
-browse who is registered); `admin` gets a search (username, name, email; prefix match) in the same
+browse who is registered, and see the e-mail addresses of members only in a reviewed dataset, 8.144); `admin` gets a search (username, name, email; prefix match) in the same
 editor, plus the full user list in `/admin`.
 
 **Admin user list (decision 8.21).** `/admin/users` shows each account with its memberships
@@ -1160,19 +1130,21 @@ a filtered view can be bookmarked: text (username, name, email), **dataset** (me
 role** (`user` / `admin`), **account state** (enabled, disabled, email unverified), **invited**
 (registered through an invitation --- from `invitations.used_by_user_id`). Open invitations are
 listed in a second tab with the same dataset filter and their state (open, used, expired,
-revoked). No bulk actions in 0.6.
+revoked). No bulk actions.
 
-**Mail (decision 8.124).** Four mails, one template (plain text + HTML, every inserted value escaped, English,
-subject prefix `[CSC]`, a footer saying why the address got it and linking `/imprint`): verification, password
-reset, invitation, "added to dataset". `From` is one monitored mailbox of the production SMTP (Uberspace);
-`Reply-To` is the acting moderator for the invitation and the member notice, none otherwise. Mails are sent off
+**Mail (decisions 8.124, 8.138, 8.139).** Five mails from templates (`src/backend/templates/mail/`, plain text + HTML,
+every inserted value escaped, English, subject prefix `[CSC]`, a footer saying why the address got it and linking the
+imprint and the privacy notice): verification, password reset, invitation, "added to dataset", and "Dataset created" to
+the admins. `From` is a no-reply mailbox; `Reply-To` is the acting moderator for the invitation and the member notice,
+and the support address (`SMTP_REPLY_TO`, when set) for the verification and the reset. An admin previews the mails and
+sends a test on `/admin/mail-templates`. Mails are sent off
 the event loop. A failed invitation or member notice is reported to the inviter (`mail_failed`, **Resend** issues a
 new code); the registration link is never shown to anyone but the mailbox. **Password reset:** `POST
 /auth/password-reset` always 202, a single-use token (hash stored, 1 h, rate-limited per address and IP),
 `POST /auth/password-reset/confirm`; the user's `password_changed_at` (also set by `change-password`) refuses every
-token issued before it.
+token issued before it, and all access tokens of the account are revoked (8.168).
 
-### 3.8 `change_log` (NEW collection --- decision 8.36)
+### 3.8 `change_log` (decision 8.36)
 
 Append-only history of every authored or server-maintained field change on identities,
 snapshots and evidence (EN 18221 archiving; DIN SPEC 91484 traceability). Status changes keep
@@ -1188,14 +1160,17 @@ their own `status_history` (8.30); derived fields (`properties`, `frame`, proxie
   "at": "...",
   "by_user_id": "uuid" | null,                 // null for server and migration writes
   "cause": "patch" | "inherited_from_parent" | "material_merge" | "exit" | "reenter"
-         | "withdraw" | "reinstate" | "migration",
+         | "withdraw" | "reinstate" | "migration" | "derived_exit" | "deinstall" | "undo_deinstall"
+         | "verify" | "publish" | "attach" | "redact",     // the evidence writes name their action (8.159)
   "source_record_id": "uuid" | null,           // the parent (inherited_from_parent), the merged material, ...
   "changes": [ { "path": "origin.at", "old": "...", "new": "..." } ]
 }
 ```
 
-- Written in the same request as the change; a write that changes nothing writes no entry.
-- **Point in time:** `GET /identities/{id}?as_of=<date>` (and the same on snapshots and evidence)
+- Written in the same request, after the record; a log write that fails is logged on the server and does not fail the
+  request (8.159). A write that changes nothing writes no entry.
+- **Point in time:** `GET /identities/{id}?as_of=<date>` and `GET /evidence/{eid}?as_of=<date>` (not built for a
+  single snapshot)
   = the current document with every later entry rolled back. Rolled-back derived fields are
   omitted, not recomputed.
 - **Access:** members of D and `admin` read the entries (`GET /identities/{id}/changes`); the
@@ -1203,16 +1178,30 @@ their own `status_history` (8.30); derived fields (`properties`, `frame`, proxie
 - **Redaction** (`POST /actors/redact`, section 3.1.4) also blanks the person's `name`, `email`,
   `orcid` inside `old` / `new` values.
 - **Purge** (section 3.1.4) deletes the record's entries with the record.
-- The migration writes no entries: history starts at cutover (`cause: migration` is for later
-  data-repair scripts). `reserved` is not logged --- a booking, not a fact about the component;
+- History starts at the cutover to 0.6.0.0 (2026-10-09); `cause: migration` is for data-repair scripts. `reserved` is not logged --- a booking, not a fact about the component;
   `current_snapshot_id` is (promote / fallback, cause `patch`).
 - Indexes: `(record_id, at)`, `(identity_id, at)`.
 
+### 3.9 Service collections
+
+They hold no facts about components and are not part of the passport.
+
+| collection | holds |
+|---|---|
+| `access_tokens` | access tokens by the hash of the token: personal, device (Grasshopper sign-in) and OAuth (8.167, 8.168); a dead row is removed 90 days later |
+| `oauth_clients`, `oauth_requests`, `oauth_codes`, `oauth_used_refresh` | the OAuth server of the MCP layer (8.168); each expires by its own date |
+| `purged_records` | the stubs behind 410 Gone (section 3.1.4) |
+| `counters` | the next `catalog_number` |
+| `component_map_cache` | precomputed layouts of the similarity map |
+| `component_id_transmission` | scanned component ids on their way from a phone to Grasshopper |
+| the rate-limit counters | shared by the workers (8.152) |
+
 ## 4. Derivations
 
-All are pure functions in `apps/catalog/`, unit-tested without a database, invoked from routes
-and from crons. Each has a `*_VERSION` constant stored alongside its output so a rule change can
-be detected and recomputed (`--recompute`).
+All are pure functions in `apps/catalog/`, `apps/descriptors/` and `apps/previewgen/`, unit-tested without
+a database, invoked from routes and from crons. Each has a `*_VERSION` constant stored alongside its output.
+A changed version makes the stages of section 4.3 stale, so they are recomputed; the property fold (section
+4.4) has no such run.
 
 ### 4.1 Snapshot timeline --- `timeline.py`
 
@@ -1241,15 +1230,17 @@ existing product's passport, Art 76(1), 75(2)(e) --- the snapshot chain *is* tha
   correction shares its predecessor's value. Violations are rejected.
 
 ```
-resolve_snapshot_at(snapshots, at) -> Context
-  candidates = [s for s in snapshots if s.status == "published"
-                and s.superseded_by is None and s.effective_from <= at]
-  if none:            Context(snapshot_id=None, resolution="before_first")
-  else:               s = max(candidates, key=(effective_from, version))
-                      resolution = "exact" | "approximate" (if effective_from_precision coarser than `at` gap)
-  if identity.exit and at > identity.exit.at:     resolution="after_exit"
+resolve_snapshot_at(identity, snapshots, at, at_precision="exact") -> Context
+  if identity.exit and at > identity.exit.at:                                   Context(None, "after_exit")
   for (cycle, next_origin) in gaps(identity.past_cycles, identity.origin):      # 8.19
-      if cycle.exit.at < at < next_origin.at:     resolution="after_exit"
+      if cycle.exit.at < at < next_origin.at:                                   Context(None, "after_exit")
+  live    = [s for s in snapshots if s.status == "published" and s.superseded_by is None]
+  started = [s for s in live if s.effective_from <= at]
+  if not started:                                                               Context(None, "before_first")
+  s = max(started, key=(effective_from, version))
+  resolution = "approximate" if `at` lies within the precision span of s.effective_from,
+                             or the precision span of `at` itself reaches the next live snapshot
+               else "exact"
 ```
 
 **Never persisted** on the evidence document. Returned under `context` when
@@ -1259,7 +1250,7 @@ resolve_snapshot_at(snapshots, at) -> Context
 ### 4.2 Shape class --- `shape_class.py`
 
 Inputs: the frame's box extents (`bbx`, section 4.3 stage 1) sorted `e1 >= e2 >= e3` and
-`descriptors.{boxscore, spherescore, linescore, planescore}` --- computed in stage 1 from the same hull and box as the frame (decision 8.7), so always present. Sorting makes the
+`descriptors.{boxscore, spherescore, linescore, planescore}` --- computed in stage 1 from the same hull and box as the frame (decision 8.7), so always present. The rule itself reads only `boxscore`. Sorting makes the
 class independent of the frame's axis order. Stage 1 does not read the class: the column rule
 uses the box's elongation (decision 8.52), so frame and class never wait on each other.
 
@@ -1303,39 +1294,42 @@ assigned`; assigned is never overwritten.
 Mirrors `descriptors/registry.py`. One `ProxySpec` per primitive:
 
 ```
-ProxySpec(name, params_model, fit, faces, uv_map, deviation, applicable_shape_classes)
+ProxySpec(name, fit, sdf, faces, extent, unwrap, applicable_shape_classes, inlier_tolerance_mm, angular_map)
 ```
 
-Default primary proxy by `shape_class` (section 6).
+Default primary proxy by `shape_class` (section 6): the primitives are tried in the order of `FIT_PREFERENCE`.
 
 **Derivation is server-side only (decision 6.14).** Clients upload the source geometry they have ---
 meshes, point clouds, or an authored primitive (e.g. a GH extrusion --> authored prism proxy) --- and
-nothing derived. `/utility/compute-snapshot-orientation` and client-sent `bbx` / `bbx_origin` /
-`pca_frame` / `frame` / `iframe` / `descriptors` are removed; the GH bridge stops computing frames.
+nothing derived: a client-sent `bbx`, `frame` or `descriptors` is refused. The Grasshopper component
+`ComputeFrame` computes the same frame offline for a model that is not in the catalog; it is never uploaded (8.94 c).
 
 **One runner, ordered stages** --- `main_geometry.py --stages frame,shape_class,proxies,descriptors,complexity,previews
-[--recompute] [--limit] [--dry-run] [--snapshot <sid>]`, replacing `main_descriptors_simple.py` and
-`main_previewgen.py` as separate crons. Order is fixed because each stage reads the previous one:
+[--due] [--sweep] [--recompute] [--retry-errors] [--limit N | --all] [--snapshot <sid>] [--dry-run]
+[--remote URL --user U] [--cache-dir DIR]`. Order is fixed because each stage reads the previous one:
 
 | # | stage | reads | writes | cost | when |
 |---|---|---|---|---|---|
 | 1 | `frame` | source geometry, identity `original_function` (decision 8.52) | `frame`, `bbx` (no proxy --- decision 7.10); the four hull scores `boxscore`, `spherescore`, `linescore`, `planescore` from the same hull + box (8.7) | cheap | **synchronous** on every source-geometry write to a draft (create, supersede, PLY upload / replace / delete, geometry PATCH) and on submit; again when `original_function` changes |
 | 2 | `shape_class` | stage 1 extents + scores | `shape_class` (unless `assigned`) | cheap | synchronous, right after 1 |
-| 3 | `proxies` | source + `shape_class` | fitted primary/part proxies, residuals, `deviation_maps` | expensive | async runner |
-| 4 | `descriptors` | source + `frame` (radial section, rest alignment) | the expensive descriptors: radial signatures, HKS (8.6) | expensive | async runner |
-| 5 | `complexity` | proxy residuals (`p95_mm` / size), `boxscore`, part count | `complexity` 0--3 (unless `assigned`) | cheap | async, after 3--4 |
-| 6 | `previews` | source / proxies | `previews/<sid>.webp` | medium | async runner |
+| 3 | `proxies` | source + `shape_class` + `frame` | the fitted primary proxy (no `part` proxies), residuals, `deviation_maps` | expensive | async runner |
+| 4 | `descriptors` | source + `frame` (radial section, rest alignment) + `shape_class` | the expensive descriptors: radial signatures, HKS (8.6) | expensive | async runner |
+| 5 | `complexity` | proxy residuals (`p95_mm` / longest extent), `boxscore`, `shape_class` | `complexity` 0--3 (unless `assigned`) | cheap | async, after 3--4 |
+| 6 | `previews` | `reduced.ply`, else the inline mesh; without meshes the authored proxies, else the inline clouds; plus `color` and `frame`; never the original (8.210) | `previews/<sid>.webp` | medium | async runner |
 
 Each stage is idempotent and stores, next to its output, its `*_VERSION` **and a fingerprint of
 its inputs** (decision 8.7) as the **stage stamp** `derivation.<stage> = {version, input, at,
 error}` (decision 8.46) --- e.g. for `proxies`: the source geometry, `shape_class`,
 `shape_class_source` and the frame. The source part is the digest of the inline geometry and, per
 chosen PLY file, its path, size and modification time (decision 8.47). A stage is stale when its
-stamp is missing or either differs; the cron sweeps everything stale (`main_geometry.py`; the same
-stages also run off the server through the API, decisions 8.45 and 8.51). So
+stamp is missing, either differs, or its output is gone. An error stamp for the current version and input is
+current (`--retry-errors` reruns it) and blocks the stages that read its result (8.54). Two crons: every 20 minutes
+the snapshots a write has marked (`--due`, 8.136), and nightly a sweep of everything stale, which also deletes the
+files of snapshots that no longer exist (`--sweep`). The heavy stages 3--6 run on the server or on a remote
+worker through the API (`CSC_GEOMETRY_HEAVY_STAGES`, decisions 8.45, 8.51, 8.54). So
 any change of an upstream result --- a recompute, a moderator override of `shape_class`, an
-`original_function` change that flips the column rule --- makes stages 3--5 of that snapshot
-stale and they rerun; no stage order can loop. Authored proxies are never refitted but still feed stage 1--2 (frame
+`original_function` change that flips the column rule --- makes the later stages that read the changed
+value stale and they rerun; no stage order can loop. Authored proxies are never refitted but still feed stage 1--2 (frame
 from the authored primitive).
 
 **The frame (stage 1, decision 7.10)** is the component's standard orientation and size, used by GH
@@ -1362,14 +1356,11 @@ descriptors and the shape class. It is **not a proxy**:
 4. **Never upside down against the input (decision 8.53).** Before step 3's `trace(R)`: when the
    canonical z of a candidate lies within 60 degrees of the stored z axis (|z . Z| >= 0.5), only
    candidates with `z . Z > 0` are valid --- the component keeps the input's up direction. Step 3
-   then decides among the rest. The frame report (rehearsal, tuning tables) lists every snapshot
-   whose canonical z points against stored z (`z . Z < 0`) and every axis-order change against
-   0.5, for review.
+   then decides among the rest.
 
-Recomputed when `original_function` changes (no longer on a `shape_class` change, 8.52).
+Recomputed when `original_function` changes, not on a `shape_class` change (8.52).
 
-**The frame is a transform, never a re-orientation** (user; the reason 0.5 introduced
-`pca_frame`). Stored geometry keeps the coordinates it was uploaded in, whatever produced them ---
+**The frame is a transform, never a re-orientation** (user). Stored geometry keeps the coordinates it was uploaded in, whatever produced them ---
 the DDU rubble scans stay in the robot gripper's marker plane (`capture.coordinate_system`),
 which the robot workflow needs. `frame` maps those stored coordinates to the canonical
 orientation, so the canonical orientation is always retrievable (GH `ApplyFrame`, the viewer's
@@ -1386,11 +1377,12 @@ Proxy fitting per snapshot (stage 3):
    8.47), never `capture` markers or fixtures (section 3.2.3). Residuals, deviation maps and the
    HKS sample use a seeded surface sample of this source (decisions 8.48, 8.6).
 2. Fit per spec --- **no new dependency** (decision 6.11; numpy, scipy, trimesh, shapely only):
-   - `box`: `obb` = the frame's box (stage 1), optional `lsq` refine.
+   - `box`: `obb` = the frame's box (stage 1).
    - `prism`, planar shape class: the frame's shortest axis = thickness direction; project
      points; outline via `shapely.concave_hull` (already used by the radial signature) x thickness.
+     Kept only if its p95 is at most one thickness and its rms is no worse than the box's, else `box` (8.121 d).
    - `prism`, linear shape class: `trimesh` section at mid-span across the frame's longest axis -->
-     profile polygon (shapely) x length.
+     profile polygon (shapely) x length. Kept only if its p95 is at most 5 % of the middle extent, else `box`.
    - `cylinder`: the frame's longest axis; algebraic circle fit (Kasa/Taubin) on the projected section
      inside an **in-house RANSAC loop** (`proxies/robust.py`, ~50 lines numpy, seeded RNG for
      reproducibility) --> `fit.method: ransac`, `inlier_ratio`.
@@ -1444,11 +1436,12 @@ identity: they move the context windows of section 4.1 (`after_exit`, archived c
 Unpublished evidence (draft, pending, rejected) never enters the fold, so creating, rejecting or
 hard-deleting it triggers nothing.
 
-Both also under a `--recompute` cron. Inheritance (parents) applies to the identity target only.
+Inheritance (parents) applies to the identity target only.
 
 ```
 fold(quantities, evidence, parents_of=None) -> properties
   E = evidence with status == "published" and superseded_by == null      # caller pre-filters by as-of
+      minus a discarded rebound set and a core with valid_for_strength == false
   R = [(e, r) for e in E for r in [e.summary, *e.derived]]               # every result a record carries (I7: one per quantity per record)
   for quantity q in quantities:                                           # caller passes the target's scope
     Rq = [(e, r) for (e, r) in R if r.quantity == q]
@@ -1481,10 +1474,12 @@ Lower-tier evidence is not folded but is returned by `GET /identities/{id}/prope
 
 ```
 EvidenceMethodSpec(
-  name, payload_model, source_tier, destructive, default_standard,
-  summary_quantity, summary_unit, context_time,
-  derive_summary(payload) -> summary,           # median; F/A
-  validate(payload, standard) -> list[str],     # n>=9; F/A tolerance; l/d class
+  name, label, description, version, payload_model,
+  source_tier, tier_of,                         # a constant, or a function of the payload
+  destructive, default_standard, context_time,
+  summary_quantities, summary_kind, summary_from_client, summary_optional,
+  derived_kinds,                                # the models allowed in `derived[]`
+  prepare(payload, ...) -> Prepared,            # derives (median, F/A, l/d class) and validates in one step
 )
 ```
 
@@ -1521,19 +1516,19 @@ IDs are stable (referenced throughout); I12 is kept as a tombstone.
 | I15 | `status` transitions (snapshots and evidence): `draft-->pending`, `pending-->draft` (author recall, 8.18), `pending-->published\|rejected`, `rejected-->draft` (resubmit), `published-->withdrawn` (`moderator(D)`, reason required), `withdrawn-->published` (`moderator(D)` reinstate). Hard delete only from `draft\|pending\|rejected`. Evidence additionally leaves the default set via supersession. |
 | I16 | `origin.construction_work`, `position_in_work`, `connection_types`, `detachability` non-empty => `origin.kind in {deinstallation, demolition}` (8.38). |
 | I17 | `inherited_fields` and `inherited_from` are server-maintained: never accepted from a client except `inherited_fields` additions (re-inherit). `inherited_fields != []` => `inherited_from in parent_identities`. |
-| I18 | A server-set `exit` (`recorded_by_user_id == null`, kind `split` / `merged`) exists iff the identity has >= 1 non-withdrawn child that has ever been published (a `published` or `withdrawn` snapshot); `exit.at` = the earliest such child's first `effective_from` (8.8). **For a batch** (current snapshot `quantity > 1`, section 3.1.6) the server-set `split` exists iff `remaining == 0`, with `exit.at` = the latest draw's `effective_from` (8.105). `exit.construction_work` non-null => `exit.kind == installed`. `exit.kind in {split, merged, recycled, disposed}` => `reenter` rejected. `reserved` non-empty => `exit == null`. `past_cycles` never client-writable. |
+| I18 | A server-set `exit` (`recorded_by_user_id == null`, kind `split` / `merged`) exists iff the identity has >= 1 non-withdrawn child that has ever been published (a `published` or `withdrawn` snapshot); `exit.at` = the earliest such child's first `effective_from` (8.8). **For a batch** (section 3.1.6) the server-set `split` exists iff `remaining == 0`, with `exit.at` = the latest draw's `effective_from` (8.105). `exit.construction_work` non-null => `exit.kind == installed`. `exit.kind in {split, merged, recycled, disposed}` => `reenter` rejected. `reserved` non-empty => `exit == null`. `past_cycles` never client-writable. |
 | I19 | Identity hard `DELETE` only if no snapshot or evidence of it ever reached `published` (server checks `status` history: any `published`/`withdrawn` record => 409). `?purge=1` overrides, admin only, leaves a purge stub. `withdrawn.duplicate_of` must reference a non-withdrawn identity != self (no chains: re-point to the terminal). |
 | I20 | `identity.dataset` references an existing `datasets._id`. At least one enabled user with `role == admin` exists (the last admin cannot be demoted or disabled). A dataset always has >=1 `moderator` member or is administered by admins only (allowed, warned). |
 | I21 | Frozen snapshot fields and files (section 3.2.2) of a `published` snapshot reject PUT/PATCH/DELETE (409, pointing at `/supersede`), for every role; the one exception is filling an empty `capture` field once (8.123 a). Derived fields are rejected from every client payload. A snapshot is superseded at most once; `supersedes` references a `published` snapshot of the same identity. |
 | I22 | `verification.state == accredited` => exists `performed_by` actor with `accreditation.scope contains standard.code` and (`valid_until` null or >= `observed_at`). |
 | I23 | `capture.markers` and `capture.fixtures` never satisfy I1 and are never read by a derivation (section 3.2.3). A `reinforcement_layout` record requires `position.snapshot_id` (its bar coordinates are in that snapshot's stored coordinates). |
-| I24 | Evidence `attachments[]` of a `published` record: entries are never removed or reordered; a removal sets `removed {at, by_user_id, reason}` (`moderator(D)`, reason required) and deletes the file. `sha256` is computed server-side over the stored bytes. Same rule for snapshot photos after publish (section 3.2.2). |
+| I24 | Evidence `attachments[]` of a `published` record: entries are never removed or reordered; a removal sets `removed {at, by_user_id, reason}` (`moderator(D)`, reason required) and deletes the file. `sha256` is computed server-side over the stored bytes. Photos of a published snapshot: `moderator(D)` deletes, without a tombstone (section 3.2.2). |
 | I25 | `identity.material` references an existing `materials._id`; `material_class_source == derived` => `material_class == materials[material].default_class` (recomputed when the material or its default changes); `assigned` values are never overwritten. |
 | I26 | Evidence of an unpublished identity (section 3.1.5) cannot be published (409). `created_by_user_id` is server-set on create and never changed by a client. |
 | I27 | `verification.state in {reviewed, accredited}` => `verification.by.user_id` is set, differs from `recorded_by_user_id` and from every `performed_by[].user_id`; `accredited` => `verification.note` non-empty. `self_attested` => some `performed_by[].user_id == recorded_by_user_id` (decision 8.12). |
 | I28 | No evidence is created on a withdrawn identity (409, naming `duplicate_of` if set). On an identity with a terminal `exit` (`split`, `merged`, `recycled`, `disposed`), evidence needs `observed_at <= exit.at` (8.16). |
-| I29 | `users.username` is lowercase and unique (decision 8.28); registration lowercases it and sign-in compares lowercase. |
-| I30 | Every change to an authored or server-maintained field of an identity, snapshot or evidence record writes one `change_log` entry in the same request; entries are never updated or deleted except by redaction (names blanked) and purge (section 3.8, decision 8.36). |
+| I29 | `users.username` is lowercase and unique (decision 8.28); registration lowercases it and checks the character set (section 3.7), and sign-in compares lowercase. |
+| I30 | Every change to an authored or server-maintained field of an identity, snapshot or evidence record writes one `change_log` entry in the same request (section 3.8 on a failed log write); entries are never updated or deleted except by redaction (names blanked) and purge (section 3.8, decision 8.36). |
 | I31 | `origin.planned == true` => `origin.kind in {deinstallation, demolition}`; while planned, `exit.kind` is `recycled`, `disposed` or `lost` if set (8.104). |
 | I32 | Quantity and batches (8.105, 8.110, 8.115): every later snapshot of **any** identity keeps v0's `quantity`; a correction may change it, but never below the sum of the published drawn children; `remaining >= 0` always (the draw check is atomic). A merge child never has a batch among its parents. While a batch is reserved, only the reserving user or `moderator(D)` draws from it. |
 
@@ -1542,8 +1537,7 @@ IDs are stable (referenced throughout); I12 is kept as a tombstone.
 ## 6. Type x representation matrix
 
 Rows are `shape_class`. "Primary proxy" = what stage 3 fits by default from a mesh or point
-cloud. Descriptors follow existing applicability plus the new `applicable_shape_classes`.
-Reviewed against 6.14 (decision 7.10):
+cloud. The descriptors are computed for every class (decision 7.10):
 
 - **Any class accepts any source** --- mesh, point cloud, or an authored primitive (the web
   wizard's L x W x H box, a GH extrusion). The class is derived *after* upload, so it cannot gate
@@ -1557,37 +1551,52 @@ Reviewed against 6.14 (decision 7.10):
 |---|---|---|---|---|---|
 | **linear** | `cylinder` if the mid-span section is circular (RANSAC inlier >= 0.9); else `prism` from the mid-span section if its residual is within tolerance; else `box` | ransac (cylinder), section + lsq (prism), obb (box) | n sides + 2 caps; lateral unroll for cylinder | scores, radial (frame centre-plane section, no rest align), HKS | rebound, core, cover, UPV, reinforcement layout |
 | **planar** | `prism` (outline x thickness) | frame thickness + `shapely.concave_hull` outline (6.11) | top, bottom, n sides | scores, radial (silhouette, rest-aligned), HKS | rebound, core (slabs), visual, reinforcement layout |
-| **block** | `box` | obb (+ lsq refine) | 6 faces | scores, HKS | rebound, mass, density |
-| **irregular** | `hull` | hull | single spherical concavity map | scores, HKS, `sas_vectors` (dataset-specific, kept) | mass, density, visual |
-| **composite** (assigned only, I4) | `box` of the whole | obb | 6 faces | scores on the whole | any |
+| **block** | `box` | obb | 6 faces | scores, radial, HKS | rebound, mass, density |
+| **irregular** | `hull` | hull | single spherical concavity map | scores, radial, HKS | mass, density, visual |
+| **composite** (assigned only, I4) | `box` of the whole | obb | 6 faces | scores, radial, HKS on the whole | any |
 
-Composite `part` proxies drawn by hand have no entry surface in 0.6 (neither web nor GH bridge)
---> later.
+"Radial" is the silhouette, rest-aligned, for the planar class and the centre-plane section, not aligned, for
+every other class. `descriptors.sas_vectors`, where stored, is kept and never computed.
+
+Composite `part` proxies are a schema slot: no stage fits them, and neither the web nor Grasshopper enters them.
 
 **Variable resolution** --- global detail levels (8.23): preview, reduced, original; the
 proxy is the "container" (Bernhard's term) with `fit.source` as the link to the original. Local
-relevance is expressed by `proxies[].regions[]` (section 3.2.1): a **schema slot only** in this release
+relevance is expressed by `proxies[].regions[]` (section 3.2.1): a **schema slot only**
 --- authored or later derived, consumed by nothing yet. The viewer and GH keep fetching global
-LODs. An adaptive remesh from proxy + deviation maps driven by regions is a later subproject.
+LODs. An adaptive remesh from proxy + deviation maps driven by regions is not built.
 
 ---
 
 ## 7. API surface
 
-Unchanged routes are not listed. Permissions are the section 7.0 table; `D` = the target's dataset.
-`consumed_filter=active|consumed|all` becomes `circulation=active|exited|all` (default `active` =
-`exit == null`), plus `?exit_kind=`. `type` query params become `original_function`;
-`shape_class`, `material`, `material_class` and `dataset` are filters everywhere `type` was
-accepted; list endpoints apply the visibility rule (section 3.6) and hide withdrawn identities unless
-`?include=withdrawn`. `condition` filters and
-sort keys are removed; `UpdateComponentSnapshotModel.condition` is removed; the frontend's
-`conditionBadgeClass` / `conditionLabel` read from the fold instead (badge rule section 2.6; label 0
-"unusable as is").
+The routes of the data model; the full list is `/openapi.json`. Permissions are the section 7.0 table; `D` = the
+target's dataset. Not listed below: the snapshot file routes (preview, photos, meshes, point clouds), the access tokens
+and the OAuth server (8.167, 8.168), `/mcp`, the id transmission, `/vocab`, `/schema/*`, `/version` and `/health`.
+
+Rules for every route:
+
+- 401, 403, 404 and 410 are decided in one place (`api/access.py` over `permissions.py`, 8.158).
+- While the backend is read-only, every request other than GET, HEAD and OPTIONS answers 503, the sign-in excepted
+  (8.154).
+- The snapshot file routes answer `Cache-Control: private, max-age=300`, `Vary: Authorization` and an `ETag` (8.200).
+
+**Component lists.** `GET /identities`, with `/count`, `/map`, `/locations` and `/stats`, share these filters:
+`original_function`, `material`, `material_class`, `dataset`, `shape_class`, `complexity`, `fragment`, `reserved`, `status`,
+`circulation=active|in_place|deinstalled|exited|all` (default `active` = `exit == null`), `exit_kind`,
+`include_withdrawn`, the extents `bbx_min_*` / `bbx_max_*`, the text search `q`, `evidence_method` (8.177), the dimension
+search `fit_mode`, `fit_size`, `fit_tol` (8.169) and the near search `near_lat`, `near_lon`, `near_layer`,
+`radius_km` (8.170). `GET /identities` also sorts by `volume`, `match` and `distance` (8.173). Every list applies the
+visibility rule (section 3.6). `GET /identities/{id}/similar`, `/children` and `/provenance` read the relatives of one
+component. Where a condition badge is shown it reads the fold (section 2.6; label 0 "unusable as is").
+
+A component read may carry `has_open_snapshot` (8.195), and `?expand=shallow` also answers for a component without a
+current snapshot (8.202).
 
 ### 7.0 Permissions (decision 6.5)
 
-Enforced **only** on the backend, by one dependency `require_dataset_role(dataset_of(target),
-role)`; the frontend merely hides controls. `admin` passes every check. D = the target's dataset
+Enforced **only** on the backend, by the rules in `permissions.py`, which `api/access.py` applies; the frontend merely
+hides controls. `admin` passes every check except the two of evidence verification (8.12). D = the target's dataset
 (identity --> `dataset`; snapshot / evidence --> their identity's). "Author" = `added_by_user_id` /
 `recorded_by_user_id`.
 
@@ -1599,7 +1608,8 @@ role)`; the frontend merely hides controls. `admin` passes every check. D = the 
 | create identity in D, snapshot, evidence | `contributor(D)`; a child also needs read access to each parent (8.8) |
 | submit `draft --> pending`; recall `pending --> draft` (8.18); resubmit `rejected --> draft` | author |
 | edit an unpublished record (fields, files, photos, attachments) | draft: author or `moderator(D)`; pending: `moderator(D)`; rejected: nobody (8.18) |
-| upload / replace / delete geometry files and photos | as "edit an unpublished record", **only while the snapshot is not `published`** (freeze rules: decision 6.6) |
+| upload / replace / delete geometry files | as "edit an unpublished record", **only while the snapshot is not `published`** (freeze rules: decision 6.6) |
+| snapshot photos | unpublished: as "edit an unpublished record"; published: `contributor(D)` or `moderator(D)` adds, `moderator(D)` deletes (section 3.2.2) |
 | evidence attachments | unpublished record: as "edit an unpublished record"; published: `contributor(D)` or `moderator(D)` adds, `moderator(D)` removes with reason, tombstone entry kept (decision 7.3) |
 | publish / reject / withdraw / reinstate (snapshot, evidence) | `moderator(D)`; publishing a child's **first** snapshot also ends its parents (split / merge, 8.8), so it needs `moderator` of every parent's dataset as well --- otherwise it waits in that dataset's queue |
 | promote `current_snapshot_id`; `effective_from`, `shape_class` overrides; recompute a snapshot's derived fields | `moderator(D)` |
@@ -1608,11 +1618,11 @@ role)`; the frontend merely hides controls. `admin` passes every check. D = the 
 | `deinstall`, `undo-deinstall` (8.104) | `moderator(D)` |
 | draw from a batch (8.105) | as "create identity"; while the batch is reserved only the reserving user or `moderator(D)` (8.110) |
 | move identity D1 --> D2 (8.191) | `moderator(D1) and moderator(D2)`; refused while a snapshot or record of it is draft or pending; a public identity into an unreviewed dataset only as `admin` |
-| reserve, `reenter`, undo `exit`, `deinstall`, `undo-deinstall`, add a photo or an attachment on a withdrawn identity, snapshot or record (8.190) | nobody: 409 "The component is withdrawn."; a moderator reinstates first |
+| on a withdrawn identity, snapshot or record: reserve, `exit`, undo `exit`, `reenter`, `deinstall`, `undo-deinstall`; submit, publish, promote, reinstate or correct a snapshot; reinstate or verify evidence; add a photo or an attachment (8.190) | nobody: 409 "The component is withdrawn."; a moderator reinstates first |
 | set evidence `verification` | `self_attested` / back to `unverified`: the recorder, unless a reviewer set the state; `reviewed` / `accredited` / any downgrade: `reviewer(D)` or `admin`, never the recorder or a `performed_by` user (8.12, I27) |
-| supersede published evidence | `contributor(D)` (new record enters `pending`) |
+| supersede a published snapshot or evidence record | `contributor(D)`; a corrected snapshot starts as `draft`, a corrected record as `pending` |
 | reserve | any authenticated user who can read the component, while it is not reserved |
-| release | the reserving user, or `moderator(D)` (as 0.5) |
+| release | the reserving user, or `moderator(D)` |
 | manage D's members, D's `visibility` / `name` / `description` | `moderator(D)` |
 | invite a user (8.14); add a member by exact email (8.20) | `admin` (any dataset, or none); `moderator(D)` (into D only) |
 | search users (8.20) | `admin` |
@@ -1622,26 +1632,26 @@ role)`; the frontend merely hides controls. `admin` passes every check. D = the 
 | set `reviewed` on a dataset (8.139) | `admin` |
 | fill the empty `document` fields of a published reinforcement layout (8.142 b) | `moderator(D)`; change-logged, once per field |
 | add / remove attachments of a pending correction (8.142 a) | its author (and, as for any unpublished record, `moderator(D)`) |
-| users; logs; `?purge=1`; actor redaction | `admin` |
+| users; materials; mail templates; all access tokens; logs; `?purge=1`; actor redaction | `admin` |
 
 ### 7.1 Snapshots
 
 ```
-POST   /identities/{id}/snapshots                  contributor(D): always creates status draft (immediate-promote branch removed)
+POST   /identities/{id}/snapshots                  contributor(D): always creates status draft
 POST   /snapshots/{sid}/supersede                  contributor(D): body = corrected snapshot; inherits effective_from (section 3.2.2)
-POST   /snapshots/{sid}/submit                     author: draft --> pending      (replaces implicit pending on create); ?publish=1&promote=1 for moderators
+POST   /snapshots/{sid}/submit                     author: draft --> pending, for every role (8.120)
 POST   /snapshots/{sid}/recall                     author: pending --> draft (8.18)
 POST   /snapshots/{sid}/resubmit                   author: rejected --> draft (I15; one in flight, I3b)
-POST   /snapshots/{sid}/publish                    moderator(D): pending --> published (+ ?promote=1 to set current_snapshot_id; replaces /validate)
-POST   /snapshots/{sid}/reject                     moderator(D): pending --> rejected (+ reason; replaces DELETE-as-reject)
+POST   /snapshots/{sid}/publish                    moderator(D): pending --> published (+ ?promote=1 to set current_snapshot_id)
+POST   /snapshots/{sid}/reject                     moderator(D): pending --> rejected (+ reason)
 POST   /snapshots/{sid}/promote                    moderator(D): set current_snapshot_id to this published, non-superseded snapshot
 POST   /snapshots/{sid}/withdraw                   moderator(D): published --> withdrawn (+ reason, replacement_id?); the current one falls back to replacement_id, else the latest live one (published, non-superseded), else null (section 3.1.4, 8.17)
 POST   /snapshots/{sid}/reinstate                  moderator(D): withdrawn --> published
 DELETE /snapshots/{sid}                            author or moderator(D), only draft|pending|rejected (hard delete + files)
-GET    /snapshots/pending                          moderation queue (replaces /pending-validation), filtered to the caller's moderated datasets
+GET    /snapshots/pending                          moderation queue, filtered to the caller's moderated datasets
 PATCH  /snapshots/{sid}                           per-field permission (section 3.2.2): draft --> author / moderator(D), pending --> moderator(D), everything but derived fields;
                                                   published --> moderator(D): mutable metadata, effective_from(+precision), shape_class / complexity override;
-                                                  frozen field on a published snapshot --> 409 pointing at /supersede. Replaces PATCH /identities/{id}/current-snapshot
+                                                  frozen field on a published snapshot --> 409 pointing at /supersede
 GET    /snapshots/{sid}/proxies/{i}/faces/{face}   deviation map PNG (16-bit RGB, decision 8.49); same visibility as the snapshot
 GET    /snapshots/{sid}/proxies/{i}/mesh           the proxy as PLY / OBJ in stored coordinates (every primitive)
 GET    /snapshots/{sid}/capture/fixtures/{i}.ply   fixture mesh (section 3.2.3); visibility of the snapshot
@@ -1651,19 +1661,19 @@ POST   /geometry/results/{sid}                     admin: a worker's derived fie
 GET    /geometry/failed                            admin: snapshots with a failed frame / class / proxy stage, stage and stored error text (decisions 8.60, 8.61); web /admin/geometry
 GET    /identities/{id}/snapshots                  snapshot list; each row carries `geometry_failed` (a frame, class or proxy stage failed --- a flag, never the text; 8.60)
 GET    /identities/{id}/changes                    member(D) / admin: change_log entries of the identity, its snapshots and evidence (section 3.8)
-GET    /identities/{id}?as_of=<date>               the record as of a date (section 3.8); same for /snapshots/{sid}, /evidence/{eid}
+GET    /identities/{id}?as_of=<date>               the record as of a date (section 3.8); same for /evidence/{eid}
 GET    /identities/{id}/timeline                   merged: past_cycles, origin, deinstalled (8.104), snapshot states + corrections, evidence, exit
 POST   /identities                                 contributor(D), + read access to each parent and the cut rules of 8.34: identity + v0 draft; a child
                                                   inherits every unit it does not state (section 3.1.2); a merge whose parents disagree on material /
-                                                  original_function needs them stated (422). Replaces the 0.5 create.
+                                                  original_function needs them stated (422).
                                                   A child whose only parent is a batch is a **draw** (8.105): `quantity` <= `remaining`,
                                                   else 409, checked at create and at first publish; while the batch is reserved only
                                                   the reserving user or moderator(D); a merge with a batch among its parents: 409 (8.110)
 POST   /identities/{id}/deinstall                  moderator(D); body {at, at_precision, method?, performed_by?, notes?, kind?}; planned --> false;
                                                   propagates like a parent PATCH of `origin` to descendants that still inherit it (8.110)
 POST   /identities/{id}/undo-deinstall             moderator(D); planned --> true while nothing is dated after `at` (else 409); propagates the same way
-POST   /identities/{id}/exit                       moderator(D); body = exit block (replaces POST /consume); `merged` is server-only
-DELETE /identities/{id}/exit                       moderator(D); undo a mistaken exit (replaces /unconsume); not for server-set split/merge while children exist
+POST   /identities/{id}/exit                       moderator(D); body = exit block; `merged` is server-only
+DELETE /identities/{id}/exit                       moderator(D); undo a mistaken exit; not for server-set split/merge while children exist
 POST   /identities/{id}/reenter                    moderator(D); body = new origin; archives {origin, exit} to past_cycles (section 3.1.3)
 POST   /identities/{id}/withdraw                   moderator(D); body = {reason, duplicate_of?} (section 3.1.4)
 POST   /identities/{id}/reinstate                  moderator(D); clears `withdrawn`
@@ -1681,29 +1691,29 @@ GET    /identities/{id}/evidence                   ?method= ?tier= ?quantity= ?s
 GET    /identities/{id}/properties                 identity block + outranked_evidence_ids; ?as_of=<iso> recomputes identity-scoped quantities over a time window (computed, not stored)
 GET    /snapshots/{sid}/properties                 snapshot block (materialized as-of fold)
 GET    /evidence/{eid}                             ?include=context; ETag/304
-PATCH  /evidence/{eid}                             draft: author / moderator(D); pending: moderator(D) (all fields); after publish moderator(D) (`notes`, `position.description` only, I13)
+PATCH  /evidence/{eid}                             draft: author / moderator(D); pending: moderator(D) (all fields); after publish moderator(D) (`notes`, `position.description` only, I13; and once the empty `document` fields of a reinforcement layout, 8.142 b)
 DELETE /evidence/{eid}                             author or moderator(D), only in draft|pending|rejected (hard delete); published --> /withdraw (6.4)
 POST   /evidence/{eid}/withdraw                    moderator(D): published --> withdrawn (+ reason); /reinstate reverses
 POST   /evidence/{eid}/submit                      author: draft --> pending
 POST   /evidence/{eid}/recall                      author: pending --> draft (8.18)
+POST   /evidence/{eid}/resubmit                    author: rejected --> draft (I15)
 POST   /evidence/{eid}/publish                     moderator(D): pending --> published; freezes; recomputes properties
 POST   /evidence/{eid}/reject                      moderator(D): pending --> rejected (+ reason)
 POST   /evidence/{eid}/supersede                   contributor(D): body = full new record; server links supersedes/superseded_by on publish; new record enters as pending; 409 if a correction of eid is already open (I14)
 PUT    /evidence/{eid}/verification                recorder (self_attested) | reviewer(D), four eyes (8.12): set state/note; server sets by/at; I22, I27 checked; recomputes properties
-GET    /evidence                                   cross-catalog; ?dataset= ?method= ?quantity= ?min= ?max= ?status= ?verification=
-                                                  ?recorded_by=me ?order=newest|oldest ?limit= (repeat-from-my-last-record, 7.6; decision 8.83)
+GET    /evidence                                   cross-catalog; ?dataset= ?method= ?tier= ?quantity= ?min= ?max= ?status= ?verification=
+                                                  ?recorded_by=me ?order=newest|oldest ?limit= ?skip= (repeat-from-my-last-record, 7.6; decision 8.83)
 GET    /evidence/pending                           moderation queue, filtered to the caller's moderated datasets
 GET    /evidence/methods                           registry introspection
+GET    /evidence/quantities                        the quantity vocabulary
 POST   /evidence/attachments                       multipart: one file + record_ids[] --- attaches one upload to several records (one stored copy per record, 7.3); max 25 MB per file, else 413 (8.82)
 GET    /evidence/{eid}/attachments[/{index}]       list: visibility of the record; download: signed in + visibility of the record (anonymous --> 401, 8.13)
 DELETE /evidence/{eid}/attachments/{index}         unpublished: author; published: moderator(D) + reason --> tombstone entry, file deleted
 GET    /schema/evidence  /schema/create-evidence   codegen
 ```
 
-Passport (`GET /identities/{id}/compose`) gains `identity.properties` (it is on the identity
-document anyway) and an opt-in `?include=evidence`. Its shape follows this spec with no 0.5
-aliases (section 8.0); 0.5 UserObjects are stopped by the client header (section 7.4) instead of being left to
-misread it.
+The passport (`GET /identities/{id}/compose`) includes `identity.properties`; the evidence is opt-in with
+`?include=evidence`.
 
 ### 7.3 Public access
 
@@ -1713,7 +1723,7 @@ and authorities, Art 76(2)(e); levels of access, Art 76(2)(f); personal data, Ar
 Photos served to anyone are EXIF-stripped at upload (section 3.5, decision 7.13). **Evidence
 attachment files are never served anonymously** (decision 8.13): the public tier lists them
 (`media_type`, `size`, `sha256`, `uploaded_at`) with "sign in to download", so a holder of a copy
-can still check it against the checksum. Snapshot photos stay public. The upload control notes
+can still check it against the checksum. Snapshot photos are public only where the component is (`is_public`, 8.125 a). The upload control notes
 that private persons, faces and number plates must be redacted before upload; nothing scans
 file content.
 
@@ -1730,8 +1740,9 @@ Decision 8.11:
 | anonymous GET / HEAD | optional --- the `/id/{uuid}` resolver, public components, curl / Python readers |
 | a known client below its minimum | **426**, always |
 
-Exempt: CORS preflight (`OPTIONS`), `/ghinterface/*` (the updater), `/docs`, `/redoc`,
-`/openapi.json`, `/health*`, `/version`. The web frontend sets the header in its API client (server- and browser-side). The
+Exempt: CORS preflight (`OPTIONS`), `/ghinterface/*` (the updater), `/auth/token`, `/auth/token-check`, `/mcp`, the paths
+of the OAuth server (`/.well-known/`, `/register`, `/authorize`, `/token`, `/revoke`), `/docs`, `/redoc`,
+`/openapi.json`, `/health*`, `/version` (`EXEMPT_PREFIXES` in `client_header.py`). The web frontend sets the header in its API client (server- and browser-side). The
 header is logged per request; it is identification for compatibility, **not** authentication.
 
 ### 7.5 Identifier resolution (decision 6.9)
@@ -1782,7 +1793,7 @@ form takes photos **per observation** (decision 7.4): each fanned-out record get
 for its observation; a photo showing several findings is attached to each. Inspection photos
 document a finding and belong to the evidence record; **snapshot photos** stay a general
 impression of the component, independent of its geometric representation. The camera / gallery
-capture of the add-component wizard is reused.
+capture is the one of the snapshot form.
 
 **Position (decision 8.43).** `kind: none` + `description` is always enough (section 3.3.2);
 optionally the user picks a point on the 3D viewer (tap or click), which sets
@@ -1797,24 +1808,23 @@ viewer warns when a point falls closer to an edge than `min_edge_distance_mm`.
 
 **Snapshots (decisions 7.5, 8.87).** One snapshot form with four modes --- steps details -->
 size (an authored box from L x W x H) --> photos --> optional visual inspection (7.9, new
-component only) --> submit; it replaces the 0.5 add-component wizard (reused parts: photo
-capture, location, dimension inputs) --- reached from four places:
+component only) --> submit --- reached from four places:
 
 | entry point | reached from | creates |
 |---|---|---|
 | new component | scan an unused tag (`/id/{uuid}`, section 7.5); `/add-component` | identity + v0 |
 | cut from ... | scan an unused tag, then the parent's tag(s); "Cut a component from it" on the parent's page | child identity; server inherits (section 3.1.2); publishing its v0 sets the parents' `exit` split / merged (section 3.1.3, 8.8) |
 | new snapshot | component page | next number, `effective_from` = now unless set; only for a changed **shape** --- damage without shape change is evidence |
-| correct | a published snapshot | superseding snapshot (section 3.2.2), prefilled, geometry kept unless dimensions are re-entered, same `effective_from` |
+| correct | a published snapshot | superseding snapshot (section 3.2.2), prefilled, geometry kept unless dimensions are re-entered, same `effective_from`; in the web only for an authored box, a wrong scan is corrected from Grasshopper (8.91 a) |
 
-All four: `draft` --> photos --> `submit`; for a moderator, submit also publishes and promotes
-(`?publish=1&promote=1`). The 0.5 edit form keeps only mutable metadata (`name`, `notes`,
-`location`, `color`). **Deferred, planned:** mesh / point-cloud upload from the web (open: own
+All four: `draft` --> photos --> `submit`; publishing is a separate act (8.120). *Edit details* changes in place what is
+not frozen: the mutable metadata with the photo credit, `effective_from`, the empty `capture` fields, `capture.notes`
+and the Public switch (8.123, 8.128, 8.131). **Deferred, planned:** mesh / point-cloud upload from the web (open: own
 scanning app or import; source apps and formats; server-side processing of uploads).
 
-Not in 0.6: spreadsheet-style entry sheet, CSV / lab-report import, GH evidence
-components (one exception: `ReinforcementLayout` + generic `AddEvidence`, decision 7.8). There is no campaign entity (decision 7.2): the study is the dataset, the occasion is
-stated by each record.
+Not built: a spreadsheet-style entry sheet, a CSV / lab-report import, and Grasshopper components for evidence other than
+the reinforcement layout (`ReinforcementLayout`, `AddEvidence`, `FetchReinforcementLayout`; decision 7.8). There is no
+campaign entity (decision 7.2): the study is the dataset, the occasion is stated by each record.
 
 ### 7.7 Datasets, materials, administration (decisions 6.4, 6.5, 6.10)
 
@@ -1823,11 +1833,11 @@ GET    /datasets                                   datasets the caller can see (
 POST   /datasets                                   signed in, verified e-mail (8.139); body = {name, description, visibility (default members)}; the slug comes from the name, the creator is moderator + contributor, the dataset starts reviewed: false; admin: body may carry the slug `id`, the dataset is reviewed and has no members; 403 beyond CSC_MAX_DATASETS_PER_USER
 PATCH  /datasets/{did}                             moderator(D): name, description, visibility (_id immutable; `catalog` needs reviewed); admin: + reviewed
 DELETE /datasets/{did}                             moderator(D) | admin: only while D holds no identity (409 + count), revokes open invitations --> {deleted, revoked_invitations} (8.139)
-GET    /users/me                                   the caller: username, full_name, email, role, memberships, moderated_datasets, profile (organization, organization_ror, orcid, default_role)
-PATCH  /users/me                                   the caller: full_name, organization, organization_ror, orcid, default_role; 422 names a bad field (8.133)
+GET    /users/me                                   the caller: username, full_name, email, role, memberships, moderated_datasets, profile (organization, organization_ror, organization_url, orcid, default_role)
+PATCH  /users/me                                   the caller: full_name, organization, organization_ror, organization_url, orcid, default_role; 422 names a bad field (8.133)
 PUT    /datasets/{did}/members/{user_id}           moderator(D): body = {roles: [...]}; empty set = remove; the last moderator cannot be removed or demoted (409, except by an admin)
 POST   /datasets/{did}/public                      moderator(D): body = {is_public, dry_run?}; every published, not withdrawn component of D public / private; --> {changed, skipped} (8.131); all components are validated first, one that fails stops the call with a 422 that names it (nothing written); refused 409 on a dataset that is not reviewed (8.139)
-POST   /datasets/{did}/members                     moderator(D): body = {email, roles}; exact match --> added + notified, no account --> invitation (8.20)
+POST   /datasets/{did}/members                     moderator(D): body = {email, roles}; exact match --> added + notified, else an invitation (8.20); in an unreviewed dataset always an invitation (8.144 b)
 GET    /users/search?q=                            admin: prefix search over username, name, email (member editor lookup, 8.20)
 GET    /users                                      admin: + memberships per user; ?q= ?dataset= ?dataset_role= ?no_dataset=1 ?role= ?state=enabled|disabled|unverified ?invited=1 (8.21)
 PATCH  /identities/{id}                            moderator(D) for metadata; `dataset` changes only through POST /identities/{id}/move (8.191)
@@ -1840,20 +1850,25 @@ POST   /actors/redact                              admin; GDPR redaction (sectio
 POST   /invitations                                admin | moderator(D): body = {emails: [...], dataset?, roles[], expires_days?}; mails one code per address (8.14)
 GET    /invitations                                admin: all; moderator(D): D's; ?status=open|used|expired|revoked
 DELETE /invitations/{iid}                          revoke while unused
-POST   /auth/register                              body + code? --- open domain: as 0.5; otherwise the code must match an open invitation for that email
+POST   /invitations/{iid}/resend                   a new code by mail
+POST   /invitations/preview | /accept              signed in with the invited address: what it offers; join (8.144 b)
+GET    /datasets/{did}                             one dataset, with the caller's roles
+PATCH  /users/{id}                                 admin: role, enabled or disabled
+GET    /admin/mail-templates                       admin: the mails as previews; POST .../{kind}/test sends one
+POST   /auth/register                              body + code? --- open domain: a verification mail; otherwise the code must match an open invitation for that email
 POST   /auth/password-reset                        anonymous: body {email}; always 202, mails a single-use token (8.124)
 POST   /auth/password-reset/confirm                anonymous: body {token, new_password}; sets password_changed_at (8.124)
 ```
 
-The `/admin` web area gains dataset CRUD and a per-dataset member / role editor (decision 6.5),
-the materials list, and invitations (8.14; also from the member editor).
+The `/admin` web area: validation, review, datasets with the member and role editor, users and invitations, materials,
+geometry, mail templates, access tokens and logs.
 
-### 7.8 Exports (decisions 8.39, 8.44, 8.103; plan P10, before the cutover)
+### 7.8 Exports (decisions 8.39, 8.44, 8.103)
 
 ```
 GET    /context/v1.jsonld                          public: the JSON-LD context (SOSA/SSN, PROV-O, BOT, QUDT, IFC, bSDD)
 GET    /identities/{id}/compose?format=jsonld      the passport as JSON-LD: the same JSON plus @context, @id, @type
-GET    /identities/{id}/export/cero                CERO (Turtle; ?format=jsonld): one value per CERO property
+GET    /identities/{id}/export/cero                CERO (Turtle; ?format=jsonld): one value per CERO property; concrete and autoclaved aerated concrete only, else 409 (8.116 d)
 GET    /identities/{id}/export/pdf                 the human-readable passport summary (DIN SPEC 91484 section 8)
 ```
 
@@ -1931,111 +1946,13 @@ the component read (401 / 403 / 404 as there). Only projections of the documents
 
 ## 8. Migration from 0.5
 
-### 8.0 Release path (decision 6.7)
+Ran at the cutover to 0.6.0.0 (2026-10-09). The release path, the steps and the origin mapping are kept in
+`archive/MIGRATION_0.6.md`; the code is `apps/catalog/migration06/`.
 
-| release | branch | contents |
-|---|---|---|
-| **0.5.1.0** | `v-0.5.1.0` | (a) backend logs `X-CSC-Client` (does not enforce); every GH UserObject sends `gh-userobjects/0.5.1.0`; shipped through `CSC_Update`. Purpose: at cutover, old clients are identifiable and stoppable. (b) **Runtime bump Python 3.9.18 --> 3.13** on Uberspace 7 (decision 6.12), isolated from any data-model change: new venv, `csc_env.yml`, README cron lines `python3.9` --> `python3.13`, `requirements.txt` + `constraints.txt` pinning the **glibc-2.17 ceiling** (`numpy<2.3`, `scipy<1.17`, `scikit-learn<1.8`, `robust-laplacian<1.1`; comment explains U7 = CentOS 7, newer wheels are manylinux_2_28). (c) photo-metadata strip at upload + cleanup of stored photos (7.13, step 14). (d) release + deploy pipeline: one version, tag-driven release, approval-gated deploy (8.5). **Released 2026-09-28.** |
-| **0.6.0.0** | `v-0.6.0.0` | this spec in backend + web frontend; header **enforced** (section 7.4); **GH bridge**: the UserObjects adapted to the new model with minimal workflow change (`type` input --> `original_function`, extrusion input --> authored prism proxy, salvage inputs --> `origin`, no client-side consume after split, create-as-draft + submit, header `gh-userobjects/0.6.0.0`). **Builder components** (decision 7.6): `Actor`, `Origin`, `IdentityMetadata`, `SnapshotMetadata` each output a JSON fragment of the API payload; `CreateComponentIdentity` / `CreateComponentSnapshot` take ID, dataset, metadata objects, geometry (+ parents) --- ~8 inputs instead of 22 / 16 --- and no longer compute PCA or reduce meshes (6.14). `MarkerPoints` and `Reinforcements` inputs removed (7.7, 7.8); **one evidence path**: `ReinforcementLayout` builder + generic `AddEvidence` (7.8). |
-| after 0.6 | --- | full GH interface rebuild (Python or C# `.gha`), designed separately. |
-| after 0.6 | --- | **Uberspace 8** (Arch, systemd) once out of public beta: lifts the constraints pins; supervisord `.ini` --> systemd units. MongoDB is on Atlas, unaffected. Infrastructure item, not in this spec. |
+## 9. Decided questions
 
-**No field aliases** survive into 0.6 (`type`, `extrusions`, `validated`, `consumed_at`,
-`salvage_*`, `condition`): each would be semantically wrong under the new model, not merely
-old. **`pca_frame` is renamed `frame`** (decision 7.10): the algorithm is no longer PCA, so the
-old name would be wrong; `bbx` keeps its name (extents along the frame); `bbx_origin` (= `frame.o`)
-is dropped. GH `ApplyPCAFrame` becomes `ApplyFrame`.
-
-**Cutover:** 0.5.1.0 runs in production while 0.6 is built against migrated copies of the dumps.
-At cutover the scripts below run on the then-current production dump; their
-abort-on-unclassifiable guards catch drift since 260916. Minimum client version is set to
-`0.6.0.0` in the same deploy.
-
-### 8.1 Scripts
-
-Every step is a function in `apps/catalog/migration06/steps.py` (the pure mappings in
-`mappings.py`, unit-tested), run through **one command**,
-`scripts/db_maintenance/migrate_06.py --all | --steps 1,1b,... | --list [--dry-run]`; the
-script names in the table are the steps' titles. Each step is idempotent (it selects only
-documents still in the 0.5 shape), validates what it builds against the 0.6 models, and writes
-nothing when a guard aborts. All run at cutover (section 8.0) on the then-current dump, **in the
-order of this table** (`run`); `after` names the steps whose output a step reads. Step IDs are
-stable names (the decision log cites them), not the order. Step 14 may also run on 0.5 once
-its upload pipeline strips EXIF (done in 0.5.1.0); 11b runs after cutover. **Rehearsal:**
-`invoke rehearse --dump 260916 [--assets <asset folder>]` --- throwaway `mongod`, all steps,
-a second run that must change nothing, `check_invariants`, per-dataset report; the spec's
-260916 numbers are asserted by `tests/api/test_migration06_dump.py` (`CSC_DUMP_DIR`).
-**Rehearsed 2026-09-30 on 260916: 0 invariant errors** (7 warnings: no dataset has a moderator
-until memberships are assigned), idempotent, 70 fixture files.
-
-| run | step | script | after | what |
-|---|---|---|---|---|
-| 0 | 11a | (in `migrate_06.py`) | --- | rename 0.5 dataset slugs before anything reads them (decision 8.24): `sas_cita_scans` --> `beyond_debris` ("Beyond Debris"). A `datasets` document made under the old slug moves to the new one. 260916: 71 identities. Steps 9b, 10 and 11 read the new slugs. |
-| 1 | 1 | `migrate_add_snapshot_effective_from.py` | --- | `effective_from` by the 8.10 default --- v0: `origin.at` + precision when known (Corian 2022-10-26 day, ZirKuS 2024-07-24 day for all 16, `schoenes_neues_feld` 2026-05-19 day; children: their `created`), else the robot scan's time (`attributes.3d_scan_metadata.created_utc`, the 70 `ddu_build_with_debris` stones), else `created` (`exact`); v1+: `created` (`exact`). Computes `origin.at` with step 10's mapping function (step 10 writes and drops the 0.5 fields later), so the run order is unchanged. 260916: 4 identities have a v1; `created` is monotonic in `version` for all of them --- the script asserts that and aborts otherwise. |
-| 2 | 1b | `migrate_snapshot_validated_to_status.py` | 1 | `validated: true --> status: published`; `false --> pending`; drop `validated`. Rejected 0.5 snapshots were deleted, so none map to `rejected`. |
-| 3 | 1c | `migrate_init_06_fields.py` | 1b | initialise every new field to its empty value so no reader meets a missing key: snapshots `supersedes` / `superseded_by` / `status_changed_*` = null, `capture` = null, `effective_from_precision` from step 1; identities `withdrawn` = null, `past_cycles` = [], `properties` = {}; later steps overwrite where they have data. Identities: `created_by_user_id` = their v0 `added_by_user_id` (8.9) Nulls in list / dict fields become empty, as the 0.6 models expect (found by `check_invariants.py` on 260916): `geometry.meshes` null on 531 snapshots and `geometry.point_clouds` on 700 --> `[]`, `mesh_ply_resolutions` null on 532 --> `{}`, `manufactured_precision` null on 6 identities --> `unknown`. |
-| 4 | 9 | `migrate_drop_snapshot_fields.py` | --- | `$unset` `processes` (empty in all 701) and `assembly` (false in all 701) --- 6.13; `virtual` (false in all 701) --- 7.12; `iframe` (always identity) --- 7.11. Aborts if any snapshot has `virtual: true`. |
-| 5 | 2 | `migrate_rename_measurements_collection.py` | --- | drop the empty `component_measurements`; bind `component_evidence`. |
-| 6 | 11 | `migrate_datasets_collection.py` | --- | create the 7 `datasets` docs from distinct `identity.dataset` values, `members: []`; `beyond_debris` gets its description (8.25). Visibility: `catalog` for `mineral_composite_panels`, `beyond_debris`, `ddu_build_with_debris`, `ddu_aggregations`; `members` for `dbu_zirkus`, `schoenes_neues_feld`, `spa_example_data`. `admin` stays global admin. Memberships are **not** migrated --- step 11b adds owners, the two moderators and per-dataset members (8.25, 8.26); everything else is assigned by admin through the extended user-administration frontend (deliverable: dataset CRUD + per-dataset member/role editor under `/admin`). |
-| 7 | 12 | `migrate_material_vocab.py` | --- | seed `materials` (section 2.10); map `corian --> mineral_composite` + `trade_name: "Corian"`, `concrete --> concrete`, `brick --> fired_clay`, `aerated-concrete --> autoclaved_aerated_concrete`, `asphalt --> asphalt`, `steel --> steel`, `wood --> timber`; derive `material_class` (`derived`). Aborts on any unmapped value. Runs before 10b (inheritance compares `material`/`trade_name`). |
-| 8 | 3 | `migrate_type_to_original_function.py` | --- | `panel-->IfcPlate`, `beam-->IfcBeam`, `column-->IfcColumn`, `slab-->IfcSlab`, `brick-->IfcBuildingElementPart` (6.13; no 0.5 identity uses it), `pipe-->IfcPipeSegment`, `profile-->IfcMember`, `connector-->IfcDiscreteAccessory`, `rubble-->CscDebris`, `other-->IfcBuildingElementProxy`. Drops `type` (no alias, section 8.0). |
-| 9 | 10 | `migrate_salvage_to_origin.py` | --- | Hand-mapped, not string-copied --- the 0.5 data holds only 4 distinct `salvage_source` values (table below). `salvaged_at` --> `origin.at`, precision `day` (all stored values are midnight). Identities with no salvage data get `origin.kind` from their dataset (table below). Drops `salvage_source`, `salvaged_at`. |
-| 10 | 10c | `migrate_consumed_to_exit.py` | --- | 42 consumed identities (260916): by rule: consumed with catalogued children --> `{kind: split, at: <earliest child's first effective_from> (I18), precision exact, recorded_by_user_id: null}` (in 260916 that equals `consumed_at` to the microsecond for all 37; a difference is reported); consumed without children in `ddu_build_with_debris` --> `{kind: installed, notes: "modified by students during the workshop; resulting pieces not catalogued"}`, in `ddu_aggregations` --> `{kind: lost, notes: same}`, `at` = `consumed_at`; anything else aborts. **260916: 37 split (36 panels + 1 aggregations component that was cut again), 5 installed, 0 lost** --- the draft's "1 lost" was that aggregations component before its own cut was catalogued. All others `exit: null`, `past_cycles: []`. Drops `consumed_at`. |
-| 11 | 10b | `migrate_lineage_inheritance.py` | 3, 10, 12 | after 3 and 10. For every identity with `parent_identities`: set `inherited_from`; for each inheritable field equal to the parent's value --> list it in `inherited_fields`. **`manufactured_at` on the 45 children holds their creation timestamp (GH wrote it)** --> overwrite with the parent's (all `unknown`) and list it as inherited; the cut moment survives as the child's first-snapshot `effective_from` (step 1). Roots get `inherited_fields: []`, `inherited_from: null`. |
-| 12 | 6 | `migrate_attributes_cleanup.py` | 1c | `attributes.primitive` --> dropped (now derivable); `attributes.scan` --> `capture.notes`; `attributes.3d_scan_metadata` --> `capture{method: photogrammetry, captured_at: created_utc}` **on the identity's v0 snapshot** (7.7; device and software are not in the metadata); `attributes.scan` --> `capture.notes: "scan <n>"`; local paths dropped. 260916: 141 captures (70 robot scans, 71 `beyond_debris`). |
-| 13 | 6c | `migrate_capture_context.py` | 6 | the 70 `ddu_build_with_debris` snapshots (7.7): `geometry.marker_points` --> `capture.markers` by **order**: the import wrote the four blue rig markers first (`blue_1..4`, `role: rig`; asserted within 50 mm of the marker plane), then the green ones on the stone (`green_1..`, `role: component`; asserted z > 100 mm) --- in 260916 all 70 scans follow it, while the "+/-120 mm cross" of the draft fails on 7 (rotated or shifted planes); the source OBJs are not available. `meshes[1]` (`end_effector`) --> `capture.fixtures[0]`, its `detailed.ply` (else `reduced.ply`; one scan has neither --- its inline mesh is exported) moved to `capture/<sid>/fixtures/0.ply`, inline copy and `reduced.ply` dropped, `mesh_ply_resolutions["1"]` removed; `capture.coordinate_system = {name: "DDU robot gripper marker plane"}`. Drops `geometry.marker_points`. Asserts every moved mesh is the effector: every vertex within r 170 mm of the gripper axis, z -260 ... 310 mm (the robot pipeline cut it out with a cylinder r 160, h 300 --- `3d_scan_metadata.step4.cylinder_split`). 260916: 70 snapshots, 337 markers, 70 fixture files. |
-| 14 | 6d | `migrate_reinforcements_to_evidence.py` | 2 | the 1 snapshot with `geometry.reinforcements` (dbu_zirkus, 35 bars): one `reinforcement_layout` record (7.8) --- `basis: drawing` (user: the bars were modelled after the original drawing), bars copied, `position = {kind: none, snapshot_id: that snapshot, description}`, `status: published`, `verification: unverified`, `observed_at` = snapshot `created` (day), `recorded_by` = snapshot author. Drops `geometry.reinforcements`. |
-| 15 | 6b | `migrate_condition_to_evidence.py` | 2 | **only grades from datasets where they vary** (decision 7.9; 260916: `schoenes_neues_feld`, 5 snapshots) --- a value uniform across a dataset is a batch default and is dropped (698 x `2`); the script prints the per-dataset table and takes an override list. Each migrated snapshot --> one `component_evidence` record: `method: visual_inspection`, `summary: {condition_grade, value, ordinal, claimed}`, `source_tier: visual`, `status: published`, `verification: unverified`, `performed_by: [{kind: user, user_id: added_by_user_id}]`, `observed_at: snapshot.created` (precision `day`), `position: {kind: none, snapshot_id}`. Then drop `condition`. |
-| 16 | 4 | `migrate_extrusions_to_proxies.py` | --- | each `geometry.extrusions[i]` --> `proxies[i] = {primitive: prism, role: primary if i==0, params: {profile, height}, placement: the extrusion's own placement, fit: {method: authored}}`. Remove `extrusions`. |
-| 17 | 9b | `migrate_complexity_source.py` | 11a | `beyond_debris` (71): keep value, `complexity_source: assigned`. All others (630, batch defaults): `complexity_source: derived`, value recomputed by stage 5 of `main_geometry.py`. |
-| 18 | 5 | `main_geometry.py --stages frame,shape_class --recompute` | 3, 4, 6c | every snapshot gets `frame` + `bbx` by the 7.10 rule (min-volume box, axis convention); `pca_frame` and `bbx_origin` `$unset`. Replaces the planned `migrate_obb_to_box_proxy.py` --- the frame is no longer a proxy. Prints, per dataset, how many frames changed axis order vs. 0.5 (expected: diagonal cases, columns). **Must run after 4 (authored prisms), 6c (gripper leaves `geometry`) and 3 (column rule reads `original_function`).** |
-| 19 | 7 | `main_geometry.py --stages proxies,descriptors,complexity,previews --recompute` | 5, 9b | fits, residuals, deviation maps, descriptors (frame-aligned, version bump), complexity, previews (6.14). |
-| 20 | 8 | `main_geometry.py --stages shape_class,frame --recompute` | 7 + threshold tuning | after threshold tuning: recompute `shape_class`; where it changed, stages 3--5 rerun by fingerprint (8.7); the frame does not depend on the class (8.52). An ordinary recompute, no special pass. |
-| 21 | 13 | `migrate_archive_designs.py` | --- | decision 7.11: export the whole `designs` collection to `designs_archive_<yymmdd>.json` next to the cutover dump, verify the document count, then drop the collection. |
-| 21b | 15 | (in `migrate_06.py`) | --- | decision 8.28: lowercase every `users.username` and the copies `added_by_username` (snapshots) and `recorded_by_username` (evidence); aborts, naming them, if two accounts would share a name. 261001: 10 of 31 accounts, no clash. |
-| 22 | 14 | `migrate_strip_photo_gps.py` | --- | decision 7.13: re-save every stored snapshot photo without GPS / owner / serial (orientation, capture time, make / model kept); prints how many files carried GPS (260916 assets: 3 of 8). Independent of 0.6 --- can run as soon as the upload pipeline strips too. |
-| post | 11b | `migrate_reattribute_shared_account.py` | cutover done, personal accounts exist | **after personal accounts exist; may run again for later mappings.** Input: a mapping file (untracked; template `scripts/db_maintenance/reattribute_06.example.json`): `from` = the source accounts (default `ddu`), then `datasets` / `identities` / `snapshots` --> personal user id or username; an explicit snapshot wins over its identity, the identity over its dataset; an unknown user aborts. Rewrites `added_by_user_id`/`added_by_username` on snapshots, `created_by_user_id` on identities (and `recorded_by_*` on migrated evidence, `performed_by` user actors), keeping `attribution_corrected: {from_user_id, at, by_user_id}` on each touched document so the correction is auditable. Adds the mapped users as `contributor` of the datasets they authored. Records the mapping does not cover stay with their source account and are counted (`left unmapped`). **`ddu` is not disabled** (decision 8.22): it stays as the internal user-role test account and, after the 8.24 mapping, owns no records. The 8.24 mapping, from `ddu` and `admin`, gives every record a personal owner (who is who: decisions 8.24--8.26 by role). The mapping's `moderators` become `moderator` of every dataset the migration created in step 11 (8.25; never of a dataset created later, 8.125 c); its `members` add roles per dataset (8.26; unknown roles abort); its `descriptions` set dataset descriptions (8.25). Roles are only ever added, so a rerun changes nothing. The filled-in mapping names people and stays untracked (`.dev/reattribute_06.json`; template `scripts/db_maintenance/reattribute_06.example.json`; decision 8.27). |
-
-Step 10 mapping (dump 260916):
-
-| 0.5 `salvage_source` | n | --> `origin` |
-|---|---|---|
-| `Rosskopf + Partner AG, Bahnhofstrasse 16, 09573 Augustusburg` | 521 (477 `mineral_composite_panels` + 44 split children in `ddu_aggregations`) | `kind: offcut`, `at: 2022-10-26` (day), `place: {name: "Rosskopf + Partner AG", address: "Bahnhofstrasse 16, 09573 Augustusburg"}`, `performed_by: [{kind: organization, name: "Rosskopf + Partner AG", role: ...}]` |
-| `ExFeld Architektur, TU Darmstadt` | 4 (`schoenes_neues_feld`) | `kind: unknown`, `at: 2026-05-19` (day), `place: {name: "ExFeld", address: "TU Darmstadt"}` --- ExFeld is the location, not an institution; `performed_by: []` |
-| `Guenther Behnisch Strasse, TU Darmstadt Lichtwiese Campus, 64287 Darmstadt, Germany` | 1 (`dbu_zirkus` beam) | same as the `dbu_zirkus` row below |
-| `Measured by Hand, Parent not found (ID:69da...)` | 1 | `kind: unknown`, string --> `origin.notes` |
-| *(none)* `beyond_debris` (0.5 `sas_cita_scans`) | 71 | `kind: demolition`, rest null |
-| *(none)* `ddu_build_with_debris` | 70 | `kind: demolition`, rest null |
-| *(none)* `spa_example_data` | 9 | `kind: unknown` |
-| *(none)* `ddu_aggregations` without parent | 4 | as the Rosskopf row (`offcut`) |
-| *(none)* child without salvage data | 1 | its parents' origin when they agree (the one component cut from an aggregations child); step 10b lists it as inherited |
-| all 16 `dbu_zirkus` | 16 | `kind: deinstallation`, `place: {name: "TU Darmstadt Lichtwiese Campus", address: "Guenther-Behnisch-Strasse, 64287 Darmstadt, Germany"}`, `construction_work: {name: "Lichtwiese Campus Infrastructure --- pedestrian bridge", use: "pedestrian bridge"}`, `at: 2024-07-24` (day) --- one deinstallation for all 16 (user, 2026-09-28) |
-
-Frontend: regenerate models; replace every `type` and `extrusions` consumer. Grasshopper: bump
-all UserObjects (breaking).
-
----
-
-## 9. Decided questions (carried through grilling)
-
-Every question raised during grilling, with the decision that closed it. (Number 3 was never
-assigned in the first draft; the numbering is kept so older references stay valid.)
-
-1. *(decided 6.5: `reviewer` is a per-dataset membership role, orthogonal to `moderator`)*
-2. *(decided 6.11: no new dependency; in-house RANSAC on numpy)*
-4. *(decided 6.13: `IfcBuildingElementPart`)*
-5. *(decided 6.13: `processes` and `assembly` removed)*
-6. *(decided 6.13: merges --> union of ranges, weakest confidence x k)*
-7. *(decided 6.10: controlled `materials` collection + LoW ch. 17 class + `trade_name`)*
-8. *(decided 6.13: `email` only admin + moderator(D))*
-9. *(decided 7.1: one web form from the component page --- fan-out, repeat-from-last, multi-component; no sheet, no CSV import, no GH evidence component in 0.6. Decided 7.2: no campaign concept, `campaign_id` dropped)*
-10. *(decided 6.7: 0.6.0.0 on `v-0.6.0.0`; no aliases; client header; GH bridge in 0.6)*
-11. *(decided 6.14: one runner, ordered stages, cheap stages synchronous)*
-12. *(decided: `condition` dropped; see section 2.6 `condition_grade`, section 8 6b)*
-13. *(decided 6.1, 6.4, 6.8, 6.9: CPR proposals triaged --- see section 10.5)*
-14. *(decided 6.15: `complexity` derived + overridable; beyond_debris ratings = tuning labels)*
-15. *(decided 7.13: strip GPS / owner / serial at upload, keep orientation, capture time, make /
-    model; one-off cleanup of stored photos --- 3 of 8 in the 260916 assets carried GPS)*
+The index of the questions closed before 0.6.0.0 is kept in `archive/MIGRATION_0.6.md`. Decisions are in
+`DESIGN_DECISIONS.md`.
 
 ---
 
@@ -2095,24 +2012,24 @@ Consequences, and how CSC absorbs them:
 |---|---|---|
 | Annex V 1(a) unique ID code + serial | `catalog_number` + `_id` | exists |
 | Annex V 1(b) product category / **Annex VII product family** | `identity.cpr_product_family` (int 1--36), derived from `original_function` x `material` (concrete --> 1 or 26; steel --> 20; timber --> 13; masonry --> 17; **rubble/aggregate --> 24**; prefabricated components --> 34), overridable | **deferred** (additive, 6.8) |
-| Annex V 1(d) nominal dimensions | `bbx` --- extents along the snapshot `frame` (section 4.3 stage 1); primary proxy `params` for the shape | **in 0.6** |
+| Annex V 1(d) nominal dimensions | `bbx` --- extents along the snapshot `frame` (section 4.3 stage 1); primary proxy `params` for the shape | exists |
 | Annex V 1(f) estimated service life (durability) | quantity `service_life` (years, identity scope, tiers archival/heuristic) | **deferred** (additive, 6.8) |
-| **Annex V 1(h) "date and place of the latest deinstallation"** | `identity.origin` (section 3.1.1) when `origin.kind == "deinstallation"`; empty otherwise. Covers Art 21(3) (`method`) and Art 18(2)(a) (`at` at `year` precision). Named `origin`, not `deinstallation`, because most of the 0.5 catalogue was never installed (offcuts, demolition rubble) --- calling it deinstallation would be false | **decided (6.1)** |
-| Annex V 7 certificates / validation reports from notified bodies | evidence `attachments[]` (7.3) + `performed_by[]`; `actor.accreditation {scheme: iso_17025 \| notified_body, id, body, scope, valid_until}` makes accreditation machine-checkable and gates `verification.state: accredited` (I22) | **in 0.6 (6.8)** |
-| Annex V 9(a--b) declared performances: one value / level / class per essential characteristic, or `NULL` | the `properties` fold, projected: each quantity carries `cpr_essential_characteristic: {standard, name, kind: level\|class}`; projection rule = **conservative bound of the range** (lower bound for strength, upper for hazard), `NULL` when no evidence. The catalog *proposes*, the manufacturer declares | fold **in 0.6**; mapping + projection **deferred** (6.8) |
+| **Annex V 1(h) "date and place of the latest deinstallation"** | `identity.origin` (section 3.1.1) when `origin.kind == "deinstallation"` and not `planned`; empty otherwise. Covers Art 21(3) (`method`) and Art 18(2)(a) (`at` at `year` precision). Named `origin`, not `deinstallation`, because much of the catalogue was never installed (offcuts, demolition rubble) --- calling it deinstallation would be false | exists (6.1) |
+| Annex V 7 certificates / validation reports from notified bodies | evidence `attachments[]` (7.3) + `performed_by[]`; `actor.accreditation {scheme: iso_17025 \| notified_body, id, body, scope, valid_until}` makes accreditation machine-checkable and gates `verification.state: accredited` (I22) | exists (6.8) |
+| Annex V 9(a--b) declared performances: one value / level / class per essential characteristic, or `NULL` | the `properties` fold, projected: each quantity carries `cpr_essential_characteristic: {standard, name, kind: level\|class}`; projection rule = **conservative bound of the range** (lower bound for strength, upper for hazard), `NULL` when no evidence. The catalog *proposes*, the manufacturer declares | the fold exists, and the conservative bound per quantity is used by the CERO export (8.116 c); the CPR mapping column and projection are **deferred** (6.8) |
 | Annex V 9(c) + Annex II: 19 environmental essential characteristics (climate change total/fossil/biogenic/LULUC, ozone, acidification, eutrophication x3, POCP, ADP x2, water, PM, radiation, ecotox, human tox x2, land use), phased 2026/2030/2032 | a quantity family `env_*` (identity scope), source tier **`calculated`** (new tier: values from an LCA tool / Oekobaudat, not observed), life cycle starting at `origin.at` when `origin.kind == deinstallation` (Art 3(53)) | **deferred** (additive, 6.8) |
-| Annex IV 1.2(e) main materials used | `material` + `material_class` (EU List of Waste ch. 17) + `trade_name` (section 2.10); `secondary_materials[]` deferred | **decided (6.10)** |
+| Annex IV 1.2(e) main materials used | `material` + `material_class` (EU List of Waste ch. 17) + `trade_name` (section 2.10); `secondary_materials[]` deferred | exists (6.10) |
 | Annex IV 2.7 recommendations for repair / deinstallation / reuse / remanufacturing / recycling | `identity.reuse_guidance` free text, or an evidence kind `expert_recommendation` | **deferred** (additive, 6.8) |
 | Art 22(3) technical documentation | passport (`compose`) + evidence + snapshots + provenance graph --- *is* the technical documentation | exists |
-| Art 76(2)(a)(vii) data carriers of **key parts** (Art 3(16)) | a `composite` snapshot's `part` proxies, or child identities via `parent_identities` | exists in principle |
+| Art 76(2)(a)(vii) data carriers of **key parts** (Art 3(16)) | a `composite` snapshot's `part` proxies, or child identities via `parent_identities` | child identities exist; `part` proxies are a schema slot |
 | Art 3(20)/(25) used vs. remanufactured | `identity.processing_level in {checked_cleaned_repaired, non_essential_transformation, essential_transformation, unknown}` --- assigned (the essential/non-essential call depends on the harmonised spec), with the snapshot chain as the evidence | **deferred** (additive, 6.8) |
 
 ### 10.4 System-level requirements the design already meets or must meet
 
 | CPR / ESPR requirement | CSC design response |
 |---|---|
-| Art 77(1)(d) open standards, machine-readable, structured, searchable, transferable, no vendor lock-in | JSON Schema at `/schema/*`, UCUM units, IFC-name vocabularies, Uniclass codes; IFC/IfcOpenShell export as a projection |
-| Art 75(2)(a) interoperable with **BIM** | `original_function` = IFC class names; proxies map to `IfcExtrudedAreaSolid` (prism/box/cylinder) and `IfcTriangulatedFaceSet` (mesh); properties export as a PSet |
+| Art 77(1)(d) open standards, machine-readable, structured, searchable, transferable, no vendor lock-in | JSON Schema at `/schema/*`, UCUM units, IFC-name vocabularies, Uniclass codes; JSON-LD export; an IFC export is planned (`ROADMAP.md`) |
+| Art 75(2)(a) interoperable with **BIM** | `original_function` = IFC class names; proxies map to `IfcExtrudedAreaSolid` (prism/box/cylinder) and `IfcTriangulatedFaceSet` (mesh), the properties to a PSet --- in the planned IFC export (`ROADMAP.md`) |
 | Art 75(2)(c), 76(2)(f), 78(f) tiered access rights per actor class | `is_public` + auth + `reviewer` + admin/moderator; `status == published` is the public tier |
 | Art 77(1)(e) no end-user personal data without GDPR consent | actor projection: organization-only for anonymous readers (section 3.3.1); `email` never in lists; attachment files never served anonymously (8.13) |
 | Art 78(h) data authentication, reliability, integrity | `etag` hashes; supersession instead of edits (section 3.3.4); server-recomputed derived values; signed evidence records **deferred** (additive, 6.8) |
@@ -2122,25 +2039,12 @@ Consequences, and how CSC absorbs them:
 | Art 15(2) environmental performance calculated with Commission software | out of scope for CSC; the `env_*` quantities are inputs/outputs of that step, tier `calculated` |
 | Art 14 exemption: custom-made / non-series products installed by the manufacturer in a single identified work | most research reuse projects fall here --> no DoPC, no DPP obligation --- but the record should still be exportable |
 
-### 10.5 What this changed in the spec (triaged, decision 6.8)
+### 10.5 Not built
 
-1. ~~`identity.salvage_source` + `salvaged_at` --> `identity.deinstallation {...}`~~ **Decided
-   (6.1), modified:** --> `identity.origin {kind, ...}` (section 3.1.1, section 2.8); maps to the CPR deinstallation
-   fields only when `kind == deinstallation`.
-**Triage rule (6.8):** breaking-or-rework-to-add-later --> 0.6; purely additive --> deferred.
-
-2. `identity.identifiers[]` slot (section 10.2) --- **deferred** (additive). Tags keep the raw UUID;
-   resolver `/id/{uuid}` **in 0.6** (6.9, section 7.5).
-3. `identity.cpr_product_family` (derived, overridable) and `identity.processing_level` (assigned)
-   --- **deferred** (additive; `origin.kind` + snapshot chain carry most of it meanwhile).
-4. ~~`actor.notified_body_id`~~ --> `actor.accreditation {scheme: iso_17025 | notified_body, ...}`;
-   `accredited` requires it (I22) --- **in 0.6** (adding the rule later would invalidate records).
-5. Quantity vocabulary: `cpr_essential_characteristic` mapping column; `service_life`; `env_*`
-   family with new source tier `calculated` --- **deferred** (additive: one evidence method +
-   vocabulary rows).
-6. Retention: tombstones --- **in 0.6** (decided 6.4).
-7. A `GET /identities/{id}/export?format=cpr-dpp` projection (JSON, Annex V structure) ---
-   **deferred** until the delegated act fixes the data dictionary (Recital 92).
+**Deferred** by the triage rule of decision 6.8 (an addition that breaks nothing waits): `identity.identifiers[]`
+(section 10.2), `identity.cpr_product_family`, `identity.processing_level`, the quantity column
+`cpr_essential_characteristic`, the quantities `service_life` and `env_*` with the tier `calculated`, and a CPR export
+of the passport (Annex V structure), which waits for the data dictionary of the delegated act (Recital 92).
 
 ### 10.6 The wider EU product-passport landscape (researched 2026-09-12)
 
@@ -2157,7 +2061,7 @@ of how directly it binds:
 | **Level(s)** (EU building sustainability framework) | established, voluntary | indicator 1.2 life-cycle GWP, 2.1 bill of quantities/materials, 2.4 design for deconstruction & reuse | CSC components are exactly Level(s) 2.4's input; a GH definition over fetched catalog data could produce a 2.1 bill of materials (designs are not stored in CSC, 7.11) |
 | **Battery Reg. (EU) 2023/1542** | battery passport mandatory **Feb 2027** | the first live DPP --- the working reference for registry, access tiers, QR resolution | implementation patterns only; no data overlap |
 | **Waste Framework Dir. 2008/98/EC** | established | end-of-waste: a component is a *product* only if it "is not waste or has ceased to be waste" (Art 3(20)/(25)) | `origin` should be able to record the end-of-waste basis (never waste / ceased to be waste + reference) --- **deferred** (additive optional field on `origin`, 6.8) |
-| **DIN SPEC 91484:2023** | published; German, voluntary | pre-demolition audit data set for reusable products | national precursor of Annex V 1(h) + Annex IV; cross-check pending (section Sources) |
+| **DIN SPEC 91484:2023** | published; German, voluntary | pre-demolition audit data set for reusable products | national precursor of Annex V 1(h) + Annex IV; cross-checked 2026-10-02 (8.38, section Sources) |
 
 Not yet law, watch: the Commission's announced **Circular Economy Act** (expected 2026) and any
 CPR delegated act under Art 75(1) --- the latter is the single event that turns section 10 from
@@ -2181,11 +2085,11 @@ All payload models: `extra = "forbid"`. Server recomputes and cross-checks marke
 
 Why the two reference payloads look the way they do. The standards define what a result is;
 the schema stores enough to re-check it. Checked against the full texts on 2026-10-02
-(`SOURCE_CHECK_2026-10-02.md`); the payload changes that check calls for are open topic O17.
+(`archive/SOURCE_CHECK_2026-10-02.md`); the payload follows that check (8.41).
 
 **Rebound hammer (EN 12504-2:2021; interpretation EN 13791).**
 
-- EN methods only in 0.6; the ASTM variants (C805, C42, C39) are a later, additive method (8.40).
+- EN methods only; the ASTM variants (C805, C42, C39) are a later, additive method (8.40).
 - A result belongs to a **test location**, not to one impact: at least 9 valid readings, impacts
   >= 25 mm apart and >= 25 mm from any edge.
 - The reported value is the **median, as a whole number**. If more than 20 % of the readings
@@ -2306,7 +2210,7 @@ them.
 - `en_13791_correlation`: quantity `compressive_strength_in_situ`, the lower 5 % prediction bound
   of a site correlation from >= 8 rebound / core pairs at the same locations, extrapolation
   <= 4 MPa. A pair is a core whose `sampling.paired_rebound_id` names the rebound record taken at
-  its drill spot (decision 8.42). The correlation itself is made outside CSC in 0.6;
+  its drill spot (decision 8.42). The correlation itself is made outside CSC;
   `model.reference` names it and the report is an attachment.
 
 ### A.2 `core_compression` (EN 12504-1:2019, EN 12390-3:2019)
@@ -2417,19 +2321,17 @@ A published layout cannot be edited, but a `moderator(D)` may fill the **empty**
 correction; the change is logged, 8.142 b). A correction (`POST /evidence/{id}/supersede`) carries
 the live attachments of the record it replaces as hard links (a copy where the file system cannot
 link) and accepts further files; its author may remove one before publishing (8.142 a). A layout's
-`position.kind` is `none` (with the `snapshot_id`; the bars carry their own positions); stored
-layouts with `region` are converted by `scripts/db_maintenance/layout_position_none.py` (dry run
-by default, `--apply`, idempotent; the description is kept, 8.142 c).
+`position.kind` is `none` (with the `snapshot_id`; the bars carry their own positions, 8.142 c).
 
 One record per source: a drawing, a scan survey, one exposure. Viewers draw the bars on the
 snapshot named by `position.snapshot_id`; a new snapshot (new coordinates) needs a new layout record. GH: the
 `ReinforcementLayout` builder (curves + spec + diameter, `DocumentUrl` / `DocumentRetrievedAt` for the drawing)
-posted by the generic `AddEvidence` component --- the one evidence path in the 0.6 bridge. Its optional
+posted by the generic `AddEvidence` component --- the one evidence path of the Grasshopper bridge. Its optional
 `ComponentPassport` input maps curves drawn on a moved component back to the stored coordinates: with the passport's
 client-side `csc_placement` Q the points go placed --> stored through the inverse of `placement_transform(Q)`
 (8.98) and `SnapshotID` comes from the passport (a different explicit `SnapshotID` is an error). Document units are taken as millimetres, 1:1, like the
 `Fetch...Geometry` components and `ApplyFrame` do: nothing is scaled, a document in another unit only gets a
-warning (all components become unit-aware in a later task). `FetchReinforcementLayout` reads the
+warning (unit-aware components are planned, `ROADMAP.md`). `FetchReinforcementLayout` reads the
 records back (`GET /identities/{id}/evidence?method=reinforcement_layout`, `status` as the API offers): one
 polyline per bar, one tree branch per record, newest first, the passport's placement applied to the layouts of
 its own snapshot (stored --> placed, as for the mesh), layouts of another snapshot in their stored coordinates
@@ -2519,8 +2421,8 @@ beam's prism has z along the beam, its `frame` has x along the beam.
   <https://www.dinmedia.de/en/technical-rule/din-spec-91484/371235753>; overview by the
   Bayerische Ingenieurekammer ---
   <https://www.bayika.de/de/aktuelles/meldungen/2023-08-18_DIN-SPEC-91484-Neuer-Standard-zur-erneuten-Verwendung-von-Bauprodukten.php>.
-  Cross-checked 2026-10-02 (`SOURCE_CHECK_2026-10-02.md`): its stage 1 / 2 data fields CSC lacks
-  are open topic O16. Free download (DIN Media account).
+  Cross-checked 2026-10-02 (`archive/SOURCE_CHECK_2026-10-02.md`); the stage 1 / 2 data fields CSC lacked
+  were settled by 8.38. Free download (DIN Media account).
 - Also referenced, not separately sourced: IFC 4.3.2 (ISO 16739-1, buildingSMART) element class
   names (section 2.1); UCUM unit codes (section 2.6); ISO 8601 timestamps; ORCID and ROR
   identifiers (section 3.3.1); ISO/IEC 17025 lab accreditation (section 3.3.1); ISO/IEC 15459
@@ -2530,7 +2432,7 @@ beam's prism has z along the beam, its `frame` has x along the beam.
 - Source check 2026-10-02 against the full texts in `reference/pdf/` (untracked): CPR, ESPR,
   WFD (2008 text), EPBD, EN 12504-1/-2, prEN 12504-5:2023 (covermeters, draft), EN 12390-3,
   EN 13791 + A20, EN 15804, EN 18219/18220/18221/18222:2026, ISO/IEC 15459-1..6, DIN SPEC 91484.
-  Findings and corrections: `docs/adr/SOURCE_CHECK_2026-10-02.md`. Implementing Decision (EU)
+  Findings and corrections: `docs/adr/archive/SOURCE_CHECK_2026-10-02.md`. Implementing Decision (EU)
   2026/1736 of 14 July 2026 (OJ 15.7.2026, in force that day) read in full: it cites EN 18216, 18219, 18220,
   18221, 18222, 18223 (presumption of conformity with ESPR Arts 10--11); EN 18239 and EN 18246
   not yet cited.
