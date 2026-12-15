@@ -36,13 +36,13 @@ handles 5 snapshots):
 
 ``--cache-dir`` (decision 8.122 f) keeps every result of the run --- the
 derived fields, the deviation maps, ``preview.webp`` --- in a folder, one per
-snapshot, keyed by the PLY files chosen (with their sizes), the stage
-versions and the context. Fill it with one full pass on a rehearsal database
-and a local copy of the assets (``--recompute --all`` so every snapshot is
-done, not only the stale ones); on the cutover day
-``--remote <url> --cache-dir <dir>`` uploads a cached result when the server
-says the same key, with no download and no computation, and computes any
-other as usual.
+snapshot, keyed by the PLY files chosen and the reduced meshes of the preview
+images (with their sizes), the stage versions and the context. Fill it with
+one full pass on a rehearsal database and a local copy of the assets
+(``--recompute --all`` so every snapshot is done, not only the stale ones);
+on the cutover day ``--remote <url> --cache-dir <dir>`` uploads a cached
+result when the server says the same key, with no download and no
+computation, and computes any other as usual.
 
 ``--sweep`` (decision 8.121) also deletes the previews and deviation-map
 folders of snapshots that no longer exist. It is off by default: the folders

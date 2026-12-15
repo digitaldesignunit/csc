@@ -454,7 +454,8 @@ def _no_work(monkeypatch, runner):
 def test_the_work_route_says_the_sizes_of_the_files(worker):
     sid = draft(worker)
     work = worker['runner'].work(sid, HEAVY_STAGES)
-    assert work['file_sizes'] == {'meshes': {}, 'point_clouds': {}}   # inline geometry
+    assert work['file_sizes'] == {'meshes': {}, 'point_clouds': {},
+                                  'reduced': {}}         # inline geometry
     assert worker['runner'].cache_key_of(work)['snapshot_id'] == sid
 
 
@@ -665,3 +666,92 @@ def test_a_frame_only_cut_drops_the_descriptor_stage_keys(tmp_path):
     assert 'frame' not in only_descriptors.set
     # what the cache holds is not changed by a cut
     assert 'hks' in cache.entry('sid')['set']['descriptors']
+
+
+# THE PREVIEW IMAGES' FILES (decision 8.210) ----------------------------------
+def _with_mesh_files(worker, sid, *labels):
+    """Put ``<label>.ply`` of mesh 0 on the server's disk and mark it."""
+    for label in labels:
+        _write_mesh_file(sid, label)
+    worker['db']['component_snapshots'].update_one(
+        {'_id': sid}, {'$set': {'mesh_ply_resolutions': {'0': list(labels)}}})
+
+
+def _write_mesh_file(sid, label, subdivisions=0):
+    mesh = trimesh.creation.box(extents=(300, 200, 150))
+    for _ in range(subdivisions):
+        mesh = mesh.subdivide()
+    folder = os.path.join(os.environ['SNAPSHOT_MESHES_DIR'], sid, '0')
+    os.makedirs(folder, exist_ok=True)
+    mesh.export(os.path.join(folder, f'{label}.ply'))
+
+
+def _downloads(monkeypatch, runner):
+    seen = []
+    real = runner._download
+
+    def record(path, target):
+        seen.append(path.split('/meshes/')[-1])
+        real(path, target)
+    monkeypatch.setattr(runner, '_download', record)
+    return seen
+
+
+def test_the_work_route_names_what_the_previews_read(worker):
+    sid = draft(worker)
+    _with_mesh_files(worker, sid, 'reduced', 'detailed')
+    work = worker['runner'].work(sid, HEAVY_STAGES)
+    assert work['files']['meshes'] == {'0': 'detailed'}
+    assert work['preview_files'] == {'meshes': {'0': 'reduced'}}
+    assert set(work['file_sizes']['reduced']) == {'0'}
+    assert work['preview_fingerprint']
+
+
+def test_a_previews_only_run_downloads_no_original(worker, monkeypatch):
+    sid = draft(worker)
+    _with_mesh_files(worker, sid, 'reduced', 'detailed')
+    runner = worker['runner']
+    seen = _downloads(monkeypatch, runner)
+    assert run_remote(runner, ['previews'], None, snapshot=sid,
+                      force=True) == (1, 1, 0)
+    assert seen == ['0/reduced']
+    stored = worker['db']['component_snapshots'].find_one({'_id': sid})
+    assert not stored['derivation']['previews']['error']
+    left, _ = runner.stale(['previews'], 100)
+    assert sid not in [i['snapshot_id'] for i in left]
+    seen.clear()
+    assert run_remote(runner, list(HEAVY_STAGES), None, snapshot=sid,
+                      force=True) == (1, 1, 0)
+    assert seen == ['0/detailed', '0/reduced']
+
+
+def test_a_preview_of_a_replaced_reduced_mesh_is_refused(worker):
+    sid = draft(worker)
+    _with_mesh_files(worker, sid, 'reduced', 'detailed')
+    runner, db = worker['runner'], worker['db']
+    work = runner.work(sid, HEAVY_STAGES)
+    from apps.catalog.geometry_stages import Env, run_stages
+    outcome = run_stages(work['snapshot'], work['identity'], Env(),
+                         ['previews'], force=True)
+    _write_mesh_file(sid, 'reduced', subdivisions=1)      # uploaded meanwhile
+    with pytest.raises(RemoteError, match='409'):
+        runner.upload(work, outcome)
+    stored = db['component_snapshots'].find_one({'_id': sid})
+    assert 'previews' not in (stored.get('derivation') or {})
+    # the other stages read the original, which did not change
+    fitted = run_stages(work['snapshot'], work['identity'], Env(),
+                        ['proxies'], force=True)
+    runner.upload(work, fitted)
+
+
+def test_a_new_reduced_mesh_is_not_served_from_the_cache(worker, tmp_path):
+    sid = draft(worker)
+    _with_mesh_files(worker, sid, 'reduced', 'detailed')
+    runner = worker['runner']
+    _local_pass(tmp_path, sid)
+    cache = ResultCache(str(tmp_path))
+    key = runner.cache_key_of(runner.work(sid, HEAVY_STAGES))
+    assert cache.lookup(key, HEAVY_STAGES).reason is None
+    _write_mesh_file(sid, 'reduced', subdivisions=1)
+    key = runner.cache_key_of(runner.work(sid, HEAVY_STAGES))
+    assert cache.lookup(key, HEAVY_STAGES).reason == 'files differs'

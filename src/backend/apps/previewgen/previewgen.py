@@ -1,433 +1,278 @@
 #!/usr/bin/env python3.13
+"""
+The preview image of a snapshot, painted with Pillow (decision 8.210).
+
+Faces are filled back to front with flat shading; thin grey lines mark the
+creases and the outline, triangle edges are not drawn. A face with a long
+edge is split first, else sorting by depth paints it over nearer ones (the
+long slivers of a hollow slab). Of a closed mesh only the faces turned to
+the camera are painted. The object stands in
+the canonical pose of its frame and is seen by an orthographic camera. What
+is drawn (the reduced mesh, the inline geometry, an authored proxy) is chosen
+by ``apps.catalog.geometry_source.load_preview_source``; this module only
+draws it.
+"""
 
 # PYTHON STANDARD LIBRARY IMPORTS ---------------------------------------------
-from io import BytesIO
-import os
-from typing import List, Optional, Tuple
+import math
+from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 # THIRD PARTY LIBRARY IMPORTS -------------------------------------------------
-import matplotlib
-matplotlib.use('Agg')   # headless: the runner draws in a worker thread, a GUI backend crashes it
-import matplotlib.pyplot as plt  # noqa: E402
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFilter
+import trimesh
 
-# LOCAL MODULE IMPORTS --------------------------------------------------------
-from logging_setup import get_logger
+# CONSTANTS -------------------------------------------------------------------
+SIZE = 800                      # longest side of the drawing in pixels
+SUPERSAMPLING = 2
+PADDING = 2                     # white pixels around the drawing
+DEFAULT_COLOR = (110, 110, 110)
+ELEVATION = 30.0                # camera, degrees
+AZIMUTH = 45.0
+LINE_COLOR = (95, 100, 108)     # #5f646c
+LINE_WIDTH = 1.0                # pixels at the final size
+CREASE_DEGREES = 55.0
+SHADE_LOW = 0.62                # a face turned away from the light
+SPLIT = 20                      # no edge longer than 1/SPLIT of the object
+LIGHT = np.array([0.5, 0.25, 0.83])
+LIGHT = LIGHT / np.linalg.norm(LIGHT)
+DOT_RADIUS = 1.2                # point clouds, pixels at the final size
 
-log = get_logger(__name__)
-
-
-# FUNCTION DEFINITIONS --------------------------------------------------------
-
-def create_extrusion_mesh(extrusion: dict) -> Tuple[np.ndarray, list]:
-    """Create a 3D mesh from one snapshot extrusion primitive."""
-    points = np.array(extrusion['profile'])
-    height = extrusion['height']
-    num_points = len(points)
-    points_3d_bottom = np.hstack([points, np.zeros((num_points, 1))])
-    points_3d_top = points_3d_bottom.copy()
-    points_3d_top[:, 2] = height
-    all_points = np.vstack([points_3d_bottom, points_3d_top])
-    faces = []
-    for i in range(num_points):
-        next_i = (i + 1) % num_points
-        faces.append([
-            points_3d_bottom[i],
-            points_3d_bottom[next_i],
-            points_3d_top[next_i],
-            points_3d_top[i],
-        ])
-    faces.append(points_3d_bottom.tolist())
-    faces.append(points_3d_top.tolist())
-    return all_points, faces
+Cloud = Tuple[np.ndarray, Optional[np.ndarray]]     # points, RGB per point
 
 
-def combine_snapshot_meshes(meshes: List[dict]):
-    """Merge snapshot mesh primitives into arrays for rendering."""
-    all_vertices = []
-    all_faces = []
-    all_vertex_colors = []
-    all_faces_idx = []
-    vertex_offset = 0
-
-    for mesh_data in meshes:
-        vertices = np.array(mesh_data['vertices'])
-        vertex_colors = None
-        if mesh_data.get('colors'):
-            vertex_colors = np.array(mesh_data['colors'])
-
-        faces_idx = mesh_data['faces']
-        adjusted_faces_idx = [
-            [idx + vertex_offset for idx in face] for face in faces_idx
-        ]
-
-        all_vertices.extend(vertices)
-        all_faces.extend([
-            [vertices[idx] for idx in face] for face in faces_idx
-        ])
-        all_faces_idx.extend(adjusted_faces_idx)
-
-        if vertex_colors is not None:
-            all_vertex_colors.extend(vertex_colors)
-
-        vertex_offset += len(vertices)
-
-    combined_vertices = np.array(all_vertices)
-    combined_vertex_colors = (
-        np.array(all_vertex_colors) if all_vertex_colors else None
-    )
-    return (
-        combined_vertices,
-        all_faces,
-        combined_vertex_colors,
-        all_faces_idx,
-    )
+# GEOMETRY --------------------------------------------------------------------
+def _base_color(color: Any) -> np.ndarray:
+    if color is not None and len(color) == 3:
+        return np.asarray(color, dtype=np.float64)
+    return np.asarray(DEFAULT_COLOR, dtype=np.float64)
 
 
-def combine_extrusion_meshes(
-    extrusions: List[dict],
-) -> Tuple[np.ndarray, list]:
-    """Combine multiple snapshot extrusion primitives into one renderable mesh."""
-    all_vertices = []
-    all_faces = []
-    for extrusion in extrusions:
-        vertices, faces = create_extrusion_mesh(extrusion)
-        all_vertices.append(vertices)
-        all_faces.extend(faces)
-    combined_vertices = (
-        np.vstack(all_vertices) if all_vertices else np.array([])
-    )
-    return combined_vertices, all_faces
+def _posed(points: np.ndarray, frame: Optional[Mapping[str, Any]]
+           ) -> np.ndarray:
+    """``p' = R (p - o)`` with the frame's axes as the rows of ``R``; stored
+    coordinates without a frame."""
+    points = np.asarray(points, dtype=np.float64)
+    if not frame or any(not frame.get(k) for k in ('o', 'x', 'y', 'z')):
+        return points
+    rotation = np.array([frame['x'], frame['y'], frame['z']], dtype=np.float64)
+    return (points - np.asarray(frame['o'], dtype=np.float64)) @ rotation.T
 
 
-def combine_proxy_meshes(proxies: List[dict]) -> Tuple[np.ndarray, list]:
-    """Authored proxies (0.6) as renderable triangles in stored coordinates."""
-    from apps.catalog.proxies.primitives import proxy_mesh
-    all_vertices = []
-    all_faces = []
-    for proxy in proxies:
-        mesh = proxy_mesh(proxy)
-        all_vertices.append(np.asarray(mesh.vertices))
-        all_faces.extend(mesh.triangles.tolist())
-    return np.vstack(all_vertices), all_faces
+def _view_basis() -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Right, up and towards-the-camera of the orthographic camera, Z up."""
+    e, a = math.radians(ELEVATION), math.radians(AZIMUTH)
+    camera = np.array([math.cos(e) * math.cos(a), math.cos(e) * math.sin(a),
+                       math.sin(e)])
+    right = np.array([-math.sin(a), math.cos(a), 0.0])
+    return right, np.cross(camera, right), camera
 
 
-def combine_snapshot_point_clouds(
-        point_clouds: List[dict],
-        default_color: List[int],
-) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
-    """Merge inline point-cloud primitives into points and RGB colors."""
-    default = np.asarray(default_color, dtype=float)
-    if default.shape != (3,):
-        default = np.array([110.0, 110.0, 110.0])
-
-    all_points = []
-    all_colors = []
-    for cloud in point_clouds:
-        if not isinstance(cloud, dict):
-            continue
-        pts = cloud.get('points') or []
-        if not pts:
-            continue
-        points = np.asarray(pts, dtype=float)
-        if points.ndim != 2 or points.shape[1] < 3:
-            continue
-        points = points[:, :3]
-        colors = cloud.get('colors')
-        if colors and len(colors) == len(points):
-            color_arr = np.asarray(colors, dtype=float)
-            if color_arr.ndim != 2 or color_arr.shape[1] < 3:
-                color_arr = np.tile(default, (len(points), 1))
-            else:
-                color_arr = color_arr[:, :3]
-        else:
-            color_arr = np.tile(default, (len(points), 1))
-        all_points.append(points)
-        all_colors.append(color_arr)
-
-    if not all_points:
-        return None, None
-    return np.vstack(all_points), np.vstack(all_colors) / 255.0
+def _face_normals(vertices: np.ndarray, faces: np.ndarray) -> np.ndarray:
+    """Unit normals; zero for a degenerate face."""
+    normals = np.cross(vertices[faces[:, 1]] - vertices[faces[:, 0]],
+                       vertices[faces[:, 2]] - vertices[faces[:, 0]])
+    length = np.linalg.norm(normals, axis=1)
+    length[length == 0] = 1.0
+    return normals / length[:, None]
 
 
-def _finalize_preview_axes(ax, scale_xyz: np.ndarray) -> None:
-    ax.auto_scale_xyz(scale_xyz, scale_xyz, scale_xyz)
-    ax.autoscale_view(tight=True)
-    ax.set_xlabel('X')
-    ax.set_ylabel('Y')
-    ax.set_zlabel('Z')
-    ax.view_init(elev=30., azim=45)
-    ax.set_box_aspect(None, zoom=1)
-    plt.axis('off')
-    plt.grid(b=None)
+def _crease_sides(mesh: trimesh.Trimesh, normals: np.ndarray) -> np.ndarray:
+    """Per face which of its sides (corner k to corner k + 1) is a crease: an
+    edge whose two faces meet at more than ``CREASE_DEGREES``. Degenerate
+    faces have none."""
+    faces = np.asarray(mesh.faces)
+    marked = np.zeros(faces.shape, dtype=bool)
+    adjacency = mesh.face_adjacency
+    if not len(adjacency):
+        return marked
+    a, b = normals[adjacency[:, 0]], normals[adjacency[:, 1]]
+    sharp = (np.einsum('ij,ij->i', a, b)
+             < math.cos(math.radians(CREASE_DEGREES)))
+    sharp &= a.any(axis=1) & b.any(axis=1)
+    edges = np.sort(mesh.face_adjacency_edges[sharp], axis=1)
+    sides = np.sort(np.stack([faces, np.roll(faces, -1, axis=1)], axis=2),
+                    axis=2)
+    for face in adjacency[sharp].T:
+        row, side = np.nonzero((sides[face] == edges[:, None, :]).all(axis=2))
+        marked[face[row], side] = True
+    return marked
 
 
-def _figure_to_image(fig) -> Image:
-    buf = BytesIO()
-    plt.savefig(
-        buf,
-        format='webp',
-        bbox_inches='tight',
-        pad_inches=0)
-    plt.close(fig)
-    buf.seek(0)
-    return Image.open(buf)
+def _facing(mesh: trimesh.Trimesh, normals: np.ndarray,
+            camera: np.ndarray) -> np.ndarray:
+    """The faces to paint: all of an open mesh, of a closed one (consistent
+    and outward, so its back cannot be seen) those turned to the camera."""
+    if mesh.is_watertight and mesh.is_winding_consistent and mesh.volume > 0:
+        return normals @ camera > -1e-9
+    return np.ones(len(normals), dtype=bool)
 
 
-def create_snapshot_preview_image(
-        snapshot_data: dict,
-        size: int = 800,
-        dpi: int = 300) -> Image:
+def _split_long(vertices: np.ndarray, faces: np.ndarray, sides: np.ndarray,
+                colors: np.ndarray, limit: float
+                ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Halve every face at its longest edge until no edge is longer than
+    ``limit``. The halves keep the colour, and a crease stays on the sides
+    that lie on it."""
+    while True:
+        corners = vertices[faces]
+        length = np.linalg.norm(np.roll(corners, -1, axis=1) - corners,
+                                axis=2)
+        longest = length.argmax(axis=1)
+        over = length.max(axis=1) > limit
+        if not over.any():
+            return vertices, faces, sides, colors
+        turn = (longest[over, None] + np.arange(3)) % 3     # longest side first
+        a, b, c = np.take_along_axis(faces[over], turn, axis=1).T
+        ab, bc, ca = np.take_along_axis(sides[over], turn, axis=1).T
+        middle = len(vertices) + np.arange(len(a))
+        vertices = np.vstack([vertices, (vertices[a] + vertices[b]) / 2])
+        inner = np.zeros(len(a), dtype=bool)
+        faces = np.vstack([faces[~over], np.column_stack([a, middle, c]),
+                           np.column_stack([middle, b, c])])
+        sides = np.vstack([sides[~over], np.column_stack([ab, inner, ca]),
+                           np.column_stack([ab, bc, inner])])
+        colors = np.vstack([colors[~over], colors[over], colors[over]])
 
-    geometry = snapshot_data.get('geometry', {}) or {}
-    meshes = geometry.get('meshes') or []
-    extrusions = geometry.get('extrusions') or []
-    authored = [p for p in geometry.get('proxies') or []
-                if (p.get('fit') or {}).get('method') == 'authored']
-    point_clouds = geometry.get('point_clouds') or []
-    snapshot_color = snapshot_data.get('color') or [110, 110, 110]
 
-    point_vertices = None
-    point_colors = None
-    vertices = None
-    faces = None
-    vertex_colors = None
-    faces_idx = None
+def _face_colors(mesh: trimesh.Trimesh, base: np.ndarray) -> np.ndarray:
+    """RGB per face: the mean of its vertex colours, else ``base``."""
+    if mesh.visual.kind == 'vertex':
+        colors = np.asarray(mesh.visual.vertex_colors, dtype=np.float64)
+        return colors[:, :3][mesh.faces].mean(axis=1)
+    return np.tile(base, (len(mesh.faces), 1))
 
+
+# DRAWING ---------------------------------------------------------------------
+class _Canvas:
+    """The supersampled image and the mask of what is drawn on it, fitted to
+    the screen coordinates of ``points``."""
+
+    def __init__(self, points: np.ndarray, size: int) -> None:
+        low, high = points.min(axis=0), points.max(axis=0)
+        self.scale = size * SUPERSAMPLING / max(float((high - low).max()),
+                                                1e-9)
+        self.low, self.high = low, high
+        self.margin = (PADDING + 2) * SUPERSAMPLING
+        width, height = (
+            math.ceil((high[k] - low[k]) * self.scale) + 2 * self.margin
+            for k in (0, 1))
+        shape = (width + width % SUPERSAMPLING,
+                 height + height % SUPERSAMPLING)
+        self.image = Image.new('RGB', shape, (255, 255, 255))
+        self.mask = Image.new('L', shape, 0)
+        self.draw = ImageDraw.Draw(self.image)
+        self.stencil = ImageDraw.Draw(self.mask)
+
+    def pixels(self, points: np.ndarray) -> np.ndarray:
+        """Screen coordinates (right, up) as pixel coordinates."""
+        return np.column_stack([
+            (points[:, 0] - self.low[0]) * self.scale + self.margin,
+            (self.high[1] - points[:, 1]) * self.scale + self.margin])
+
+    def finish(self, mask: Image.Image) -> Image.Image:
+        """Cropped to ``mask`` plus the padding and scaled down."""
+        step = SUPERSAMPLING
+        left, top, right, bottom = mask.getbbox()
+        pad = PADDING * step
+        box = (max((left - pad) // step * step, 0),
+               max((top - pad) // step * step, 0),
+               min(-(-(right + pad) // step) * step, self.image.width),
+               min(-(-(bottom + pad) // step) * step, self.image.height))
+        return self.image.crop(box).resize(
+            ((box[2] - box[0]) // step, (box[3] - box[1]) // step),
+            Image.LANCZOS)
+
+
+def _draw_meshes(meshes: Sequence[trimesh.Trimesh], base: np.ndarray,
+                 frame: Optional[Mapping[str, Any]], size: int
+                 ) -> Image.Image:
+    right, up, camera = _view_basis()
+    points, triangles, sides, colors = [], [], [], []
+    offset = 0
+    for mesh in meshes:
+        faces = np.asarray(mesh.faces)
+        vertices = _posed(mesh.vertices, frame)
+        normals = _face_normals(vertices, faces)
+        towards = np.where((normals @ camera)[:, None] < 0, -normals, normals)
+        shade = SHADE_LOW + (1 - SHADE_LOW) * np.clip(towards @ LIGHT, 0, 1)
+        kept = _facing(mesh, normals, camera)
+        colors.append((_face_colors(mesh, base) * shade[:, None])[kept])
+        sides.append(_crease_sides(mesh, normals)[kept])
+        points.append(vertices)
+        triangles.append(faces[kept] + offset)
+        offset += len(vertices)
+
+    points = np.vstack(points)
+    triangles = np.vstack(triangles)
+    extent = np.ptp(points[np.unique(triangles)], axis=0).max()
+    points, triangles, sides, colors = _split_long(
+        points, triangles, np.vstack(sides), np.vstack(colors),
+        max(float(extent), 1e-9) / SPLIT)
+    screen = np.column_stack([points @ right, points @ up])
+    depth = points @ camera
+    colors = np.clip(np.rint(colors), 0, 255).astype(np.uint8)
+
+    canvas = _Canvas(screen[np.unique(triangles)], size)
+    xy = canvas.pixels(screen)
+    corners = xy[triangles].reshape(len(triangles), 6).tolist()
+    fills = [tuple(c) for c in colors.tolist()]
+    creased = sides.any(axis=1).tolist()
+    marked = sides.tolist()
+    width = max(1, round(LINE_WIDTH * SUPERSAMPLING))
+    for i in np.argsort(depth[triangles].mean(axis=1), kind='stable').tolist():
+        canvas.draw.polygon(corners[i], fill=fills[i])
+        canvas.stencil.polygon(corners[i], fill=255, outline=255)
+        if creased[i]:
+            corner = corners[i]
+            for k in range(3):
+                if marked[i][k]:
+                    end = 2 * ((k + 1) % 3)
+                    canvas.draw.line(
+                        (corner[2 * k], corner[2 * k + 1],
+                         corner[end], corner[end + 1]),
+                        fill=LINE_COLOR, width=width)
+
+    # the outline: the ring around the mask, so a white face keeps its edge
+    grown = canvas.mask.filter(ImageFilter.MaxFilter(2 * width + 1))
+    ring = grown.copy()
+    ring.paste(0, mask=canvas.mask)
+    canvas.image.paste(LINE_COLOR, mask=ring)
+    return canvas.finish(grown)
+
+
+def _draw_clouds(clouds: Sequence[Cloud], base: np.ndarray,
+                 frame: Optional[Mapping[str, Any]], size: int
+                 ) -> Image.Image:
+    right, up, camera = _view_basis()
+    points = np.vstack([_posed(p, frame) for p, _ in clouds])
+    colors = np.vstack([np.tile(base, (len(p), 1)) if c is None else c
+                        for p, c in clouds])
+    colors = np.clip(np.rint(colors), 0, 255).astype(np.uint8)
+    screen = np.column_stack([points @ right, points @ up])
+    canvas = _Canvas(screen, size)
+    xy = canvas.pixels(screen).tolist()
+    radius = DOT_RADIUS * SUPERSAMPLING
+    for i in np.argsort(points @ camera, kind='stable').tolist():
+        x, y = xy[i]
+        box = (x - radius, y - radius, x + radius, y + radius)
+        canvas.draw.ellipse(box, fill=tuple(colors[i].tolist()))
+        canvas.stencil.ellipse(box, fill=255)
+    return canvas.finish(canvas.mask)
+
+
+def draw_preview(meshes: Sequence[trimesh.Trimesh] = (),
+                 clouds: Sequence[Cloud] = (),
+                 color: Any = None,
+                 frame: Optional[Mapping[str, Any]] = None,
+                 size: int = SIZE) -> Image.Image:
+    """The preview image of one snapshot: its meshes, or without any its
+    point clouds. ``color`` paints what carries no colours of its own."""
+    base = _base_color(color)
+    meshes = [m for m in meshes if len(m.faces)]
     if meshes:
-        (vertices, faces,
-         vertex_colors,
-         faces_idx) = combine_snapshot_meshes(meshes)
-    elif authored:
-        vertices, faces = combine_proxy_meshes(authored)
-    elif extrusions:
-        vertices, faces = combine_extrusion_meshes(extrusions)
-    else:
-        point_vertices, point_colors = combine_snapshot_point_clouds(
-            point_clouds, snapshot_color)
-        if point_vertices is None:
-            raise ValueError(
-                f'Snapshot {snapshot_data.get("_id")!r} has no supported '
-                f'geometry for preview (expected meshes, extrusions, or '
-                f'point_clouds, got keys: {list(geometry.keys())})'
-            )
-
-    figsize = size / dpi
-    fig = plt.figure(
-        figsize=(figsize, figsize),
-        dpi=dpi,
-        constrained_layout=True)
-    ax = fig.add_subplot(111, projection='3d')
-
-    if point_vertices is not None:
-        ax.scatter(
-            point_vertices[:, 0],
-            point_vertices[:, 1],
-            point_vertices[:, 2],
-            c=point_colors,
-            s=2,
-            depthshade=False,
-            linewidths=0,
-        )
-        scale = point_vertices.flatten()
-    else:
-        if vertex_colors is not None and faces_idx is not None:
-            face_colors = []
-            for face in faces_idx:
-                fc = vertex_colors[face]
-                avg_color = np.mean(fc, axis=0)
-                face_colors.append(avg_color)
-            face_colors = np.array(face_colors) / 255.0
-            poly3d = Poly3DCollection(
-                faces, facecolors=face_colors,
-                edgecolor='k', linewidths=0.2)
-        else:
-            face_colors = np.array(snapshot_color) / 255.0
-            poly3d = Poly3DCollection(
-                faces,
-                alpha=1.0,
-                facecolor=face_colors,
-                edgecolor='k',
-                linewidths=0.2
-            )
-        ax.add_collection3d(poly3d)
-        scale = vertices.flatten()
-
-    _finalize_preview_axes(ax, scale)
-    return _figure_to_image(fig)
-
-
-def crop_preview_whitespace(image: Image, padding: int = 10) -> Image:
-    """
-    Crop the whitespace around an image.
-
-    Args:
-        image (PIL.Image.Image): The input image.
-        padding (int, optional): The amount of padding to add to the bounding
-        box. Defaults to 10.
-
-    Returns:
-        PIL.Image.Image: The cropped image.
-    """
-    # Convert image to grayscale and invert it
-    gray_image = ImageOps.grayscale(image)
-    inverted_image = ImageOps.invert(gray_image)
-
-    # Get the bounding box of the non-white areas
-    bbox = inverted_image.getbbox()
-    if bbox:
-        # Add padding to the bounding box
-        bbox = (
-            max(bbox[0] - padding, 0),
-            max(bbox[1] - padding, 0),
-            min(bbox[2] + padding, image.width),
-            min(bbox[3] + padding, image.height)
-        )
-        return image.crop(bbox)
-    return image
-
-
-def save_preview_image(image: Image, folder: str, filename: str) -> bool:
-    # Ensure the folder exists
-    os.makedirs(folder, exist_ok=True)
-    # Construct the full file path with .webp extension
-    if not filename.lower().endswith('.webp'):
-        filename += '.webp'
-    file_path = os.path.join(folder, filename)
-    # Save the image in .webp format
-    image.save(file_path, format='webp')
-    log.info('Preview for %s saved to %s', filename, folder)
-    return True
-
-
-# TESTS -----------------------------------------------------------------------
-
-__example_snapshot_extrusion = {
-    '_id': '0026b86f-2b7c-4441-a42b-c135401601f9',
-    'color': [209, 208, 205],
-    'geometry': {
-        'extrusions': [{
-            'height': 12.0,
-            'profile': [
-                [-236.5281668056187, 135.9138446188233],
-                [-235.98666438856054, 136.43043673849218],
-                [-187.81222509575286, 136.619636378187],
-                [236.19128468854456, 136.69496037267368],
-                [236.7078768082133, 136.15345795561552],
-                [236.95223496355607, 22.86883920802336],
-                [235.7850096001714, 7.0161038801627456],
-                [236.75591809603554, 3.2878627042294966],
-                [236.92702811500726, -0.6862193828435466],
-                [235.66342362481873, -9.390589013450608],
-                [236.98900730732123, -20.537947095166373],
-                [236.91902123370357, -135.93252734186524],
-                [235.57772033975323, -136.69496037267368],
-                [-236.59400116300475, -136.69496037267356],
-                [-236.98900730732095, -119.74676506200217],
-                [-236.5281668056187, 135.9138446188233],
-            ],
-        }],
-    },
-}
-
-__example_snapshot_mesh = {
-    '_id': 'a99b2619-0d97-495f-98c4-a6b02db206a3',
-    'color': [207, 194, 126],
-    'geometry': {
-        'meshes': [{
-            'vertices': [
-                [510, 33.5, 26.5],
-                [510, -33.5, 26.5],
-                [-510, 33.5, 26.5],
-                [0, 0, 0],
-            ],
-            'faces': [
-                [0, 1, 2],
-                [0, 2, 3],
-                [1, 0, 3],
-            ],
-            'colors': [
-                [207, 194, 126],
-                [207, 194, 126],
-                [207, 194, 126],
-                [207, 194, 126],
-            ],
-        }],
-    },
-}
-
-__example_snapshot_point_cloud = {
-    '_id': 'd99b2619-0d97-495f-98c4-a6b02db206a5',
-    'color': [80, 120, 200],
-    'geometry': {
-        'point_clouds': [{
-            'points': [
-                [0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0],
-                [0, 0, 10], [10, 0, 10], [10, 10, 10], [0, 10, 10],
-            ],
-            'colors': [
-                [80, 120, 200],
-                [80, 120, 200],
-                [200, 80, 80],
-                [80, 120, 200],
-                [80, 120, 200],
-                [80, 120, 200],
-                [80, 120, 200],
-                [80, 120, 200],
-            ],
-        }],
-    },
-}
-
-__example_snapshot_assembly = {
-    '_id': 'c99b2619-0d97-495f-98c4-a6b02db206a4',
-    'color': [100, 100, 100],
-    'geometry': {
-        'meshes': [
-            {
-                'vertices': [
-                    [0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0],
-                    [0, 0, 10], [10, 0, 10], [10, 10, 10], [0, 10, 10],
-                ],
-                'faces': [
-                    [0, 1, 2], [0, 2, 3], [4, 7, 6], [4, 6, 5],
-                    [0, 4, 5], [0, 5, 1], [2, 6, 7], [2, 7, 3],
-                    [0, 3, 7], [0, 7, 4], [1, 5, 6], [1, 6, 2],
-                ],
-                'colors': [[255, 0, 0]] * 8,
-            },
-            {
-                'vertices': [
-                    [20, 0, 0], [30, 0, 0], [30, 10, 0], [20, 10, 0],
-                    [20, 0, 10], [30, 0, 10], [30, 10, 10], [20, 10, 10],
-                ],
-                'faces': [
-                    [0, 1, 2], [0, 2, 3], [4, 7, 6], [4, 6, 5],
-                    [0, 4, 5], [0, 5, 1], [2, 6, 7], [2, 7, 3],
-                    [0, 3, 7], [0, 7, 4], [1, 5, 6], [1, 6, 2],
-                ],
-                'colors': [[0, 255, 0]] * 8,
-            },
-        ],
-    },
-}
-
-
-if __name__ == '__main__':
-    out_dir = os.path.dirname(os.path.abspath(__file__))
-    for example in (
-        __example_snapshot_extrusion,
-        __example_snapshot_mesh,
-        __example_snapshot_assembly,
-        __example_snapshot_point_cloud,
-    ):
-        save_preview_image(
-            crop_preview_whitespace(
-                create_snapshot_preview_image(snapshot_data=example),
-                padding=10,
-            ),
-            folder=out_dir,
-            filename=example['_id'],
-        )
+        return _draw_meshes(meshes, base, frame, size)
+    clouds = [c for c in clouds if len(c[0])]
+    if clouds:
+        return _draw_clouds(clouds, base, frame, size)
+    raise ValueError('nothing to draw: no mesh faces and no points')

@@ -51,7 +51,9 @@ from apps.catalog.complexity import COMPLEXITY_VERSION, derive_complexity
 from apps.catalog.frame import FRAME_VERSION, compute_frame
 from apps.catalog.geometry_source import (
     Source,
+    load_preview_source,
     load_source,
+    preview_source_fingerprint,
     source_fingerprint,
 )
 from apps.catalog.proxies.fit import fit_primary
@@ -63,7 +65,7 @@ from settings import get_settings
 from apps.descriptors.specs import ALL_SPECS
 
 DESCRIPTORS_VERSION = 2          # 1 = 0.5 (PCA aligned); 2 = frame, + HKS
-PREVIEW_VERSION = 1
+PREVIEW_VERSION = 2              # 2 = painted from the reduced mesh (8.210)
 
 STAGES = ('frame', 'shape_class', 'proxies', 'descriptors', 'complexity',
           'previews')
@@ -201,9 +203,9 @@ def stage_input(stage: str, snapshot: Mapping[str, Any],
                 source: Optional[str] = None) -> str:
     """Fingerprint of the inputs ``stage`` would read right now. ``source``
     is the source fingerprint when the caller already has it (hashing the
-    inline geometry is the expensive part of a sweep)."""
-    if source is None and stage in ('frame', 'proxies', 'descriptors',
-                                    'previews'):
+    inline geometry is the expensive part of a sweep); the previews read
+    other files (8.210) and compute their own."""
+    if source is None and stage in ('frame', 'proxies', 'descriptors'):
         source = _source_fp(snapshot, env)
     if stage == 'frame':
         return _digest(source, identity.get('original_function'))
@@ -222,7 +224,8 @@ def stage_input(stage: str, snapshot: Mapping[str, Any],
                        _frame_digest(snapshot), _scores(snapshot),
                        snapshot.get('shape_class'))
     if stage == 'previews':
-        return _digest(source, snapshot.get('color'))
+        return _digest(preview_source_fingerprint(snapshot, env.meshes_dir),
+                       snapshot.get('color'), _frame_digest(snapshot))
     raise ValueError(f'unknown stage {stage!r}')
 
 
@@ -395,16 +398,13 @@ def _stage_complexity(work: dict) -> None:
     work['complexity_source'] = 'derived'
 
 
-def _stage_previews(work: dict) -> bytes:
+def _stage_previews(work: dict, env: Env) -> bytes:
     from io import BytesIO
 
-    from apps.previewgen.previewgen import (
-        create_snapshot_preview_image,
-        crop_preview_whitespace,
-    )
-    image = crop_preview_whitespace(
-        create_snapshot_preview_image(snapshot_data=work, size=800),
-        padding=2)
+    from apps.previewgen.previewgen import draw_preview
+    source = load_preview_source(work, env.meshes_dir)
+    image = draw_preview(source.meshes, source.clouds,
+                         color=work.get('color'), frame=work.get('frame'))
     buffer = BytesIO()
     image.save(buffer, format='webp')
     return buffer.getvalue()
@@ -518,7 +518,7 @@ def run_stages(snapshot: Mapping[str, Any], identity: Mapping[str, Any],
     if due('previews'):
         began = time.perf_counter()
         try:
-            out.preview = _stage_previews(work)
+            out.preview = _stage_previews(work, env)
             stamp('previews')
         except Exception as exc:                           # noqa: BLE001
             fail('previews', exc)

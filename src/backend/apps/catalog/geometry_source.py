@@ -15,6 +15,11 @@ PLY on disk > the inline preview.
 The loader also fingerprints its inputs (inline geometry, the PLY files it
 used with size and modification time), so a stage knows when its source
 changed (decision 8.7).
+
+The preview images have a loader of their own (decision 8.210), because an
+image needs no more detail than the reduced mesh: per mesh ``reduced.ply``
+when on disk, else the inline mesh (colours kept); without meshes the
+authored proxies, else the inline point clouds. It never reads an original.
 """
 
 # PYTHON STANDARD LIBRARY IMPORTS ---------------------------------------------
@@ -70,6 +75,14 @@ class Source:
         if len(self.meshes) == 1:
             return self.meshes[0]
         return trimesh.util.concatenate(self.meshes)
+
+
+@dataclass
+class PreviewSource:
+    """What the preview image of one snapshot is drawn from."""
+    meshes: List[trimesh.Trimesh] = field(default_factory=list)
+    clouds: List[Tuple[np.ndarray, Optional[np.ndarray]]] = field(
+        default_factory=list)                   # points, RGB per point
 
 
 def _inline_mesh(entry: Mapping[str, Any]) -> trimesh.Trimesh:
@@ -162,6 +175,34 @@ def inline_fingerprint(geometry: Mapping[str, Any]) -> str:
                     geometry.get('point_clouds') or [], authored])
 
 
+def _reduced_file(snapshot: Mapping[str, Any], index: int,
+                  meshes_dir: Optional[str]) -> Optional[str]:
+    """``reduced.ply`` of mesh ``index`` when it is on disk and the
+    snapshot's markers, if it has any for the mesh, list it."""
+    if not meshes_dir or 'reduced' not in _manifest(snapshot, index):
+        return None
+    path = os.path.join(meshes_dir, str(snapshot.get('_id')), str(index),
+                        'reduced.ply')
+    return path if os.path.isfile(path) else None
+
+
+def _reduced_files(snapshot: Mapping[str, Any],
+                   meshes_dir: Optional[str]) -> List[Tuple[int, str]]:
+    """``(index, path)`` of every mesh the preview reads from a file."""
+    meshes = (snapshot.get('geometry') or {}).get('meshes') or []
+    found = ((i, _reduced_file(snapshot, i, meshes_dir))
+             for i in range(len(meshes)))
+    return [(i, path) for i, path in found if path]
+
+
+def preview_files(snapshot: Mapping[str, Any],
+                  meshes_dir: Optional[str] = None) -> dict:
+    """The PLY files ``load_preview_source`` would read; a remote worker
+    fetches these for the previews stage."""
+    return {'meshes': {str(i): 'reduced'
+                       for i, _ in _reduced_files(snapshot, meshes_dir)}}
+
+
 def stored_files(snapshot: Mapping[str, Any],
                  meshes_dir: Optional[str] = None,
                  point_clouds_dir: Optional[str] = None) -> dict:
@@ -183,8 +224,10 @@ def stored_file_sizes(snapshot: Mapping[str, Any],
                       meshes_dir: Optional[str] = None,
                       point_clouds_dir: Optional[str] = None) -> dict:
     """The PLY files ``load_source`` would read with their sizes: per mesh
-    index ``[label, bytes]``, per cloud index ``bytes``. The size says it is
-    the same file after a copy; the modification time does not (8.122 f)."""
+    index ``[label, bytes]``, per cloud index ``bytes``; under ``reduced``
+    per mesh index the bytes of the file the preview reads. The size says it
+    is the same file after a copy; the modification time does not
+    (8.122 f)."""
     geometry = snapshot.get('geometry') or {}
     meshes = {}
     for i in range(len(geometry.get('meshes') or [])):
@@ -197,7 +240,19 @@ def stored_file_sizes(snapshot: Mapping[str, Any],
         path = _cloud_file(snapshot, i, point_clouds_dir)
         if path:
             clouds[str(i)] = os.path.getsize(path)
-    return {'meshes': meshes, 'point_clouds': clouds}
+    reduced = {str(i): os.path.getsize(path)
+               for i, path in _reduced_files(snapshot, meshes_dir)}
+    return {'meshes': meshes, 'point_clouds': clouds, 'reduced': reduced}
+
+
+def preview_source_fingerprint(snapshot: Mapping[str, Any],
+                               meshes_dir: Optional[str] = None) -> str:
+    """Digest of everything ``load_preview_source`` reads: the inline
+    geometry and each ``reduced.ply`` with its size and modification time."""
+    files = [_ply_state(path, meshes_dir)
+             for _, path in _reduced_files(snapshot, meshes_dir)]
+    return _digest([inline_fingerprint(snapshot.get('geometry') or {}),
+                    files])
 
 
 def source_fingerprint(snapshot: Mapping[str, Any],
@@ -253,3 +308,71 @@ def load_source(snapshot: Mapping[str, Any],
                       fingerprint=fingerprint)
     raise NoGeometry('the snapshot has no mesh, point cloud or authored '
                      'proxy')
+
+
+# THE PREVIEW IMAGES' SOURCE (decision 8.210) ---------------------------------
+def _colored_mesh(entry: Mapping[str, Any]) -> trimesh.Trimesh:
+    """The inline mesh with its vertex colours, coincident vertices merged so
+    that neighbouring faces share their edges."""
+    vertices = entry.get('vertices') or entry.get('v')
+    faces = entry.get('faces') or entry.get('f')
+    if not vertices or not faces:
+        raise NoGeometry('inline mesh without vertices or faces')
+    if any(len(face) != 3 for face in faces):            # a fan per polygon
+        faces = [[face[0], face[k], face[k + 1]]
+                 for face in faces for k in range(1, len(face) - 1)]
+    colors = entry.get('colors')
+    kwargs = {}
+    if colors and len(colors) == len(vertices):
+        kwargs['vertex_colors'] = np.asarray(colors, dtype=np.uint8)[:, :3]
+    return trimesh.Trimesh(np.asarray(vertices, dtype=np.float64),
+                           np.asarray(faces, dtype=np.int64), process=True,
+                           **kwargs)
+
+
+def _preview_mesh(snapshot: Mapping[str, Any], index: int, entry: Mapping,
+                  meshes_dir: Optional[str]) -> trimesh.Trimesh:
+    path = _reduced_file(snapshot, index, meshes_dir)
+    if path:
+        try:
+            return load_trimesh_from_ply_file(path)
+        except Exception:                                  # noqa: BLE001
+            pass
+    return _colored_mesh(entry)
+
+
+def _preview_cloud(entry: Mapping[str, Any]
+                   ) -> Optional[Tuple[np.ndarray, Optional[np.ndarray]]]:
+    points = np.asarray(entry.get('points') or [], dtype=np.float64)
+    if points.ndim != 2 or points.shape[1] < 3:
+        return None
+    colors = entry.get('colors')
+    if colors and len(colors) == len(points):
+        colors = np.asarray(colors, dtype=np.float64)
+        colors = colors[:, :3] if colors.ndim == 2 and colors.shape[1] >= 3 \
+            else None
+    else:
+        colors = None
+    return points[:, :3], colors
+
+
+def load_preview_source(snapshot: Mapping[str, Any],
+                        meshes_dir: Optional[str] = None) -> PreviewSource:
+    """Load what the preview of ``snapshot`` shows; raises NoGeometry."""
+    geometry = snapshot.get('geometry') or {}
+    meshes = [_preview_mesh(snapshot, i, entry, meshes_dir)
+              for i, entry in enumerate(geometry.get('meshes') or [])]
+    if meshes:
+        return PreviewSource(meshes=meshes)
+    authored = [proxy_mesh(p) for p in geometry.get('proxies') or []
+                if (p.get('fit') or {}).get('method') == 'authored']
+    if authored:
+        for mesh in authored:
+            mesh.merge_vertices()
+        return PreviewSource(meshes=authored)
+    clouds = [_preview_cloud(c) for c in geometry.get('point_clouds') or []]
+    clouds = [c for c in clouds if c is not None]
+    if clouds:
+        return PreviewSource(clouds=clouds)
+    raise NoGeometry('the snapshot has no mesh, authored proxy or point '
+                     'clouds to draw')

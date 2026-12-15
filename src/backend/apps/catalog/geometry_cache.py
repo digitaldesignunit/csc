@@ -13,7 +13,8 @@ no computation; any other snapshot is computed as before.
 The key is what the stages read, without anything a file copy changes: the
 snapshot id, the geometry the snapshot carries inline, the PLY chosen per
 mesh and cloud with its **size** (never its modification time: the stamps of
-the stages hold ``st_mtime_ns``, a copy changes it), the stage versions and
+the stages hold ``st_mtime_ns``, a copy changes it), the sizes of the reduced
+meshes the preview images read (8.210), the stage versions and
 the context (function, assigned class and complexity, colour). The stamps are
 not copied: the server recomputes them from the stored snapshot (8.51), and
 a wrong key can only cost time (409, then compute).
