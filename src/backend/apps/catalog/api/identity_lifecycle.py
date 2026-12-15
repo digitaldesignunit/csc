@@ -14,7 +14,6 @@ section 7.5, I19; decisions 6.4, 6.9, 8.11, 8.17; plan P3).
 """
 
 # PYTHON STANDARD LIBRARY IMPORTS ---------------------------------------------
-import os
 from typing import Annotated, List, Optional
 
 # THIRD PARTY LIBRARY IMPORTS -------------------------------------------------
@@ -56,11 +55,6 @@ class PurgeBody(BaseModel):
 def _snapshot_files(request: Request, snapshot_id: str) -> None:
     from .snapshot_common import _delete_snapshot_disk_assets  # avoid a cycle
     _delete_snapshot_disk_assets(request, snapshot_id)
-    capture = getattr(request.app, 'snapshot_capture_dir', None)
-    if capture:
-        import shutil
-        shutil.rmtree(os.path.join(capture, snapshot_id),
-                      ignore_errors=True)
 
 
 async def _stubs(request: Request, user: User, ids: List[str],

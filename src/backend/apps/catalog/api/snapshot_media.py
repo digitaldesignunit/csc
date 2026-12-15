@@ -11,16 +11,21 @@ Photos, the preview image and the capture fixtures of a snapshot.
 * `GET|PUT|DELETE
     /snapshots/{snapshot_id}/photos/{index}`
     -> user photos (JPEG)
+* `GET|PUT
+    /snapshots/{snapshot_id}/capture/fixtures/{index}.ply`
+    -> capture fixture meshes (e.g. the robot gripper)
 """
 
 import asyncio
 import os
+import uuid
 from typing import Annotated, List, Tuple
 
 from fastapi import (
     APIRouter,
     Depends,
     File,
+    Form,
     HTTPException,
     Request,
     UploadFile,
@@ -32,7 +37,12 @@ from apps.catalog.models import User
 from utility import ensure_file, read_upload_limited
 from .auth import get_current_active_user
 from .access import load_snapshot
-from .catalog_common import get_snapshots_col
+from .catalog_common import (
+    compute_snapshot_etag,
+    get_snapshots_col,
+    now_iso,
+)
+from .change_log import log_change
 from .snapshot_images import (
     PHOTO_EXTENSION,
     PHOTO_MEDIA_TYPE,
@@ -44,8 +54,12 @@ from .snapshot_images import (
 )
 from logging_setup import get_logger
 from .snapshot_common import (
+    CHANGED_MEANWHILE,
     OptionalUser,
     _mesh_etag,
+    _write_bytes,
+    fixture_folders,
+    fixture_path,
     snapshot_file_not_modified,
     snapshot_file_response,
 )
@@ -161,26 +175,121 @@ async def get_snapshot_capture_fixture(
 ):
     """
     Serve ``capture.fixtures[index].file`` (``capture/<snapshot_id>/
-    fixtures/<i>.ply`` under ``SNAPSHOT_CAPTURE_DIR``). Fixtures are capture
-    context, never the component: no derivation reads them.
+    fixtures/<i>.ply`` under ``SNAPSHOT_CAPTURE_DIR``), only from the folder of
+    this snapshot or of one it corrects. Fixtures are capture context, never
+    the component: no derivation reads them.
     """
     doc = (await load_snapshot(request, current_user, snapshot_id)).record
     fixtures = ((doc.get('capture') or {}).get('fixtures')) or []
     if index < 0 or index >= len(fixtures):
         raise HTTPException(status_code=404, detail='Fixture not found')
-    root = getattr(request.app, 'snapshot_capture_dir', None)
-    relative = str(fixtures[index].get('file') or '')
-    if relative.startswith('capture/'):
-        relative = relative[len('capture/'):]
-    path = os.path.normpath(os.path.join(root, relative)) if root else ''
-    if not root \
-            or not path.startswith(os.path.normpath(root) + os.sep) \
+    parts = fixture_path(fixtures[index].get('file'))
+    path = os.path.join(request.app.snapshot_capture_dir, *parts)
+    if len(parts) < 2 or parts[0] not in await fixture_folders(request, doc) \
             or not os.path.isfile(path):
         raise HTTPException(status_code=404, detail='Fixture file not found')
     etag = _mesh_etag(path)
     return snapshot_file_not_modified(request, etag) or snapshot_file_response(
         path, media_type='model/ply', etag=etag,
         filename=f'{snapshot_id}_fixture_{index}.ply')
+
+
+@router.put(
+    '/snapshots/{snapshot_id}/capture/fixtures/{index}.ply',
+    summary='Upload or replace a capture fixture mesh of a draft',
+)
+async def put_snapshot_capture_fixture(
+    request: Request,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    snapshot_id: str,
+    index: int,
+    fixture_file: UploadFile = File(..., description='Binary PLY mesh file'),
+    label: str = Form(..., min_length=1, max_length=100,
+                      description='what the fixture is, e.g. end_effector'),
+):
+    """
+    Store ``capture/<snapshot_id>/fixtures/<i>.ply`` and record it as
+    ``capture.fixtures[index]``: an existing entry is replaced, the next free
+    index adds one. The server sets the path. ``capture`` is frozen on a
+    published snapshot (409), like its geometry. No derivation reads a
+    fixture, so none runs.
+    """
+    label = label.strip()
+    if not label:
+        raise HTTPException(status_code=400, detail='label must not be blank')
+    if not (fixture_file.filename or '').lower().endswith('.ply'):
+        raise HTTPException(status_code=400,
+                            detail='Fixture file must be a .ply file')
+
+    doc = (await load_snapshot(
+        request, current_user, snapshot_id, 'upload_geometry', files=True,
+        frozen=True)).record
+    stored = (doc.get('capture') or {}).get('fixtures')
+    fixtures = list(stored or [])
+    if index < 0 or index > len(fixtures):
+        raise HTTPException(
+            status_code=400,
+            detail=f'index {index} out of range; snapshot has '
+                   f'{len(fixtures)} fixture(s), the next one is '
+                   f'{len(fixtures)}')
+
+    raw = await read_upload_limited(
+        fixture_file, request.app.geometry_upload_limit_bytes)
+    if raw[:3] != b'ply':
+        raise HTTPException(
+            status_code=400,
+            detail='Invalid PLY file (expected ASCII or binary PLY header)')
+
+    # an entry taken out by a PATCH moves the later ones down but not their
+    # files: never write over the file of another entry
+    others = {f.get('file') for i, f in enumerate(fixtures) if i != index}
+    number = index
+    while f'capture/{snapshot_id}/fixtures/{number}.ply' in others:
+        number += 1
+    directory = os.path.join(request.app.snapshot_capture_dir, snapshot_id,
+                             'fixtures')
+    # written under another name first: the file in place changes only after the
+    # record took the upload, never under a snapshot published meanwhile
+    target = os.path.join(directory, f'{number}.ply')
+    upload = f'{target}.{uuid.uuid4().hex}.tmp'
+
+    fixtures[index:index + 1] = [
+        {'label': label, 'file': f'capture/{snapshot_id}/fixtures/{number}.ply'}]
+    updated = {**doc, 'lastmodified': now_iso(),
+               'capture': {**(doc.get('capture') or {}), 'fixtures': fixtures}}
+    updated['etag'] = compute_snapshot_etag(updated)
+    try:
+        os.makedirs(directory, exist_ok=True)
+        await asyncio.to_thread(_write_bytes, upload, raw)
+        # only on the state that was read: not after a publish, nor over the
+        # entry of an upload or a PATCH that came in between
+        result = await request.app.mongodb_component_snapshots.update_one(
+            {'_id': snapshot_id, 'status': doc.get('status'),
+             'etag': doc.get('etag')},
+            {'$set': {key: updated[key]
+                      for key in ('capture', 'lastmodified', 'etag')}})
+        if result.matched_count == 0:
+            raise HTTPException(status_code=409, detail=CHANGED_MEANWHILE)
+        os.replace(upload, target)
+    except OSError:
+        log.exception('put_snapshot_capture_fixture write')
+        raise HTTPException(status_code=500,
+                            detail='Failed to save fixture file')
+    finally:
+        if os.path.exists(upload):
+            os.remove(upload)
+    await log_change(request, 'snapshot', doc, updated,
+                     by_user_id=current_user.id, cause='patch',
+                     at=updated['lastmodified'])
+    return JSONResponse(
+        status_code=200,
+        content={
+            'snapshot_id': snapshot_id,
+            'index': index,
+            'size_bytes': len(raw),
+            'fixtures': fixtures,
+        },
+    )
 
 
 @router.get(

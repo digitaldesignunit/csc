@@ -67,6 +67,7 @@ from .identity_lifecycle import PurgeBody, purge_snapshot_record
 from .catalog_common import compute_snapshot_etag, now_iso
 from .change_log import log_change
 from .evidence_fold import recompute_properties
+from .snapshot_common import fixture_folders, fixture_path
 from .geometry_hooks import (
     derive_sync,
     fitted_map_files,
@@ -257,6 +258,23 @@ def _new_snapshot(body: SnapshotDraftBody, *, identity_id: str, version: int,
 
 
 new_snapshot_doc = _new_snapshot   # identity_edit builds v0 with it
+
+
+async def _check_fixture_files(request: Request, old: dict,
+                               new: dict) -> None:
+    """A fixture path that an edit sets names this snapshot's folder, or that
+    of one it corrects (422); the read refuses any other as well."""
+    def files(doc: dict) -> set:
+        return {f['file'] for f in (doc.get('capture') or {}).get('fixtures')
+                or []}
+    folders = {parts[0] for parts in map(fixture_path, files(new) - files(old))
+               if len(parts) > 1}
+    if folders and not folders <= await fixture_folders(request, new):
+        raise HTTPException(
+            status_code=422,
+            detail='capture.fixtures: the file belongs to another snapshot; '
+                   'upload it to this one (PUT /snapshots/{sid}/capture/'
+                   'fixtures/{index}.ply)')
 
 
 async def _insert(request: Request, doc: dict) -> JSONResponse:
@@ -799,6 +817,8 @@ async def patch_snapshot(
         # stages below
         updated['derivation_due'] = updated['lastmodified']
     updated = _validated(updated)
+    if 'capture' in body:
+        await _check_fixture_files(request, snapshot, updated)
     if 'effective_from' in body and snapshot.get('status') in EVER_PUBLISHED:
         _ensure_monotonic(updated,
                           await _snapshots_of(request, identity['_id']))

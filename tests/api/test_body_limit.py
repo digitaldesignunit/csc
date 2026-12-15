@@ -13,6 +13,7 @@ from apps.catalog.body_limit import MB, MULTIPART_OVERHEAD_BYTES
 
 MESH = '/snapshots/s1/meshes/0/reduced'
 CLOUD = '/snapshots/s1/point_clouds/0.ply'
+FIXTURE = '/snapshots/s1/capture/fixtures/0.ply'
 PHOTO = '/snapshots/s1/photos/0'
 ATTACHMENT = '/evidence/attachments'
 RESULT = '/geometry/results/s1'
@@ -39,6 +40,7 @@ def chunks(total, size=64 * 1024):
 def test_each_group_has_its_cap_from_the_settings():
     assert body_limit.body_cap('PUT', MESH) == 2 * MB + MULTIPART_OVERHEAD_BYTES
     assert body_limit.body_cap('PUT', CLOUD) == 2 * MB + MULTIPART_OVERHEAD_BYTES
+    assert body_limit.body_cap('PUT', FIXTURE) == 2 * MB + MULTIPART_OVERHEAD_BYTES
     assert body_limit.body_cap('POST', ATTACHMENT) == 3 * MB + MULTIPART_OVERHEAD_BYTES
     assert body_limit.body_cap('PUT', PHOTO) == 4 * MB + MULTIPART_OVERHEAD_BYTES
     assert body_limit.body_cap('POST', JSON_ROUTE) == 1 * MB
