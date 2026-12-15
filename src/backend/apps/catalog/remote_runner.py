@@ -110,17 +110,27 @@ class RemoteRunner:
             params={'stages': ','.join(stages),
                     'retry_errors': retry_errors})).json()
 
-    def fetch_sources(self, work: dict, root: str) -> None:
-        """The PLY files the server would read, in the layout the stages
-        expect below ``root`` (``meshes/`` and ``point_clouds/``)."""
+    def fetch_sources(self, work: dict, root: str,
+                      stages: Iterable[str]) -> None:
+        """The PLY files the server would read for ``stages``, in the layout
+        the stages expect below ``root`` (``meshes/`` and
+        ``point_clouds/``). The previews read the reduced meshes only, so a
+        run of nothing else downloads no original."""
         sid = work['snapshot']['_id']
-        for index, label in work['files']['meshes'].items():
+        wanted = set(stages)
+        meshes = set()
+        if wanted - {'previews'}:
+            meshes.update(work['files']['meshes'].items())
+            for index in work['files']['point_clouds']:
+                target = os.path.join(root, 'point_clouds', sid,
+                                      f'{index}.ply')
+                self._download(f'/snapshots/{sid}/point_clouds/{index}.ply',
+                               target)
+        if 'previews' in wanted:
+            meshes.update(work['preview_files']['meshes'].items())
+        for index, label in sorted(meshes):
             target = os.path.join(root, 'meshes', sid, index, f'{label}.ply')
             self._download(f'/snapshots/{sid}/meshes/{index}/{label}', target)
-        for index in work['files']['point_clouds']:
-            target = os.path.join(root, 'point_clouds', sid, f'{index}.ply')
-            self._download(f'/snapshots/{sid}/point_clouds/{index}.ply',
-                           target)
 
     def _download(self, path: str, target: str) -> None:
         os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -175,7 +185,7 @@ class RemoteRunner:
             fields['descriptors'] = {
                 k: v for k, v in fields['descriptors'].items()
                 if k in ALLOWED_DESCRIPTORS}
-        return {
+        body = {
             'stages': outcome.ran,
             'source_fingerprint': work['source_fingerprint'],
             'context': work['context'],
@@ -183,6 +193,9 @@ class RemoteRunner:
             'errors': outcome.errors,
             'set': fields,
         }
+        if 'previews' in outcome.ran:
+            body['preview_fingerprint'] = work.get('preview_fingerprint')
+        return body
 
     def upload(self, work: dict, outcome: Outcome) -> dict:
         snapshot_id = work['snapshot']['_id']
@@ -227,7 +240,7 @@ class RemoteRunner:
                 self.log(f'    not cached: {hit.reason}')
         root = tempfile.mkdtemp(prefix='csc-geometry-')
         try:
-            self.fetch_sources(work, root)
+            self.fetch_sources(work, root, todo)
             env = Env(meshes_dir=os.path.join(root, 'meshes'),
                       point_clouds_dir=os.path.join(root, 'point_clouds'),
                       preview_dir=None, log=lambda m: self.log(f'    {m}'))

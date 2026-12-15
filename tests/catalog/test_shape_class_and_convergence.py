@@ -41,7 +41,7 @@ def test_thresholds_start_at_three_for_elongation():
 
 # CONVERGENCE -----------------------------------------------------------------
 def failing_preview(monkeypatch):
-    def boom(_work):
+    def boom(_work, _env):
         raise OSError('/srv/csc/previews/x.webp: disk full')
     monkeypatch.setattr(stages_mod, '_stage_previews', boom)
 

@@ -24,6 +24,11 @@ set by the server, a stage stamped only with a result or an error, and every
 map file name derived here, never taken from the worker. The stamps are never
 taken from the worker either: the server recomputes each stage's input
 fingerprint from the stored snapshot with the results applied.
+
+The preview images are drawn from other files than the rest (``reduced.ply``,
+decision 8.210): the work answer names them (``preview_files``) with the
+fingerprint of the previews' inputs (``preview_fingerprint``), which the
+worker sends back with the image.
 """
 
 # PYTHON STANDARD LIBRARY IMPORTS ---------------------------------------------
@@ -46,6 +51,7 @@ from apps.catalog.geometry_runner import (
     stage_files,
 )
 from apps.catalog.geometry_source import (
+    preview_files,
     source_fingerprint,
     stored_file_sizes,
     stored_files,
@@ -151,6 +157,7 @@ class RemoteResult(BaseModel):
     versions: Dict[str, int]
     errors: Dict[str, str] = {}
     set: RemoteSet = RemoteSet()
+    preview_fingerprint: Optional[str] = None      # of an uploaded image
 
 
 @router.get('/geometry/stale',
@@ -244,6 +251,9 @@ async def get_work(
             env.point_clouds_dir),
         'files': stored_files(snapshot, env.meshes_dir,
                               env.point_clouds_dir),
+        'preview_files': preview_files(snapshot, env.meshes_dir),
+        'preview_fingerprint': await asyncio.to_thread(
+            stage_input, 'previews', snapshot, identity, env),
         # the same files with their sizes: the key of a cached result (8.122 f)
         'file_sizes': await asyncio.to_thread(
             stored_file_sizes, snapshot, env.meshes_dir,
@@ -276,6 +286,14 @@ def _check_result(result: RemoteResult, snapshot: Dict[str, Any],
             'message': 'The snapshot geometry changed while the worker '
                        'computed; the result is refused (recompute).',
             'reason': 'source'})
+    # a reduced mesh or a frame that changed while the image was drawn
+    if 'previews' in result.stages and 'previews' not in result.errors \
+            and result.preview_fingerprint != stage_input(
+                'previews', snapshot, identity, env):
+        raise HTTPException(status_code=409, detail={
+            'message': 'What the preview image is drawn from changed while '
+                       'the worker computed; the result is refused '
+                       '(recompute).', 'reason': 'source'})
     if context_of(snapshot, identity) != result.context:
         raise HTTPException(status_code=409, detail={
             'message': 'Inputs of the stages changed (function, an assigned '
