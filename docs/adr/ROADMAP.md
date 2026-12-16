@@ -8,13 +8,13 @@ Each release is grilled before it is built. An item leaves this file when it shi
 
 ## Next releases
 
-**0.6.4.13 --- leftovers of 0.6.4.11 and Rhino 9 (8.211 to 8.214):** not grilled yet. With (e) it is a `--gh` release.
+**0.6.4.13 --- leftovers of 0.6.4.11 and Rhino 9 (8.211 to 8.215):** grilled, to build. With (e) it is a `--gh` release.
 - (a) Dependabot #64, `actions/setup-node` 7.2.0 (from 2026-12-16).
 - (b) `shadcn` 4.24.1 (from 2026-12-18, `npm install --before`), which pulls `ts-morph` 28 and `@ts-morph/common`
   0.29.1.
-- (c) The analytics and map palettes in the colour roles of both schemes (8.208, 8.209), checked for colour
-  blindness: `app/analytics/page.tsx` and `lib/mapColors.ts`, with the magenta `#d6146f` away from the primary pink.
-  Needs grilling and frames.
+- (c) The analytics and map colours of 8.215, checked for colour blindness: 8 map colours with a set for light and one
+  for dark, a neutral border for the dots of the component map, one bar colour per colour scheme on Analytics, and
+  horizontal bars for the original function.
 - (d) Remove `src/frontend/tailwind.config.ts`, which Tailwind 4 does not read.
 - (e) The Grasshopper user objects in Rhino 9 (Python 3.13) beside Rhino 8 (Python 3.9), decided in 8.213: one set of
   user objects, one header with `numpy<2.3` and `scipy<1.17`, one `csc_gh` per Rhino version. To build: the limits in
