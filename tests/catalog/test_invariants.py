@@ -66,6 +66,21 @@ def test_i3_monotonic_effective_from():
     assert _ids(check_all(corpus)) == {'I3'}
 
 
+def test_i3_names_a_correction_by_its_number():
+    corpus = _corpus()
+    first = corpus.snapshots[0]
+    fixed = ex.snapshot()
+    fixed.update({'_id': 'fixed', 'version': 2, 'supersedes': first['_id'],
+                  'effective_from': first['effective_from']})
+    first['superseded_by'] = 'fixed'
+    later = ex.snapshot()
+    later.update({'_id': 'v1', 'version': 1,
+                  'effective_from': '2020-01-01T00:00:00Z'})
+    corpus.snapshots += [fixed, later]
+    assert [v.message for v in check_all(corpus) if v.invariant == 'I3'] == [
+        'effective_from before v2']
+
+
 def test_i3b_one_open_snapshot_and_current_is_published():
     corpus = _corpus()
     for n in (1, 2):

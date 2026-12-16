@@ -446,6 +446,27 @@ def test_a_recompute_that_changes_nothing_is_recognised():
 
 
 # MERGED TIMELINE --------------------------------------------------------------
+def test_a_correction_in_the_timeline_keeps_its_number_and_follows():
+    # one date, the correction first in the input and with the smaller id
+    old = snap('z', 0, '2026-02-01T00:00:00Z', superseded_by='a')
+    new = snap('a', 1, '2026-02-01T00:00:00Z', supersedes='z')
+    events = [e for e in build_timeline(IDENTITY, [new, old], [], {})
+              if e['kind'] == 'snapshot']
+    assert [(e['record_id'], e['version']) for e in events] \
+        == [('z', 0), ('a', 1)]
+    assert events[0]['corrected'] is True and events[1]['corrects'] == 'z'
+
+
+def test_two_corrections_of_one_moment_go_by_their_place_and_number():
+    a0 = snap('a0', 0, '2026-02-01T00:00:00Z', superseded_by='a2')
+    b1 = snap('b1', 1, '2026-02-01T00:00:00Z')
+    a2 = snap('a2', 2, '2026-02-01T00:00:00Z', supersedes='a0')
+    events = [e['record_id'] for e in
+              build_timeline(IDENTITY, [a2, b1, a0], [], {})
+              if e['kind'] == 'snapshot']
+    assert events == ['a0', 'a2', 'b1']
+
+
 def test_the_merged_timeline():
     identity = {
         '_id': 'i1', 'origin': {'kind': 'deinstallation',

@@ -155,7 +155,7 @@ def check_i3(corpus: Corpus) -> Iterable[Violation]:
             if _when(later['effective_from']) \
                     < _when(earlier['effective_from']):
                 yield _v('I3', SNAPSHOTS, later, 'effective_from before '
-                         f'v{chain_position(earlier, by_id)}')
+                         f'v{earlier.get("version", 0)}')
 
 
 def check_i3b(corpus: Corpus) -> Iterable[Violation]:
