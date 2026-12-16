@@ -18,10 +18,11 @@ Each release is grilled before it is built. An item leaves this file when it shi
 - (d) Remove `src/frontend/tailwind.config.ts`, which Tailwind 4 does not read.
 - (e) The Grasshopper user objects in Rhino 9 (Python 3.13) beside Rhino 8 (Python 3.9), decided in 8.213: one set of
   user objects, one header with `numpy<2.3` and `scipy<1.17`, one `csc_gh` per Rhino version. To build: the limits in
-  `envs.json` and `headers.py`, `scripts_folder()` in `CSC_Update`, `Marshal.SizeOf` in `csc_gh/rhino.py`, the texts
-  that say "Rhino 8", and the export of 31 user objects by hand. About one day of work and one day of tests in both
-  Rhinos. To grill: the packages without a pin, the wording in user texts, the tests in Rhino 9. To check first: the
-  update of an existing Rhino 8 environment, a full `CSC_Update` in Rhino 9, and a saved definition with the old header.
+  `envs.json` and `headers.py`, `scripts_folder()` in `CSC_Update`, `Marshal.SizeOf` and the coloured
+  `PointCloud.AddRange` (fails inside the real Rhino 8.38) in `csc_gh/rhino.py`, the script that runs the Rhino-bound
+  tests inside both Rhinos, the texts that say "Rhino 8", and the export of 31 user objects by hand. About one day of
+  work and one day of tests in both Rhinos. To check first: the update of an existing Rhino 8 environment, a full
+  `CSC_Update` in Rhino 9, and a saved definition with the old header.
 - (f) A correction in the History card shows its own version number and comes after the snapshot it corrects, in the
   graph, the list and the exports (8.214): `lanes.py` and `timeline.py` with tests, and the spec sections 3.2.2 and 7.1.
 
