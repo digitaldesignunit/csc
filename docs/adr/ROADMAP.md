@@ -73,7 +73,6 @@ once its licence has arrived.
 
 ## Outside a release (the maintainer)
 
-- The corrections of eight scans of `ddu_build_with_debris` (8.212 d); in progress since 2026-12-16.
 - The Atlas traffic measurement after 0.6.1.0: if it stays near the limits of the free tier, decide between a paid tier
   and a MongoDB on the server.
 - The backend CI job back to `ubuntu-latest` once MongoDB 8.0 starts on the runner's kernel (SERVER-121912).
