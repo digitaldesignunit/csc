@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4.13] - unreleased
+
+The Grasshopper interface works in Rhino 8 and Rhino 9, and the maps and charts have colours that stay apart under
+colour blindness. This release changes the Grasshopper interface: run `CSC_Update` once in each Rhino you use. In
+Rhino 9, start with the `CSC_Update` copied from `/gh-interface`: an older one installs the library for Rhino 8.
+
+### Added
+
+- **Rhino 9:** one set of user objects installs and runs in Rhino 8 (Python 3.9) and Rhino 9 (Python 3.13). In a
+  definition saved earlier, update the placed components with `CSC_Update` before you use them in Rhino 9.
+- **Tests inside Rhino:** `tests/grasshopper/run_in_rhino.py` runs the tests that need Rhino inside Rhino 8 and Rhino 9.
+
+### Changed
+
+- **Packages of the Grasshopper components:** `numpy<2.3` and `scipy<1.17` in place of exact versions. Rhino 8 keeps the
+  versions it has.
+- **Map colours:** eight colours in place of ten, with a set for light and one for dark. Every pair stays apart for
+  readers with red-green blindness; further values are grey. The dots of the component map have a white border in light
+  and a black one in dark.
+- **Analytics:** all charts use one colour of the colour scheme, blue in DDU and petrol in CSC. The original function is
+  shown as horizontal bars with numbers in place of the ring.
+- **History of a component:** a correction shows its own version number and comes after the snapshot it corrects, which
+  is marked "replaced by a correction".
+
+### Fixed
+
+- **`CSC_Update`** installs the library `csc_gh` into the scripts folder of the Rhino it runs in.
+- **Meshes in Rhino 9** are built the fast way; point clouds with colours no longer fail in Rhino 8 when Rhino's own PLY
+  import does not work.
+- **Tooltips and axis labels on Analytics** are readable in dark mode.
+- **Messages about the date order of snapshots** name the version number that the page shows.
+
 ## [0.6.4.12] - 2026-12-15
 
 An upload route for the fixtures of a scan, and a cleanup of the documentation. No Grasshopper change: `CSC_Update` is

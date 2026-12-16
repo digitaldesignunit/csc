@@ -756,10 +756,11 @@ Two distinct acts, both explicit:
   snapshot --> new document, next `version` number, **inherits the old `effective_from`**,
   `supersedes: <sid>`; the server sets `superseded_by` on the old one when the new one is
   published. A superseded snapshot drops out of resolution (section 4.1), the fold and default lists,
-  stays retrievable, and shows as "corrected" on the timeline. If the old one was
+  stays retrievable, and shows as "replaced by a correction" in the history. If the old one was
   `current_snapshot_id`, the new one replaces it on publish; otherwise it never becomes current
   (`promote` is ignored). Any snapshot can be corrected: the correction keeps the place of the
-  first record of its `supersedes` chain in the order (I3) and on the timeline (decision 8.123 b).
+  first record of its `supersedes` chain in the order (I3, decision 8.123 b). The history shows it with
+  its own `version`, directly after the snapshot it corrects (decision 8.214).
   No role edits a frozen field in place; an empty `capture` field is filled once (8.123 a).
 
 **Creation is always `draft`.** Files (PLYs, photos) are uploaded while `draft`; then `submit` moves it to
@@ -1664,7 +1665,7 @@ GET    /geometry/failed                            admin: snapshots with a faile
 GET    /identities/{id}/snapshots                  snapshot list; each row carries `geometry_failed` (a frame, class or proxy stage failed --- a flag, never the text; 8.60)
 GET    /identities/{id}/changes                    member(D) / admin: change_log entries of the identity, its snapshots and evidence (section 3.8)
 GET    /identities/{id}?as_of=<date>               the record as of a date (section 3.8); same for /evidence/{eid}
-GET    /identities/{id}/timeline                   merged: past_cycles, origin, deinstalled (8.104), snapshot states + corrections, evidence, exit
+GET    /identities/{id}/timeline                   merged: past_cycles, origin, deinstalled (8.104), snapshot states + corrections (each with its stored `version`, 8.214), evidence, exit
 POST   /identities                                 contributor(D), + read access to each parent and the cut rules of 8.34: identity + v0 draft; a child
                                                   inherits every unit it does not state (section 3.1.2); a merge whose parents disagree on material /
                                                   original_function needs them stated (422).
@@ -1941,7 +1942,9 @@ the component read (401 / 403 / 404 as there). Only projections of the documents
   `corrects` = the id of what a correction replaces, `withdrawn`), `evidence_group` (default:
   records of one day and method, `count`, `ids`, `statuses`, `day`, `method`), `evidence` (with
   `expand=all`: one event per record with `id`, `method`, `status`, `quantity`, `corrected`),
-  `exit` (also of earlier cycles), `withdrawal`. Withdrawn evidence is not listed. A snapshot or
+  `exit` (also of earlier cycles), `withdrawal`. `version` is the stored number of the snapshot, also for
+  a correction. Snapshots of one moment are sorted by their place in the order (I3), then by `version`, so
+  a correction follows the snapshot it corrects (8.214). Withdrawn evidence is not listed. A snapshot or
   record appears only if the caller sees it in full (drafts: their author and `moderator(D)`).
 - **Tiers.** An anonymous caller gets the public tier: full lanes only for public components, stubs for
   all others, no people anywhere (8.101); the response is sent with `Vary: Authorization`.

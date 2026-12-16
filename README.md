@@ -29,8 +29,8 @@ framework
 
 ## Current Versions
 
-- **CSC**: 0.6.4.12 --- backend, web frontend and Grasshopper interface are released together
-  under one version (tag `v0.6.4.12`); the single source is the `VERSION` file.
+- **CSC**: 0.6.4.13 --- backend, web frontend and Grasshopper interface are released together
+  under one version (tag `v0.6.4.13`); the single source is the `VERSION` file.
 
 See `CHANGELOG.md` for release notes.
 
@@ -248,7 +248,7 @@ The CSC Grasshopper Interface consists of Python 3 components that can be used d
 
 - **Location**: `grasshopper_userobjects_src/` - Source files for development
 - **Installation**: Copy `.ghuser` files from `grasshopper_userobjects/` to your Grasshopper UserObjects folder
-- **Requirements**: Rhino 8 (Python 3.9); Rhino installs the packages a component names in its header (see `grasshopper_development/README.md`)
+- **Requirements**: Rhino 8 (Python 3.9) or Rhino 9 (Python 3.13); run `CSC_Update` once in each Rhino you use. Rhino installs the packages a component names in its header (see `grasshopper_development/README.md`)
 - **Authentication**: Use the `CSC_Session` component first to sign in (see "Signing in from Grasshopper" below)
 - **Documentation**: Component reference, copy-to-clipboard XML, and release download on the frontend at `/gh-interface`
 - **Backend routes**: Release download, sources, XML and updater assets are served under `/ghinterface/` (e.g. `version`, `download`, `src/{name}`, `xml/{name}`, `userobject/{name}`). They come from the GitHub release of the running backend (tag `v<version>`); a `channel` query param (GitHub branch or tag) overrides that for testing.
@@ -257,7 +257,7 @@ The CSC Grasshopper Interface consists of Python 3 components that can be used d
 
 The `CSC_Session` component has two button inputs, `SignIn` and `SignOut`.
 
-- **SignIn (Windows, Rhino 8)**: press it, the browser opens on the CSC
+- **SignIn (Windows, Rhino 8 and Rhino 9)**: press it, the browser opens on the CSC
   consent page ("Sign in Grasshopper on this computer"), press Allow, and
   Grasshopper is signed in; no password goes into a document or an input. The
   component listens for the answer on your own computer only (`127.0.0.1`, a

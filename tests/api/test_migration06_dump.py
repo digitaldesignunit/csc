@@ -46,7 +46,7 @@ def test_migrated_dump_matches_the_spec(db, tmp_path):
                        'deinstallation': 16}
     inheriting = [i for i in identities if i['inherited_fields']]
     assert len(inheriting) == 45
-    assert all(len(i['inherited_fields']) == 5 for i in inheriting)
+    assert all(len(i['inherited_fields']) == 7 for i in inheriting)
 
     assert Counter(s['status'] for s in snapshots) == {'published': 701}
     fixtures = [s for s in snapshots if (s['capture'] or {}).get('fixtures')]
