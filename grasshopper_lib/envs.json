@@ -1,13 +1,13 @@
 {
-  "_about": "One pinned list for the Grasshopper (Rhino 8, CPython 3.9) environments (decision 8.95 3). `invoke gh-headers` writes the '# venv:' and '# r:' header of each listed component from it; numpy is the same version in both environments because one Rhino session runs one interpreter. charset_normalizer is listed, unpinned, by every listed component (both environments): without it the environment often does not resolve and hangs (an empty pin writes the bare name). Components not listed keep their own header.",
+  "_about": "One list of requirements for the Grasshopper environments of Rhino 8 (CPython 3.9) and Rhino 9 (CPython 3.13) (decisions 8.95 3 and 8.213). `invoke gh-headers` writes the '# venv:' and '# r:' header of each listed component from it. A value is an exact version, or starts with an operator and is then written as it is; one limit for each package, a comma or a semicolon is refused. numpy and scipy carry an upper limit, so that one header installs in both Rhinos (Rhino 8 gets numpy 2.0.2 and scipy 1.13.1, Rhino 9 newer ones below the limit); numpy has the same value in both environments because one Rhino session runs one interpreter. charset_normalizer is listed, unpinned, by every listed component (both environments): without it the environment often does not resolve and hangs (an empty value writes the bare name). Components not listed keep their own header.",
   "envs": {
     "DDU_CSC": {
       "requests": "2.32.5",
-      "numpy": "2.0.2"
+      "numpy": "<2.3"
     },
     "DDU_CSC_MATCH": {
-      "numpy": "2.0.2",
-      "scipy": "1.13.1",
+      "numpy": "<2.3",
+      "scipy": "<1.17",
       "scikit-learn": "1.6.1",
       "trimesh": "4.12.2",
       "networkx": "3.2.1"

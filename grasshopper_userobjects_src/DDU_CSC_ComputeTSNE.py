@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 # venv: DDU_CSC_MATCH
 # r: charset_normalizer
-# r: numpy==2.0.2
-# r: scipy==1.13.1
+# r: numpy<2.3
+# r: scipy<1.17
 # r: scikit-learn==1.6.1
 print('ENV OK!')
 
@@ -53,7 +53,7 @@ class CSC_ComputeTSNE(Grasshopper.Kernel.GH_ScriptInstance):
     """
     Author: Max Benjamin Eschenbach
     License: MIT License
-    Version: 261102
+    Version: 261216
     """
 
     _outputs_ready = True       # set by BeforeRunScript (8.112)

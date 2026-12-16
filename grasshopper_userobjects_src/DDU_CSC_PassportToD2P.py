@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 # venv: DDU_CSC
 # r: charset_normalizer
-# r: numpy==2.0.2
+# r: numpy<2.3
 # r: d2p-core-py==0.1.2
 print('ENV OK!')
 
@@ -170,7 +170,7 @@ class CSC_PassportToD2P(Grasshopper.Kernel.GH_ScriptInstance):
     """
     Author: Max Benjamin Eschenbach
     License: MIT License
-    Version: 261102
+    Version: 261216
 
     D2P member layer taxonomy (SetMember tree)
     -----------------------------------------

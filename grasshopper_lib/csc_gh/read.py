@@ -7,7 +7,8 @@
 # (8.174), the placement key of passport JSON, frame matrices, proxy
 # validity and placement.
 #
-# Python 3.9 compatible; part of the package csc_gh (decision 8.111).
+# Python 3.9 compatible (Rhino 8; Rhino 9 runs it on 3.13); part of the
+# package csc_gh (decision 8.111).
 
 import json  # NOQA
 import math  # NOQA
@@ -302,7 +303,7 @@ def _plain(value):
 
 def _items(value):
     """The items of a list, a tuple or a .NET list (what a list access gives
-    in Rhino 8), unwrapped; None for anything that is not a list."""
+    in Rhino), unwrapped; None for anything that is not a list."""
     if isinstance(value, (str, bytes)) or hasattr(value, 'X'):
         return None
     if isinstance(value, (list, tuple)) or (

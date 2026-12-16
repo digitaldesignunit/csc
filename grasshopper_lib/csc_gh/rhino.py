@@ -11,7 +11,7 @@
 # colours; the median original mesh (281 072 vertices) 15 - 19 s against
 # 0.63 s. 'import' is the default; it falls back to 'blit' and that to 'bulk'.
 #
-# Python 3.9 compatible (Rhino 8 CPython).
+# Python 3.9 compatible (Rhino 8; Rhino 9 runs it on 3.13).
 
 import ctypes  # NOQA
 import math  # NOQA
@@ -139,8 +139,9 @@ def blit_works():
         try:
             marshal = System.Runtime.InteropServices.Marshal
             geometry = Rhino.Geometry
-            ok = (marshal.SizeOf(geometry.MeshFace) == 16
-                  and marshal.SizeOf(geometry.Point3d) == 24)
+            # the generic form: Rhino 9 does not take the type as argument
+            ok = (marshal.SizeOf[geometry.MeshFace]() == 16
+                  and marshal.SizeOf[geometry.Point3d]() == 24)
             if ok:
                 points = System.Array.CreateInstance(geometry.Point3d, 2)
                 _pinned_write(points, np.array([[1, 2, 3], [4, 5, 6]],
@@ -322,7 +323,12 @@ def _cloud_from_arrays(points, colors):
         net_colors = System.Array[System.Drawing.Color](
             [System.Drawing.Color.FromArgb(r, g, b) for r, g, b in
              np.asarray(colors, dtype=np.int64).tolist()])
-        cloud.AddRange(net_points, net_colors)
+        # name the overload: Rhino 8.38 takes the one for normals by itself
+        # and raises TypeError
+        listed = System.Collections.Generic.IEnumerable
+        cloud.AddRange.Overloads[
+            listed[Rhino.Geometry.Point3d],
+            listed[System.Drawing.Color]](net_points, net_colors)
     else:
         cloud.AddRange(net_points)
     return cloud

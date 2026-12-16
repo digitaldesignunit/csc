@@ -9,6 +9,7 @@ import hashlib
 import os
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -68,10 +69,46 @@ def test_versions_and_servers(up):
     assert not secure('ftp://localhost') and not secure('')
 
 
-def test_the_scripts_folder_is_the_one_on_sys_path(up, monkeypatch):
-    folder = os.path.join('x', 'McNeel', 'Rhinoceros', '8.0', 'scripts')
+# THE SCRIPTS FOLDER OF THE RUNNING RHINO (decision 8.213) --------------------
+def in_rhino(up, monkeypatch, major):
+    version = types.SimpleNamespace(Major=major)
+    monkeypatch.setitem(up, 'Rhino', types.SimpleNamespace(
+        RhinoApp=types.SimpleNamespace(Version=version)))
+
+
+def scripts_of(root, version):
+    return os.path.join(root, 'McNeel', 'Rhinoceros', version, 'scripts')
+
+
+@pytest.mark.parametrize('major, version', [(8, '8.0'), (9, '9.0')])
+def test_the_scripts_folder_is_the_one_on_sys_path(up, monkeypatch, major,
+                                                   version):
+    in_rhino(up, monkeypatch, major)
+    folder = scripts_of('x', version)
     monkeypatch.setattr(sys, 'path', ['/a', folder, '/b'])
     assert up['scripts_folder']() == os.path.normpath(folder)
+
+
+@pytest.mark.parametrize('major, version', [(8, '8.0'), (9, '9.0')])
+@pytest.mark.parametrize('order', [('8.0', '9.0'), ('9.0', '8.0')])
+def test_the_scripts_folder_of_the_other_rhino_is_passed_over(
+        up, monkeypatch, major, version, order):
+    in_rhino(up, monkeypatch, major)
+    monkeypatch.setattr(sys, 'path', [scripts_of('x', v) for v in order])
+    assert up['scripts_folder']() == os.path.normpath(
+        scripts_of('x', version))
+
+
+@pytest.mark.parametrize('major, version', [(8, '8.0'), (9, '9.0')])
+@pytest.mark.parametrize('platform', ['win32', 'darwin'])
+def test_the_scripts_folder_falls_back_to_the_running_version(
+        up, monkeypatch, major, version, platform):
+    in_rhino(up, monkeypatch, major)
+    monkeypatch.setattr(sys, 'path', ['/a', scripts_of('x', '7.0')])
+    monkeypatch.setattr(sys, 'platform', platform)
+    parts = os.path.normpath(up['scripts_folder']()).split(os.sep)
+    assert parts[-4:] == ['McNeel', 'Rhinoceros', version, 'scripts']
+    assert ('Application Support' in parts) == (platform == 'darwin')
 
 
 # THE INSTALL --------------------------------------------------------------------

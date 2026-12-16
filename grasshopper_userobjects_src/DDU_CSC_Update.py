@@ -93,20 +93,28 @@ class LibraryInstallError(Exception):
     """The library was not installed; the old one is untouched."""
 
 
+def rhino_version():
+    """The version folder of the running Rhino, '8.0' or '9.0': each Rhino
+    keeps its data, the scripts folder included, under its own."""
+    return '%d.0' % Rhino.RhinoApp.Version.Major
+
+
 def scripts_folder():
-    """Rhino 8's scripts folder (on sys.path of every Python 3 script): the
-    entry of sys.path that ends in McNeel/Rhinoceros/8.0/scripts, else the
-    default place of the platform."""
+    """The scripts folder of the running Rhino (on sys.path of every Python 3
+    script): the entry of sys.path that ends in
+    McNeel/Rhinoceros/<version>/scripts, else the default place of the
+    platform. Rhino 8 and Rhino 9 each have their own (decision 8.213)."""
+    version = rhino_version()
     for entry in sys.path:
         parts = os.path.normpath(entry).replace('\\', '/').split('/')
-        if parts[-4:] == ['McNeel', 'Rhinoceros', '8.0', 'scripts']:
+        if parts[-4:] == ['McNeel', 'Rhinoceros', version, 'scripts']:
             return os.path.normpath(entry)
     if sys.platform.startswith('win'):
         base = os.path.expandvars('%APPDATA%')
-        return os.path.join(base, 'McNeel', 'Rhinoceros', '8.0', 'scripts')
+        return os.path.join(base, 'McNeel', 'Rhinoceros', version, 'scripts')
     return os.path.join(os.path.expanduser('~'), 'Library',
                         'Application Support', 'McNeel', 'Rhinoceros',
-                        '8.0', 'scripts')
+                        version, 'scripts')
 
 
 def is_link(path):
@@ -434,7 +442,7 @@ class CSC_Update(Grasshopper.Kernel.GH_ScriptInstance):
     """
     Author: Max Benjamin Eschenbach
     License: MIT License
-    Version: 261103
+    Version: 261216
     """
 
     def __init__(self):

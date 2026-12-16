@@ -17,7 +17,8 @@
 # its members instead of the label.
 #
 # Uses ply, build, read, convention and rhino of the package. Python 3.9
-# compatible; part of the package csc_gh (decision 8.111).
+# compatible (Rhino 8; Rhino 9 runs it on 3.13); part of the package csc_gh
+# (decision 8.111).
 
 import System  # NOQA
 import Rhino  # NOQA

@@ -3,7 +3,7 @@
 # venv: DDU_CSC
 # r: charset_normalizer
 # r: requests==2.32.5
-# r: numpy==2.0.2
+# r: numpy<2.3
 print('ENV OK!')
 
 # PYTHON STANDARD LIBRARY IMPORTS ---------------------------------------------
@@ -98,7 +98,7 @@ class CSC_FetchOriginalGeometry(Grasshopper.Kernel.GH_ScriptInstance):
     """
     Author: Max Benjamin Eschenbach
     License: MIT License
-    Version: 261102
+    Version: 261216
     """
 
     # Resolution preference chain (original, then reduced; inline otherwise)

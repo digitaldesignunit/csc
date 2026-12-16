@@ -1,10 +1,12 @@
 """The shared Grasshopper client library of CSC (decision 8.111).
 
-One package, installed to ``%APPDATA%\\McNeel\\Rhinoceros\\8.0\\scripts\\csc_gh``
-(Rhino 8 puts that folder on ``sys.path`` of every Python 3 script, both
-``# venv:`` environments run in one interpreter). The script components
-``import csc_gh`` and take what they need from its modules; they carry no copy
-of it. ``CSC_Update`` installs the package together with the UserObjects.
+One package, installed to
+``%APPDATA%\\McNeel\\Rhinoceros\\<version>\\scripts\\csc_gh`` (``8.0`` in Rhino 8,
+``9.0`` in Rhino 9: each Rhino has its own copy, decision 8.213). Rhino puts
+that folder on ``sys.path`` of every Python 3 script, and both ``# venv:``
+environments run in one interpreter. The script components ``import csc_gh``
+and take what they need from its modules; they carry no copy of it.
+``CSC_Update`` installs the package together with the UserObjects.
 
 Modules (importing the package imports none of them, so a component without
 Rhino, or without numpy, can still check the version):
@@ -19,7 +21,7 @@ Rhino, or without numpy, can still check the version):
 
 The version has the shape of a component's ``Version:`` line (six digits and
 an optional letter: ``261005``, ``261005a``), so the updater compares both the
-same way. Python 3.9 compatible (Rhino 8).
+same way. Python 3.9 compatible: Rhino 8 runs it on 3.9, Rhino 9 on 3.13.
 """
 
 import importlib
@@ -27,7 +29,7 @@ import os
 import re
 import sys
 
-__version__ = '261102'
+__version__ = '261216'
 
 # in dependency order: a module is reloaded after the ones it imports from
 MODULES = ('ply', 'build', 'read', 'convention', 'layout', 'frame', 'upload',

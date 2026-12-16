@@ -7,7 +7,7 @@ order ``RunScript`` returns them, and calls ``ensure_outputs`` from
 * nothing to do (names, nicknames and order match): only the descriptions are
   set, and the run goes on;
 * otherwise it renames in place by index (the wires stay), adds what is
-  missing with the parameter the Rhino 8 script component creates itself
+  missing with the parameter Rhino's script component creates itself
   (``IGH_VariableParameterComponent.CreateParameter``, not a generic
   parameter: the component maps the returned values to its own variable
   parameters) and removes what is too many. The script component's own
