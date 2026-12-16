@@ -49,6 +49,30 @@ test('the colour roles are set for both themes (8.208)', () => {
   assert.match(block('.dark'), /--ds-teal: #5cd6c9/)
 })
 
+test('the chart tokens of the scheme DDU put its blue first (8.215 c)', () => {
+  assert.match(block(':root'), /--chart-1: #002cff/)
+  assert.match(block(':root'), /--chart-2: #ef509c/)
+  assert.match(block('.dark'), /--chart-1: #5aa0ff/)
+  assert.match(block('.dark'), /--chart-2: #ef509c/)
+})
+
+test('every bar and line of Analytics takes --chart-1; the function chart is horizontal bars (8.215 c, d)', () => {
+  const page = read('app/analytics/page.tsx')
+  assert.doesNotMatch(page, /#[0-9a-fA-F]{3,8}\b|COLORS|PieChart/)
+  assert.match(page, /var\(--chart-1\)/)
+  assert.match(page, /<RowBarCard title="Original function" items=\{functionsTop\}/)
+  assert.match(page, /<RowBarCard title="By original function"/)
+})
+
+test('the tooltips and ticks of Analytics take the colours of the mode', () => {
+  const page = read('app/analytics/page.tsx')
+  const tooltips = page.match(/<Tooltip\b/g) ?? []
+  assert.ok(tooltips.length > 0)
+  assert.equal(page.match(/<Tooltip \{\.\.\.TOOLTIP_STYLE\}/g)?.length, tooltips.length)
+  const axes = page.match(/<[XY]Axis\b/g) ?? []
+  assert.equal(page.match(/<[XY]Axis [^>]*tick=\{AXIS_TICK\}/g)?.length, axes.length)
+})
+
 test('a selected segment has no underline', () => {
   assert.match(block(':root'), /--ds-sel-line: transparent/)
   assert.doesNotMatch(read('components/ui/segmented-control.tsx'), /inset_0_-2px/)

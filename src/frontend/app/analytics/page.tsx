@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Loader2 } from 'lucide-react'
 import {
-  PieChart, Pie, Cell,
   BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
   LineChart, Line,
 } from 'recharts'
@@ -24,7 +23,15 @@ import {
 } from '@/lib/analytics'
 import { useMaterials } from '@/lib/lineage'
 
-const COLORS = ['#2563eb', '#d6146f', '#16a34a', '#f59e0b', '#7c3aed', '#0891b2', '#dc2626', '#65a30d']
+/** Every bar and line: one colour of the colour scheme (8.215 c). */
+const CHART_COLOR = 'var(--chart-1)'
+// recharts draws a white tooltip and grey ticks by itself: take the mode's colours
+const TOOLTIP_STYLE = {
+  contentStyle: { backgroundColor: 'var(--card)', borderColor: 'var(--border)' },
+  labelStyle: { color: 'var(--card-foreground)' },
+  itemStyle: { color: 'var(--card-foreground)' },
+}
+const AXIS_TICK = { fill: 'var(--muted-foreground)' }
 
 function MeasuredChartFrame({
   className,
@@ -64,11 +71,10 @@ function MeasuredChartFrame({
 
 type Items = { label: string; count: number }[]
 
-function BarCard({ title, description, items, fill, angled = false, tall = false }: {
+function BarCard({ title, description, items, angled = false, tall = false }: {
   title: string
   description?: string
   items: Items
-  fill: string
   angled?: boolean
   tall?: boolean
 }) {
@@ -86,13 +92,56 @@ function BarCard({ title, description, items, fill, angled = false, tall = false
             {({ width, height }) => (
               <BarChart width={width} height={height} data={items}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="label" interval={0} {...(angled ? { angle: -25, textAnchor: 'end' as const, height: 60 } : {})} />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="count" fill={fill} />
+                <XAxis dataKey="label" tick={AXIS_TICK} interval={0} {...(angled ? { angle: -25, textAnchor: 'end' as const, height: 60 } : {})} />
+                <YAxis tick={AXIS_TICK} />
+                <Tooltip {...TOOLTIP_STYLE} cursor={{ fill: 'var(--muted)' }} />
+                <Bar dataKey="count" fill={CHART_COLOR} />
               </BarChart>
             )}
           </MeasuredChartFrame>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+/**
+ * Horizontal bars with the number at the end of each bar (8.215 d). The rows
+ * are HTML, so a long name wraps in its column and nothing is cut; the card
+ * grows with the number of rows.
+ */
+function RowBarCard({ title, description, items }: {
+  title: string
+  description?: string
+  items: Items
+}) {
+  const most = Math.max(1, ...items.map((item) => item.count))
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent className="min-w-0">
+        {items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nothing to show.</p>
+        ) : (
+          <ul className="grid grid-cols-[fit-content(45%)_minmax(0,1fr)] items-center gap-x-2 gap-y-2 text-xs">
+            {items.map((item) => (
+              <li key={item.label} className="contents">
+                <span className="text-right leading-tight wrap-anywhere">{item.label}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  {/* the room of the number stays free beside the longest bar */}
+                  <span
+                    className="h-5 min-w-0.5 shrink-0 rounded-sm"
+                    style={{ width: `calc((100% - 4rem) * ${item.count / most})`, backgroundColor: CHART_COLOR }}
+                    aria-hidden
+                  />
+                  <span className="text-muted-foreground tabular-nums">{item.count.toLocaleString('en-US')}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </CardContent>
     </Card>
@@ -155,6 +204,8 @@ function Analytics() {
   }, [materials])
 
   const functions = useMemo(() => functionItems(data?.byOriginalFunction), [data])
+  // the Overview card: the eight most frequent, the rest as others (8.215 d)
+  const functionsTop = useMemo(() => topN(functions, 8), [functions])
   const materialRows = useMemo(
     () => materialItems(topN(data?.byMaterial), materialLabel),
     [data, materialLabel],
@@ -193,33 +244,12 @@ function Analytics() {
         {data && activeTab === 'overview' && (
           <TabsContent value="overview" className="mt-3">
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-              <Card>
-                <CardHeader><CardTitle className="text-base">Original function</CardTitle></CardHeader>
-                <CardContent className="h-64 min-w-0">
-                  {functions.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Nothing to show.</p>
-                  ) : (
-                    <MeasuredChartFrame className="h-full w-full min-w-0">
-                      {({ width, height }) => (
-                        <PieChart width={width} height={height}>
-                          <Pie dataKey="count" data={functions} nameKey="label" innerRadius={40} outerRadius={80} label={(d) => String(d.name)}>
-                            {functions.map((_, i) => (
-                              <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                            ))}
-                          </Pie>
-                          <Tooltip />
-                        </PieChart>
-                      )}
-                    </MeasuredChartFrame>
-                  )}
-                </CardContent>
-              </Card>
-              <BarCard title="Material" description="The ten most frequent, the rest as others" items={materialRows} fill="#2563eb" angled />
-              <BarCard title="Circulation" description="Where the components are: in place, not in place, out of circulation" items={circulation} fill="#d6146f" />
+              <RowBarCard title="Original function" items={functionsTop} />
+              <BarCard title="Material" description="The ten most frequent, the rest as others" items={materialRows} angled />
+              <BarCard title="Circulation" description="Where the components are: in place, not in place, out of circulation" items={circulation} />
               <BarCard
                 title="Complexity"
                 items={(data?.byComplexity ?? []).map((d) => ({ ...d, label: String(d.label) }))}
-                fill="#16a34a"
               />
             </div>
           </TabsContent>
@@ -227,19 +257,19 @@ function Analytics() {
 
         {data && activeTab === 'types' && (
           <TabsContent value="types" className="mt-3">
-            <BarCard title="By original function" description="What the components were in their previous life" items={functions} fill="#0891b2" tall />
+            <RowBarCard title="By original function" description="What the components were in their previous life" items={functions} />
           </TabsContent>
         )}
 
         {data && activeTab === 'materials' && (
           <TabsContent value="materials" className="mt-3">
-            <BarCard title="Top materials" description="Top 10 plus others" items={materialRows} fill="#f59e0b" angled tall />
+            <BarCard title="Top materials" description="Top 10 plus others" items={materialRows} angled tall />
           </TabsContent>
         )}
 
         {data && activeTab === 'datasets' && (
           <TabsContent value="datasets" className="mt-3">
-            <BarCard title="Top datasets" description="Top 10 plus others" items={datasetRows} fill="#7c3aed" angled tall />
+            <BarCard title="Top datasets" description="Top 10 plus others" items={datasetRows} angled tall />
           </TabsContent>
         )}
 
@@ -249,7 +279,6 @@ function Analytics() {
               title="Descriptor keys"
               description="How many components carry each descriptor"
               items={topN(data?.descriptorsKeys, 12)}
-              fill="#dc2626"
               angled
               tall
             />
@@ -268,10 +297,10 @@ function Analytics() {
                   {({ width, height }) => (
                     <LineChart width={width} height={height} data={data?.createdMonthly ?? []}>
                       <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="label" />
-                      <YAxis />
-                      <Tooltip />
-                      <Line type="monotone" dataKey="count" stroke="#2563eb" strokeWidth={2} dot={false} />
+                      <XAxis dataKey="label" tick={AXIS_TICK} />
+                      <YAxis tick={AXIS_TICK} />
+                      <Tooltip {...TOOLTIP_STYLE} />
+                      <Line type="monotone" dataKey="count" stroke={CHART_COLOR} strokeWidth={2} dot={false} />
                     </LineChart>
                   )}
                 </MeasuredChartFrame>
