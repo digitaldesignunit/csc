@@ -1,6 +1,6 @@
 # Roadmap
 
-Open work only, as of 2026-12-15 (production runs 0.6.4.11). What shipped is in `CHANGELOG.md`, why in
+Open work only, as of 2026-12-16 (production runs 0.6.4.12). What shipped is in `CHANGELOG.md`, why in
 `DESIGN_DECISIONS.md`. Loose ideas without a decision are in `FUTURE.md`. The phased plan of 0.6.0.0 to 0.6.4.11 is
 kept in `archive/IMPLEMENTATION_PLAN_0.6.md`; a decision that names "the plan" means that file.
 
@@ -8,7 +8,7 @@ Each release is grilled before it is built. An item leaves this file when it shi
 
 ## Next releases
 
-**0.6.4.13 --- leftovers of 0.6.4.11 and Rhino 9 (8.211, 8.212):** not grilled yet. With (e) it is a `--gh` release.
+**0.6.4.13 --- leftovers of 0.6.4.11 and Rhino 9 (8.211 to 8.214):** not grilled yet. With (e) it is a `--gh` release.
 - (a) Dependabot #64, `actions/setup-node` 7.2.0 (from 2026-12-16).
 - (b) `shadcn` 4.24.1 (from 2026-12-18, `npm install --before`), which pulls `ts-morph` 28 and `@ts-morph/common`
   0.29.1.
@@ -22,6 +22,8 @@ Each release is grilled before it is built. An item leaves this file when it shi
   that say "Rhino 8", and the export of 31 user objects by hand. About one day of work and one day of tests in both
   Rhinos. To grill: the packages without a pin, the wording in user texts, the tests in Rhino 9. To check first: the
   update of an existing Rhino 8 environment, a full `CSC_Update` in Rhino 9, and a saved definition with the old header.
+- (f) A correction in the History card shows its own version number and comes after the snapshot it corrects, in the
+  graph, the list and the exports (8.214): `lanes.py` and `timeline.py` with tests, and the spec sections 3.2.2 and 7.1.
 
 **0.6.5 --- reinforcement from Grasshopper (about 6--8 days):** a `--gh` release.
 - (a) Units: every Grasshopper component scales by the document unit, all of them together (today stored millimetres
@@ -71,7 +73,7 @@ once its licence has arrived.
 
 ## Outside a release (the maintainer)
 
-- The corrections of eight scans of `ddu_build_with_debris` (8.212 d), once 0.6.4.12 is deployed.
+- The corrections of eight scans of `ddu_build_with_debris` (8.212 d); in progress since 2026-12-16.
 - The Atlas traffic measurement after 0.6.1.0: if it stays near the limits of the free tier, decide between a paid tier
   and a MongoDB on the server.
 - The backend CI job back to `ubuntu-latest` once MongoDB 8.0 starts on the runner's kernel (SERVER-121912).
