@@ -37,11 +37,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const A = 'We believe that every '
-const WORD = 'thing'
+const WORD = 'component'
 const B = 'deserves a second chance.' // the second part of the first line, after a space
 const C = 'Find, record, inspect and reuse'
 const D = 'building components in your designs.' // the second part of the second line, after a space
-const WORDS = ['thing', 'component', 'beam', 'slab', 'column', 'rubble', 'stone', 'wall', 'panel', 'truss']
+const WORDS = ['component', 'beam', 'slab', 'column', 'rubble', 'stone', 'wall', 'panel', 'truss']
 const LONGEST = WORDS.reduce((a, w) => (w.length > a.length ? w : a), WORD)
 
 const TYPE_MS = 35      // per character of the first line
