@@ -83,7 +83,7 @@ export default function Home() {
                 <Plug className="h-4 w-4 text-muted-foreground" aria-hidden />Via MCP
                 <span className="rounded-full border px-2 py-0.5 text-xs font-normal">Early Access</span>
               </p>
-              <p>Connect you favorite AI assistant, ask questions about the catalog and search for specific components in natural language.</p>
+              <p>Connect your favorite AI assistant, ask questions about the catalog and search for specific components in natural language.</p>
             </div>
           </CardContent>
         </Card>
