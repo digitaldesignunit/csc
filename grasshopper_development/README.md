@@ -66,6 +66,13 @@ CSC_Update, then restart Rhino"). The declared outputs (`OUTPUTS`) and the
 runtime message levels are set by `csc_gh.ports` and `csc_gh.messages`; both
 imports sit in a guard, so a component never stops because of them.
 
+To add an output, add it to `OUTPUTS` and return one more value in every
+`return` of `RunScript`; it appears with the next run. An output added on the
+canvas stays too, but a component with several outputs then reports "Output
+count mismatch" until `RunScript` returns a value for it, and the early returns
+follow `OUTPUTS`. When `CSC_Update` replaces the source, it removes the outputs
+the new one does not declare.
+
 Keep the `Version: <number>` line of a component the first line that matches
 "version" in the file (a test checks it: the updater reads the first one), and
 raise it when the source changes. `invoke gh-headers` writes the environment

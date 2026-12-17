@@ -29,7 +29,7 @@ import os
 import re
 import sys
 
-__version__ = '261216'
+__version__ = '261216a'
 
 # in dependency order: a module is reloaded after the ones it imports from
 MODULES = ('ply', 'build', 'read', 'convention', 'layout', 'frame', 'upload',

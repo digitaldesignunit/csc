@@ -4,14 +4,20 @@ A component lists ``OUTPUTS = [(name, nickname, description), ...]`` in the
 order ``RunScript`` returns them, and calls ``ensure_outputs`` from
 ``BeforeRunScript``. The helper makes the outputs of the component match:
 
-* nothing to do (names, nicknames and order match): only the descriptions are
-  set, and the run goes on;
-* otherwise it renames in place by index (the wires stay), adds what is
-  missing with the parameter Rhino's script component creates itself
-  (``IGH_VariableParameterComponent.CreateParameter``, not a generic
-  parameter: the component maps the returned values to its own variable
-  parameters) and removes what is too many. The script component's own
-  ``out`` output (first, a text) is left alone; the indices count after it.
+* nothing to do (the declared outputs are there, in that order): only the
+  descriptions are set, and the run goes on;
+* otherwise an output with a declared name stays (with its wires), one that
+  stands where a new name is declared is renamed in place, and what is
+  missing is added at its place with the parameter Rhino's script component
+  creates itself (``IGH_VariableParameterComponent.CreateParameter``, not a
+  generic parameter: the component maps the returned values to its own
+  variable parameters). The script component's own ``out`` output (first, a
+  text) is left alone.
+
+An output that is not declared was added by whoever works on the component,
+and it stays; a component with several outputs then has to return a value for
+it too (Rhino: "Output count mismatch"). ``CSC_Update`` removes such outputs
+when it replaces the source.
 
 That is a structural change, and none is made inside the running solution:
 the helper schedules it (``GH_Document.ScheduleSolution``); the callback
@@ -35,6 +41,8 @@ library the check is skipped and the component runs with the outputs it has.
 RhinoCommon and Grasshopper are imported inside the functions, so the module
 imports anywhere.
 """
+
+import difflib
 
 OWN_OUTPUT = 'out'          # the script component's own text output
 MAX_TRIES = 2               # schedules of one signature before giving up
@@ -94,26 +102,25 @@ def own_offset(params):
     return 0
 
 
-def matches(params, outputs):
-    """Whether the outputs (after ``out``) have the declared names and
-    nicknames, in that order and number."""
-    offset = own_offset(params)
-    if len(params) - offset != len(outputs):
-        return False
-    for index, (name, nickname, _) in enumerate(outputs):
-        param = params[index + offset]
-        if param.Name != name or param.NickName != nickname:
-            return False
-    return True
+def declared_params(params, outputs):
+    """The outputs (after ``out``) with the declared names and nicknames, in
+    that order; None when one is missing. Outputs that are not declared may
+    stand between or after them."""
+    found = []
+    for index in range(own_offset(params), len(params)):
+        if len(found) == len(outputs):
+            break
+        param = params[index]
+        name, nickname, _ = outputs[len(found)]
+        if param.Name == name and param.NickName == nickname:
+            found.append(param)
+    return found if len(found) == len(outputs) else None
 
 
-def set_descriptions(params, outputs):
-    offset = own_offset(params)
-    for index, (_, _, description) in enumerate(outputs):
-        if index + offset < len(params):
-            param = params[index + offset]
-            if param.Description != description:
-                param.Description = description
+def set_descriptions(found, outputs):
+    for param, (_, _, description) in zip(found, outputs):
+        if param.Description != description:
+            param.Description = description
 
 
 def _key(component):
@@ -136,25 +143,30 @@ def _output_side():
 
 
 def apply(component, outputs, side=None):
-    """Make the outputs match (the structural part; called from the scheduled
-    callback, never from a running solution). Returns None."""
+    """Keep, rename and add outputs until the declared ones are there in
+    their order (the structural part; called from the scheduled callback,
+    never from a running solution). Only a declared output that stands in the
+    wrong place is removed (and added again at its place). Returns None."""
     plain, variable = _interfaces(component)
     side = _output_side() if side is None else side
     params = plain.Params.Output
     offset = own_offset(params)
-    for index, (name, nickname, description) in enumerate(outputs):
-        position = index + offset
-        if position < len(params):
-            param = params[position]
-        else:
+    present = [params[i].Name for i in range(offset, len(params))]
+    declared = [name for name, _, _ in outputs]
+    # from the last to the first, so the positions before stay as they are
+    for tag, i1, i2, j1, j2 in reversed(difflib.SequenceMatcher(
+            None, present, declared, autojunk=False).get_opcodes()):
+        shared = min(i2 - i1, j2 - j1)
+        for index in reversed(range(i1 + shared, i2)):
+            if present[index] in declared:
+                plain.Params.UnregisterOutputParameter(params[index + offset])
+        for step in range(shared, j2 - j1):
+            position = offset + i1 + step
             param = variable.CreateParameter(side, position)
             plain.Params.RegisterOutputParam(param, position)
-        param.Name = name
-        param.NickName = nickname
-        param.Description = description
-    while len(plain.Params.Output) > len(outputs) + offset:
-        plain.Params.UnregisterOutputParameter(plain.Params.Output[
-            len(plain.Params.Output) - 1])
+        for step in range(j2 - j1):
+            param = params[offset + i1 + step]
+            param.Name, param.NickName, param.Description = outputs[j1 + step]
     variable.VariableParameterMaintenance()
     plain.Params.OnParametersChanged()
     _PENDING[_key(component)] = 1
@@ -194,15 +206,16 @@ def _schedule(component, outputs):
 
 
 def ensure_outputs(component, outputs):
-    """Make the outputs of ``component`` match ``outputs`` (a list of
-    ``(name, nickname, description)`` in return order). Never raises.
-    Returns a ``PortsStatus``."""
+    """Make sure ``component`` has the declared ``outputs`` (a list of
+    ``(name, nickname, description)`` in return order). Never raises, never
+    removes an output. Returns a ``PortsStatus``."""
     try:
         plain, _ = _interfaces(component)
         params = plain.Params.Output
         key = _key(component)
-        if matches(params, outputs):
-            set_descriptions(params, outputs)
+        found = declared_params(params, outputs)
+        if found is not None:
+            set_descriptions(found, outputs)
             _TRIES.pop(key, None)
             _PROBLEMS.pop(key, None)
             _PENDING.pop(key, None)         # solved again: healed

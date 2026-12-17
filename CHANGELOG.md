@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The Grasshopper interface works in Rhino 8 and Rhino 9, and the maps and charts have colours that stay apart under
 colour blindness. This release changes the Grasshopper interface: run `CSC_Update` once in each Rhino you use. In
 Rhino 9, start with the `CSC_Update` copied from `/gh-interface`: an older one installs the library for Rhino 8.
+After this update the components on the canvas may be red once, because the older `CSC_Update` still replaces them:
+switch off every `Run` and `Bake`, then press F5 in Grasshopper, or save, close and reopen the definition.
 
 ### Added
 
@@ -28,9 +30,14 @@ Rhino 9, start with the `CSC_Update` copied from `/gh-interface`: an older one i
   shown as horizontal bars with numbers in place of the ring.
 - **History of a component:** a correction shows its own version number and comes after the snapshot it corrects, which
   is marked "replaced by a correction".
+- **Outputs you add to a CSC component** stay until `CSC_Update` replaces its source. Before, the next run removed every
+  output that the source does not list in `OUTPUTS`.
 
 ### Fixed
 
+- **`CSC_Update`** leaves no red components with a read-only script editor behind. It rebuilds each component after the
+  new source, inputs and outputs included; reopening the definition and Apply are no longer needed. While a `Run` or
+  `Bake` is switched on, it does not let the components run, so nothing is written twice.
 - **`CSC_Update`** installs the library `csc_gh` into the scripts folder of the Rhino it runs in.
 - **Meshes in Rhino 9** are built the fast way; point clouds with colours no longer fail in Rhino 8 when Rhino's own PLY
   import does not work.

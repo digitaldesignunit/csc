@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import types
@@ -364,60 +365,265 @@ def test_the_file_hash_of_a_missing_file_is_none(up, tmp_path):
     assert up['file_sha256'](str(path)) == hashlib.sha256(b'abc').hexdigest()
 
 
-# A SWAPPED SOURCE IS NOT HEALED (decision 8.155) ----------------------------------
+# A NEW SOURCE FOR A COMPONENT ON THE CANVAS (decision 8.155) ----------------------
+class Text:
+    def __init__(self, script):
+        self.script = script
+
+    def __str__(self):
+        return self.script.compiled
+
+    def Set(self, text):
+        self.script.calls.append('text')
+        self.script.compiled = text
+
+
 class Script:
-    """A script component on the canvas: only SetSource and the message are
-    there; any other call would be an AttributeError."""
+    """A script component on the canvas. Rhino makes the code from the source
+    in ``SetParametersFromScript`` and may fit the RunScript line to the old
+    inputs (``rewrites``)."""
 
     class RuntimeMessageLevel:
-        Remark = 'remark'
+        Error = 'error'
         Warning = 'warning'
 
-    def __init__(self):
-        self.source, self.messages = None, []
+    Category = 'DDU_CSC'
+
+    def __init__(self, guid, outputs=('out', 'A', 'B'), rewrites=False, inputs=()):
+        self.InstanceGuid, self.rewrites = guid, rewrites
+        self.NickName = 'nick-' + guid
+        self.source = self.compiled = None
+        self.calls, self.messages = [], []
+        self.Params = types.SimpleNamespace(
+            Input=[types.SimpleNamespace(Name=n, VolatileData=types.SimpleNamespace(
+                AllData=lambda skip, v=v: v)) for n, v in inputs],
+            Output=[types.SimpleNamespace(Name=n) for n in outputs],
+            UnregisterOutputParameter=lambda p: self.Params.Output.remove(p),
+            OnParametersChanged=lambda: self.calls.append('changed'))
 
     def SetSource(self, source):
-        self.source = source
+        self.calls.append('source')
+        self.source, self.compiled = source, None
+
+    def SetParametersFromScript(self):
+        self.calls.append('parameters')
+        if self.compiled is None:
+            self.compiled = self.source + ' (fitted)' if self.rewrites else self.source
+
+    def VariableParameterMaintenance(self):
+        self.calls.append('maintenance')
+
+    def ExpireSolution(self, recompute):
+        self.calls.append(('expire', recompute))
 
     def AddRuntimeMessage(self, level, message):
         self.messages.append((level, message))
 
+    def names(self):
+        return [p.Name for p in self.Params.Output]
 
-def test_a_source_swap_sets_the_source_and_a_remark_and_nothing_else():
+
+class Document:
+    def __init__(self, *objects):
+        self.scheduled, self.Objects = [], list(objects)
+
+    def ScheduleSolution(self, milliseconds, callback):
+        self.scheduled.append(callback)
+
+
+SOURCE = "OUTPUTS = [('A', 'A', 'x'), ('B', 'B', 'y')]\n"
+
+
+@pytest.fixture
+def updater():
+    """``(module, the updater's component object, its own canvas component)``;
+    the code object is the stand-in above, not Rhino's."""
     module = compstub.load_component('Update')
+    module.ns['script_code'] = lambda c: (
+        None if c.compiled is None else types.SimpleNamespace(Text=Text(c)))
     obj = compstub.instance(module, 'Update')
-    script = Script()
-    done = obj.replace_scriptcomp_source(['PY3', 'nick', 'Name', script, 'old'], 'new source',
-                                         (261018, 0, 0))
-    assert done is True and script.source == 'new source'
-    assert script.messages == [('remark', 'Source updated to v261018. Save the definition, close it '
-                                'and open it again (until then the script editor opens '
-                                'read-only), then open the script editor and click Apply to '
-                                'update the inputs and outputs.')]
+    obj.Component = Script('own')
+    return module, obj, obj.Component
 
 
-def test_the_old_components_are_still_reported_not_replaced():
-    module = compstub.load_component('Update')
-    obj = compstub.instance(module, 'Update')
-    for kind in ('GHPY', 'CS'):
-        script = Script()
-        assert obj.replace_scriptcomp_source([kind, 'n', 'N', script, 'old'], 'x', (1, 0, 0)) is False
-        assert script.source is None and script.messages == []
+def test_a_new_source_gets_its_code_and_its_inputs(updater):
+    script = Script('a')
+    updater[0].ns['swap_source'](script, SOURCE)
+    assert script.compiled == SOURCE
+    assert script.calls == ['source', 'parameters', 'maintenance', 'changed']
 
 
-def test_no_self_healing_is_left_in_the_updater():
-    text = (compstub.SRC / 'DDU_CSC_Update.py').read_text(encoding='utf-8')
-    for gone in ('SetParametersFromScript', 'VariableParameterMaintenance', 'expire_replaced',
-                 'ScheduleSolution', 'ExpireSolution', 'TODO: add userobject file version'):
-        assert gone not in text, gone
-    assert not hasattr(compstub.load_component('Update').CSC_Update, 'expire_replaced')
+def test_a_runscript_line_fitted_to_the_old_inputs_is_set_again(updater):
+    script = Script('a', rewrites=True)
+    updater[0].ns['swap_source'](script, SOURCE)
+    assert script.compiled == SOURCE
+    assert script.calls == ['source', 'parameters', 'text', 'parameters', 'maintenance', 'changed']
 
 
-def test_version_texts_and_the_end_of_run_line(up):
-    text = up['version_text']
-    assert text((251009, 0, 0)) == '251009' and text((251009, 1, 0)) == '251009.1'
-    assert text((251009, 0, 1)) == '251009a' and text((251009, 2, 3)) == '251009.2c'
-    assert text(None) == '?'
+def test_the_sources_are_replaced_after_the_run_and_the_updater_last(updater):
+    _, obj, own = updater
+    document, one, two = Document(), Script('a'), Script('b')
+    obj.schedule_replacements(document, [('U', own, 'u'), ('One', one, 'x'), ('Two', two, 'y')], 'DDU_CSC')
+    assert len(document.scheduled) == 1
+    assert own.calls == one.calls == two.calls == []       # nothing inside the solution
+    order = []
+    for script in (own, one, two):
+        real = script.SetSource
+        script.SetSource = lambda s, real=real, g=script.InstanceGuid: (order.append(g), real(s))
+    document.scheduled[0](document)
+    assert order == ['a', 'b', 'own']
+    assert (one.compiled, two.compiled, own.compiled) == ('x', 'y', 'u')
+    assert one.calls[-1] == two.calls[-1] == ('expire', False)
+    assert ('expire', False) not in own.calls              # its messages stay
+
+
+def test_a_failed_replacement_is_reported_and_the_others_go_on(updater):
+    _, obj, own = updater
+    document, bad, good = Document(), Script('a'), Script('b')
+    bad.SetParametersFromScript = lambda: None             # Rhino makes no code
+    obj.schedule_replacements(document, [('Bad', bad, 'x'), ('Good', good, 'y')], 'DDU_CSC')
+    states = []
+    obj._state = states.append
+    document.scheduled[0](document)
+    assert states == ['Update incomplete, run again']
+    assert good.compiled == 'y' and ('expire', False) not in bad.calls
+    (level, text), = own.messages
+    assert level == 'error' and 'source of Bad: Rhino made no code' in text
+
+
+@pytest.mark.parametrize('switch', ['Run', 'Bake'])
+def test_nothing_runs_while_a_component_that_writes_is_switched_on(updater, switch):
+    _, obj, own = updater
+    writer = Script('w', inputs=[('Evidence', ['True']), (switch, ['True'])])     # not replaced
+    one = Script('a')
+    document = Document(types.SimpleNamespace(Category='Params'), writer, one, own)
+    obj.schedule_replacements(document, [('One', one, 'x')], 'DDU_CSC')
+    document.scheduled[0](document)
+    assert one.compiled == 'x' and ('expire', False) not in one.calls
+    (level, text), = own.messages
+    assert level == 'warning' and 'nick-w' in text and 'press F5' in text
+
+
+def test_only_a_switch_that_is_on_holds_the_components_back(up):
+    on = up['switched_on']
+    off = Script('a', inputs=[('Run', ['False']), ('Evidence', ['True'])])
+    empty = Script('b', inputs=[('Run', [])])
+    other = Script('c', inputs=[('Run', ['True'])])
+    other.Category = 'Other'
+    assert on(Document(off, empty, other), 'DDU_CSC') == []
+    assert on(Document(off, Script('d', inputs=[('Run', ['False', 'True'])])), 'DDU_CSC') == ['nick-d']
+
+
+@pytest.mark.parametrize('present, declared, removed', [
+    (['A', 'B'], ['A', 'B'], []),
+    (['A'], ['A', 'B'], []),                       # the component adds the missing one
+    (['A', 'B', 'mine'], ['A', 'B'], [2]),
+    (['A', 'gone', 'B'], ['A', 'B'], [1]),         # B keeps its wires
+    (['old', 'B'], ['new', 'B'], []),              # a rename keeps its place
+    (['old', 'B', 'mine'], ['new', 'B'], [2]),
+    (['A', 'B', 'B'], ['A', 'B'], [2]),
+    (['A', 'mine', 'B'], ['A', 'B', 'C'], [1]),    # although the count is right
+    (['A', 'gone', 'B'], ['A', 'B', 'C'], [1]),
+    (['A'], [], [0])])
+def test_surplus_outputs(up, present, declared, removed):
+    assert up['surplus_outputs'](present, declared) == removed
+
+
+def test_a_new_source_removes_the_outputs_it_does_not_declare(updater):
+    swap = updater[0].ns['swap_source']
+    script = Script('a', outputs=('out', 'A', 'gone', 'B', 'mine'))
+    swap(script, SOURCE)
+    assert script.names() == ['out', 'A', 'B']
+    script = Script('a', outputs=('A', 'B', 'mine'))       # without Rhino's own output
+    swap(script, SOURCE)
+    assert script.names() == ['A', 'B']
+    script = Script('a', outputs=('out', 'A', 'B', 'mine'))
+    swap(script, 'x = 1')                                  # declares none: left alone
+    assert script.names() == ['out', 'A', 'B', 'mine']
+
+
+def test_the_updater_reads_the_outputs_of_every_component(up):
+    read = up['declared_outputs']
+    without = set()
+    for path in sorted(compstub.SRC.glob('DDU_CSC_*.py')):
+        source = path.read_text(encoding='utf-8-sig')
+        found = read(source)
+        if found is None:
+            without.add(path.stem[len('DDU_CSC_'):])
+        else:
+            block = source[source.index('\nOUTPUTS = ['):]
+            block = block[:block.index('\n]')]
+            assert found == re.findall(r"^    \('(\w+)',", block, re.MULTILINE), path.name
+    assert without == {'Update', 'ExportScriptsAndSource', 'CreateReleaseFiles',
+                       'CreatePublicDevelopmentFile'}
+    assert read('print "python 2"') is None and read('OUTPUTS = make()') is None
+
+
+def test_the_old_components_are_not_replaceable(up):
+    assert set(up['REPLACEABLE_TYPES']) == {'PY3', 'IPY2', 'CS9'}
+
+
+def test_the_end_of_run_line(up):
     assert up['replaced_summary'](['Alpha', 'Beta']) == (
-        'Replaced the source of 2 components: Alpha, Beta. Save the definition, close it and '
-        'open it again, then click Apply in the script editor of each.')
+        'New source for 2 components: Alpha, Beta. They get it when this run is over.')
+
+
+# THE INSTALL RUN ------------------------------------------------------------------
+@pytest.fixture
+def install(updater, tmp_path):
+    """Run ``RunScript`` against a small checkout, both toggles on; the
+    canvas is the list of script components it is given."""
+    module, obj, own = updater
+    for name in ('grasshopper_userobjects_src', 'grasshopper_userobjects', 'installed'):
+        (tmp_path / name).mkdir()
+    source = tmp_path / 'grasshopper_userobjects_src'
+    (source / 'DDU_CSC_One.py').write_text('# Version: 261217\nnew one\n')
+    (source / 'DDU_CSC_Two.py').write_text('# Version: 261201\nnew two\n')
+    (tmp_path / 'grasshopper_userobjects' / 'DDU_CSC_One.ghuser').write_bytes(b'uo')
+    document = Document()
+    own.OnPingDocument = lambda: document
+    obj.Component = own
+    obj.AddRuntimeMessage = own.AddRuntimeMessage
+    own.RuntimeMessageLevel = types.SimpleNamespace(Error='error', Warning='warning', Remark='remark')
+    obj.get_userobjects_dir = lambda: str(tmp_path / 'installed')
+    obj.check_library = lambda auth: {'text': 'library', 'install': False}
+    states = []
+    obj._state = states.append
+
+    def run(scripts):
+        obj.process_document_objects = lambda doc: scripts
+        document.Objects = [values[3] for values in scripts.values()]
+        status = obj.RunScript(True, True, str(tmp_path))
+        return document, [str(item) for _, item in status.items], states
+    run.installed = tmp_path / 'installed'
+    return run
+
+
+def test_an_install_run_schedules_the_new_sources(install):
+    old, same = Script('a'), Script('b')
+    document, status, states = install({
+        'a': ['PY3', 'CSC_One', 'One', old, '# Version: 261216'],
+        'b': ['PY3', 'CSC_Two', 'Two', same, '# Version: 261201']})
+    assert old.calls == [] and len(document.scheduled) == 1
+    assert 'New source for 1 components: CSC_One. They get it when this run is over.' in status
+    assert status[-1].startswith('Installed. The components on the canvas get their new source now')
+    assert list(install.installed.rglob('*.ghuser')) and states[-1] == 'Updated'
+    document.scheduled[0](document)
+    assert old.compiled == '# Version: 261217\nnew one\n' and same.calls == []
+
+
+def test_an_install_run_without_a_new_source_schedules_nothing(install):
+    script = Script('a')
+    document, status, _ = install({'a': ['PY3', 'CSC_One', 'One', script, '# Version: 261217']})
+    assert document.scheduled == [] and script.calls == []
+    assert status[-1] == 'All updates installed successfully!'
+
+
+def test_an_old_script_component_stops_the_install_run(install):
+    one, old = Script('a'), Script('b')
+    document, status, _ = install({
+        'a': ['PY3', 'CSC_One', 'One', one, '# Version: 261216'],
+        'b': ['GHPY', 'CSC_Two', 'Two', old, '# Version: 251001']})
+    assert document.scheduled == [] and one.calls == old.calls == []
+    assert 'CSC_Two is an old script component' in status[-1]
+    assert not list(install.installed.rglob('*.ghuser'))
