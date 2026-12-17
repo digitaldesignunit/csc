@@ -12,7 +12,7 @@ into one list for the timeline route.
 # PYTHON STANDARD LIBRARY IMPORTS ---------------------------------------------
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 # LOCAL IMPORTS ---------------------------------------------------------------
 from apps.catalog.lifecycle import chain_position
@@ -120,7 +120,7 @@ def _event(kind: str, at: Optional[str], **fields: Any) -> Dict[str, Any]:
     return {'kind': kind, 'at': at, **fields}
 
 
-def _sort_key(event: Dict[str, Any]):
+def _sort_key(event: Dict[str, Any], places: Dict[str, Tuple]):
     at = event.get('at')
     if at:
         moment = parse_ts(at)
@@ -129,7 +129,11 @@ def _sort_key(event: Dict[str, Any]):
         moment = datetime.min.replace(tzinfo=timezone.utc)
     else:
         moment = datetime.max.replace(tzinfo=timezone.utc)
-    return (moment, event.get('order', 5))
+    # snapshots of one moment by their place in the version order, then by
+    # their own number: a correction follows what it corrects (8.214 b)
+    place = places.get(event.get('record_id'), (0, 0)) \
+        if event['kind'] == 'snapshot' else (0, 0)
+    return (moment, event.get('order', 5), place)
 
 
 def _deinstall_act(changes: Sequence[Dict[str, Any]]):
@@ -196,14 +200,16 @@ def build_timeline(
             precision=origin.get('at_precision'), cycle=None,
             detail=origin.get('kind'), planned=bool(origin.get('planned')),
             section=SECTION_HISTORY))
-    snapshot_ids = {s['_id']: s for s in snapshots}
+    by_id = {s['_id']: s for s in snapshots}
+    places = {s['_id']: (chain_position(s, by_id), s.get('version') or 0)
+              for s in snapshots}
     for snap in snapshots:
         withdrawn = snap.get('status') == 'withdrawn'
         events.append(_event(
             'snapshot', snap.get('effective_from'), order=1,
             precision=snap.get('effective_from_precision'),
-            # a correction shows as the version it corrects (8.123 b)
-            record_id=snap['_id'], version=chain_position(snap, snapshot_ids),
+            # a correction has its own number and says so (8.214 a)
+            record_id=snap['_id'], version=snap.get('version'),
             status=snap.get('status'), name=snap.get('name'),
             corrected=bool(snap.get('superseded_by')),
             corrects=snap.get('supersedes'), withdrawn=withdrawn,
@@ -249,5 +255,5 @@ def build_timeline(
             entry['paths'] = [c['path'] for c in change.get('changes') or []]
             entry['cause'] = change.get('cause')
         events.append(entry)
-    events.sort(key=_sort_key)
+    events.sort(key=lambda event: _sort_key(event, places))
     return events

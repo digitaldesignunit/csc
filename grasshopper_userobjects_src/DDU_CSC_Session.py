@@ -3,7 +3,7 @@
 # venv: DDU_CSC
 # r: charset_normalizer
 # r: requests==2.32.5
-# r: numpy==2.0.2
+# r: numpy<2.3
 print('ENV OK!')
 
 # PYTHON STANDARD LIBRARY IMPORTS ---------------------------------------------
@@ -45,12 +45,12 @@ ghenv.Component.Description = (  # NOQA
 """
 Author: Max Benjamin Eschenbach
 License: MIT License
-Version: 261102
+Version: 261216
 """
 
 # Sent as X-CSC-Client on every request so the backend can tell which
 # UserObjects release is calling (spec 7.4).
-CSC_CLIENT = 'gh-userobjects/0.6.4.4'
+CSC_CLIENT = 'gh-userobjects/0.6.4.13'
 
 # The server of a fresh session; the Server input of this component changes it.
 DEFAULT_SERVER = 'https://api.2ndchances.build'

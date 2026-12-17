@@ -6,6 +6,8 @@ print('ENV OK!')
 # r: requests
 
 # PYTHON STANDARD LIBRARY IMPORTS ---------------------------------------------
+import ast  # NOQA
+import difflib  # NOQA
 import hashlib  # NOQA
 import os  # NOQA
 import re  # NOQA
@@ -80,6 +82,8 @@ REMOVED_COMPONENTS = {
     'CreateDesign': 'removed in 0.6: designs are not part of CSC',
     'AddDesign': 'removed in 0.6: designs are not part of CSC',
     'FetchDesign': 'removed in 0.6: designs are not part of CSC',
+    'FetchAllComponents': 'removed in 0.6.4.13: the catalog is too large to '
+                          'fetch at once; use FetchFilteredComponents',
 }
 
 # THE SHARED LIBRARY csc_gh (decision 8.111) ------------------------------------
@@ -93,20 +97,28 @@ class LibraryInstallError(Exception):
     """The library was not installed; the old one is untouched."""
 
 
+def rhino_version():
+    """The version folder of the running Rhino, '8.0' or '9.0': each Rhino
+    keeps its data, the scripts folder included, under its own."""
+    return '%d.0' % Rhino.RhinoApp.Version.Major
+
+
 def scripts_folder():
-    """Rhino 8's scripts folder (on sys.path of every Python 3 script): the
-    entry of sys.path that ends in McNeel/Rhinoceros/8.0/scripts, else the
-    default place of the platform."""
+    """The scripts folder of the running Rhino (on sys.path of every Python 3
+    script): the entry of sys.path that ends in
+    McNeel/Rhinoceros/<version>/scripts, else the default place of the
+    platform. Rhino 8 and Rhino 9 each have their own (decision 8.213)."""
+    version = rhino_version()
     for entry in sys.path:
         parts = os.path.normpath(entry).replace('\\', '/').split('/')
-        if parts[-4:] == ['McNeel', 'Rhinoceros', '8.0', 'scripts']:
+        if parts[-4:] == ['McNeel', 'Rhinoceros', version, 'scripts']:
             return os.path.normpath(entry)
     if sys.platform.startswith('win'):
         base = os.path.expandvars('%APPDATA%')
-        return os.path.join(base, 'McNeel', 'Rhinoceros', '8.0', 'scripts')
+        return os.path.join(base, 'McNeel', 'Rhinoceros', version, 'scripts')
     return os.path.join(os.path.expanduser('~'), 'Library',
                         'Application Support', 'McNeel', 'Rhinoceros',
-                        '8.0', 'scripts')
+                        version, 'scripts')
 
 
 def is_link(path):
@@ -257,11 +269,6 @@ USEROBJECT_NAME_RE = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9_.-]*$')
 
 STATE_INCOMPLETE = 'Update incomplete, run again'
 
-SOURCE_REMARK = (
-    'Source updated to v{version}. Save the definition, close it and open it '
-    'again (until then the script editor opens read-only), then open the '
-    'script editor and click Apply to update the inputs and outputs.')
-
 
 class UserObjectError(Exception):
     """The user object manifest cannot be used."""
@@ -384,30 +391,102 @@ def update_state(failed_files, library_failed, restart):
     return 'Restart Rhino' if restart else 'Updated'
 
 
-def version_text(version):
-    """The text of a parsed source version: (251009, 0, 0) -> '251009',
-    (251009, 1, 0) -> '251009.1', (251009, 0, 1) -> '251009a'."""
-    if not version:
-        return '?'
-    text = str(version[0])
-    if len(version) > 1 and version[1]:
-        text += '.%d' % version[1]
-    if len(version) > 2 and version[2]:
-        text += chr(ord('a') + version[2] - 1)
-    return text
+# A NEW SOURCE FOR A COMPONENT ON THE CANVAS (decision 8.155) -------------------
+# The sources are replaced together, between two solutions, after the updater
+# has finished: a component that gets a new source while a solution runs (the
+# updater may replace itself) has no compiled code and turns red.
+REPLACEABLE_TYPES = ('PY3', 'IPY2', 'CS9')
 
-
-def source_remark(version):
-    """The remark under a component whose source was replaced."""
-    return SOURCE_REMARK.format(version=version_text(version))
+# A component whose input of this name is on writes every time it runs (to the
+# server, or objects into the Rhino document).
+WRITE_SWITCHES = ('Run', 'Bake')
 
 
 def replaced_summary(names):
     """The end-of-run line that lists the components with a new source."""
-    return ('Replaced the source of %d components: %s. Save the definition, '
-            'close it and open it again, then click Apply in the script '
-            'editor of each.') % (
-        len(names), ', '.join(names))
+    return ('New source for %d components: %s. They get it when this run is '
+            'over.') % (len(names), ', '.join(names))
+
+
+def declared_outputs(source):
+    """The names in ``OUTPUTS`` of a Python source (decision 8.112), None
+    when it declares none."""
+    try:
+        for node in ast.parse(source.lstrip('\ufeff')).body:
+            if isinstance(node, ast.Assign) and any(
+                    getattr(target, 'id', None) == 'OUTPUTS'
+                    for target in node.targets):
+                return [entry[0] for entry in ast.literal_eval(node.value)]
+    except (SyntaxError, ValueError):
+        pass
+    return None
+
+
+def surplus_outputs(present, declared):
+    """The indices in ``present`` (output names) that have no place in the
+    names ``declared``, last first. An output with a declared name keeps its
+    place and its wires; one that stands where a new name is declared was
+    renamed and stays too."""
+    surplus = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(
+            None, present, declared, autojunk=False).get_opcodes():
+        if tag in ('delete', 'replace'):
+            surplus.extend(range(i1 + (j2 - j1), i2))
+    return sorted(surplus, reverse=True)
+
+
+def remove_surplus_outputs(component, declared):
+    """Remove the outputs a new source has no value for. Rhino asks for one
+    value per output; the component adds and renames its outputs itself."""
+    outputs = list(component.Params.Output)
+    if outputs and outputs[0].Name == 'out':    # Rhino's own text output
+        outputs = outputs[1:]
+    for index in surplus_outputs([p.Name for p in outputs], declared):
+        component.Params.UnregisterOutputParameter(outputs[index])
+
+
+def script_code(component):
+    """The compiled code object of a script component, or None."""
+    from RhinoCodePlatform.GH.Context import IScriptObject
+    return IScriptObject(component).TryGetCode()[1]
+
+
+def swap_source(component, source):
+    """Give a script component a new source and the inputs of its RunScript.
+    Only between two solutions."""
+    component.SetSource(source)
+    # creates the compiled code; without it the component is red and its
+    # script editor opens read-only
+    component.SetParametersFromScript()
+    # in a definition opened from a file, Rhino fits the RunScript line to the
+    # inputs the component had: set the text again, now the inputs follow
+    code = script_code(component)
+    if code is None:
+        raise RuntimeError('Rhino made no code from the new source')
+    if str(code.Text) != source:
+        code.Text.Set(source)
+        component.SetParametersFromScript()
+    declared = declared_outputs(source)
+    if declared is not None:
+        remove_surplus_outputs(component, declared)
+    component.VariableParameterMaintenance()
+    component.Params.OnParametersChanged()
+
+
+def switched_on(document, category):
+    """The nicknames of the components of ``category`` that write when they
+    run and are switched on."""
+    names = []
+    for component in document.Objects:
+        if component.Category != category or not hasattr(component, 'Params'):
+            continue
+        for param in component.Params.Input:
+            if param.Name in WRITE_SWITCHES and any(
+                    str(item).lower() == 'true'
+                    for item in param.VolatileData.AllData(True)):
+                names.append(component.NickName)
+                break
+    return names
 
 
 def local_userobject_manifest(root, folder_name='grasshopper_userobjects'):
@@ -434,7 +513,7 @@ class CSC_Update(Grasshopper.Kernel.GH_ScriptInstance):
     """
     Author: Max Benjamin Eschenbach
     License: MIT License
-    Version: 261103
+    Version: 261217
     """
 
     def __init__(self):
@@ -670,28 +749,41 @@ class CSC_Update(Grasshopper.Kernel.GH_ScriptInstance):
             return path
         return os.path.expandvars(path)
 
-    def replace_scriptcomp_source(
-            self, old_script_comp_values, new_source, version=None):
-        """
-        Replaces source code of gh scriptable components. Only the source is
-        set and a remark says what is left to do: the inputs and outputs
-        follow when the user applies the script (decision 8.155).
-        """
-        # extract data
-        script_type, nickname, name, obj, source = old_script_comp_values
-        # check for type and decide action
-        if (script_type == "PY3" or
-                script_type == 'IPY2' or
-                script_type == 'CS9'):
-            # set the source code, nothing else
-            obj.SetSource(new_source)
-            obj.AddRuntimeMessage(obj.RuntimeMessageLevel.Remark,
-                                  source_remark(version))
-        elif script_type == 'GHPY':
-            return False
-        elif script_type == 'CS':
-            return False
-        return True
+    def schedule_replacements(self, document, replacements, category):
+        """Replace the sources ``[(nickname, component, new source)]`` after
+        this solution, all in one step, and let the components run again.
+        None runs while a component that writes is switched on: it, or one
+        before it, would write a second time. This component comes last and
+        does not run again by itself, so its messages stay."""
+        updater = self.Component
+        own_id = str(updater.InstanceGuid)
+        ordered = sorted(
+            replacements,
+            key=lambda item: str(item[1].InstanceGuid) == own_id)
+
+        def callback(_document):
+            writing = switched_on(document, category)
+            if writing:
+                updater.AddRuntimeMessage(
+                    updater.RuntimeMessageLevel.Warning,
+                    'The components have their new source but did not run, '
+                    'because these are switched on and would write again: '
+                    f'{", ".join(writing)}. Switch them off, then press F5.')
+            for nickname, component, source in ordered:
+                try:
+                    swap_source(component, source)
+                    if not writing and str(component.InstanceGuid) != own_id:
+                        component.ExpireSolution(False)
+                except Exception as error:
+                    msg = (f'Could not replace the source of {nickname}: '
+                           f'{error}. Place it again from the toolbar.')
+                    updater.AddRuntimeMessage(
+                        updater.RuntimeMessageLevel.Error, msg)
+                    Rhino.RhinoApp.WriteLine('CSC_Update: ' + msg)
+                    self._state(STATE_INCOMPLETE)
+
+        document.ScheduleSolution(
+            1, Grasshopper.Kernel.GH_Document.GH_ScheduleDelegate(callback))
 
     def process_document_objects(self, ghdocument, verbose=False):
         """
@@ -1269,8 +1361,7 @@ class CSC_Update(Grasshopper.Kernel.GH_ScriptInstance):
                     return Status
 
                 # loop over scripts that need updates
-                replaced = []
-                replaced_names = []
+                replacements = []
                 if len(scripts_to_update) > 0:
                     for iguid, values in scripts_to_update:
                         (script_type,
@@ -1278,6 +1369,15 @@ class CSC_Update(Grasshopper.Kernel.GH_ScriptInstance):
                          name,
                          obj,
                          current_source) = values
+                        if script_type not in REPLACEABLE_TYPES:
+                            msg = (
+                                f'{nickname} is an old script component: its '
+                                'source cannot be replaced. Place it again '
+                                'from the toolbar. Nothing was installed.'
+                            )
+                            self._addError(msg)
+                            Status.Add(msg)
+                            return Status
                         full_name = CATEGORY + '_' + name
                         new_source = self.get_api_source_file_text(
                             auth_core,
@@ -1291,28 +1391,10 @@ class CSC_Update(Grasshopper.Kernel.GH_ScriptInstance):
                             self._addError(msg)
                             Status.Add(msg)
                             return Status
-                        res = self.replace_scriptcomp_source(
-                            values,
-                            new_source,
-                            api_src_versions.get(full_name)
-                        )
-                        if not res:
-                            msg = (
-                                f'Failed to replace source for {nickname} '
-                                'with new version! Please contact support '
-                                '(lol)'
-                            )
-                            self._addError(msg)
-                            Status.Add(msg)
-                            return Status
-                        replaced.append(obj)
-                        replaced_names.append(nickname)
-                        msg = (
-                            f'Replaced source for {nickname} with new version!'
-                        )
-                        self._addRemark(msg)
-                        Status.Add(msg)
-                    msg = replaced_summary(replaced_names)
+                        replacements.append((nickname, obj, new_source))
+                    self.schedule_replacements(
+                        doc, replacements, CATEGORY)
+                    msg = replaced_summary([r[0] for r in replacements])
                     self._addRemark(msg)
                     Status.Add(msg)
 
@@ -1371,7 +1453,12 @@ class CSC_Update(Grasshopper.Kernel.GH_ScriptInstance):
                     msg = 'Update incomplete: run it again.'
                     self._addWarning(msg)
                 else:
-                    msg = 'All updates installed successfully!'
+                    msg = (
+                        'Installed. The components on the canvas get their '
+                        'new source now; an error here names one that fails.'
+                        if replacements else
+                        'All updates installed successfully!'
+                    )
                     self._addRemark(msg)
                 Status.Add(msg)
                 self._state(state)

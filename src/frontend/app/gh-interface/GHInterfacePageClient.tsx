@@ -122,8 +122,8 @@ export default function GHInterfacePageClient({ ghInterfaceDeactivated, screensh
       <div className="space-y-1">
         <h1 className="text-xl font-bold sm:text-2xl">Grasshopper</h1>
         <p className="text-sm text-muted-foreground">
-          Components for Rhino 8 and Grasshopper that read from and write to the catalog: fetch components, record
-          snapshots and evidence, compute frames and descriptors.
+          Grasshopper components for Rhino 8 and Rhino 9 that read from and write to the catalog: fetch components,
+          record snapshots and evidence, compute frames and descriptors.
         </p>
       </div>
 
@@ -147,13 +147,20 @@ export default function GHInterfacePageClient({ ghInterfaceDeactivated, screensh
                 </p>
               </div>
               <ol className="list-decimal space-y-1.5 pl-5">
-                <li>Open Rhino 8 and a Grasshopper definition, and paste the component onto the canvas (Ctrl+V).</li>
+                <li>Open Rhino 8 or Rhino 9 and a Grasshopper definition, and paste the component onto the canvas (Ctrl+V).</li>
                 <li>Switch on <b>CheckForUpdates</b> and <b>InstallUpdates</b> and run it: it installs the components
                   (UserObjects) and the shared library <code>csc_gh</code> of this release.</li>
                 <li>Restart Rhino when the state says so: the library is loaded once per session.</li>
                 <li>Sign in with the <b>CSC_Session</b> component before you use the others: press <b>SignIn</b> (Windows; the browser asks you to allow it), or connect <b>Username</b> and <b>Password</b>.</li>
               </ol>
-              <p className="text-muted-foreground">Run CSC_Update again after a new release; it says when everything is up to date.</p>
+              <p className="text-muted-foreground">
+                If you use both Rhino 8 and Rhino 9, run CSC_Update once in each. Run it again after a new release; it
+                says when everything is up to date.
+              </p>
+              <p className="text-muted-foreground">
+                In Rhino 9, start with the CSC_Update copied from this page: an older one installs the library for Rhino 8.
+                In a definition saved earlier, update the placed components with it before you use them in Rhino 9.
+              </p>
               <div className="flex flex-wrap items-center gap-3 border-t pt-3">
                 {status !== 'loading' && (
                   <Button type="button" variant="outline" onClick={() => void download()} disabled={downloading} className="gap-2">
@@ -170,7 +177,8 @@ export default function GHInterfacePageClient({ ghInterfaceDeactivated, screensh
                 <div className="mt-2 space-y-2">
                   <p>
                     Link the package with a directory junction instead of installing it (no administrator rights
-                    needed), then restart Rhino. CSC_Update leaves a linked package alone.
+                    needed), then restart Rhino. CSC_Update leaves a linked package alone. The command is for Rhino 8;
+                    for Rhino 9 put 9.0 in place of 8.0.
                   </p>
                   <pre className="overflow-x-auto rounded bg-muted p-2 text-xs">{JUNCTION}</pre>
                 </div>

@@ -2,16 +2,16 @@
 
 /**
  * The two sentences under the heading of the home page (release 0.6.4.8, items 34 to 40). The first line is typed
- * character by character when the page is opened, while its word "thing" rotates through a few building words and
- * then settles on "thing" again; once the first line is complete, the second line fades in as a whole.
+ * character by character when the page is opened, while its word "component" rotates through a few building words and
+ * then settles on "component" again; once the first line is complete, the second line fades in as a whole.
  *
- * The text is the maintainer's: "every thing" is two words on purpose. The final text is what the server
+ * The text is the maintainer's. The final text is what the server
  * renders, what a screen reader reads (once: the animated copy is `aria-hidden`) and what stays on the page.
  * The animation is a courtesy of the first visit in a browser tab: later visits in the same tab, and
  * `prefers-reduced-motion`, show the final text at once, without the rotation.
  *
  * Each sentence is two parts that do not break inside (`whitespace-nowrap`), with a normal space between: "We
- * believe that every thing" + "deserves a second chance.", and "Find, record, inspect and reuse" + "building
+ * believe that every component" + "deserves a second chance.", and "Find, record, inspect and reuse" + "building
  * components in your designs.". The width of the paragraph decides (a container query, so an open sidebar counts).
  * From 37rem (592 px, the paragraph of a 640 px window) each sentence is one row in the same size; the longest
  * rows need 524 px (with "component") and 587 px. Below it a `<br>` always breaks each sentence between its parts,
@@ -37,18 +37,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const A = 'We believe that every '
-const WORD = 'thing'
+const WORD = 'component'
 const B = 'deserves a second chance.' // the second part of the first line, after a space
 const C = 'Find, record, inspect and reuse'
 const D = 'building components in your designs.' // the second part of the second line, after a space
-const WORDS = ['thing', 'component', 'beam', 'slab', 'column', 'rubble', 'stone', 'wall', 'panel', 'truss']
+const WORDS = ['component', 'beam', 'slab', 'column', 'rubble', 'stone', 'wall', 'panel', 'truss']
 const LONGEST = WORDS.reduce((a, w) => (w.length > a.length ? w : a), WORD)
 
 const TYPE_MS = 35      // per character of the first line
 const LINE2_MS = 600    // fade in of the second line, from the moment the first line is complete
 const SHOW_MS = 520     // per rotating word: fade in, hold, fade out (400 in item 34)
 const FADE_MS = 130     // each fade of the rotating word
-const HOLD_MS = SHOW_MS - 2 * FADE_MS // a word complete on show: "thing" for this long, then its first fade out
+const HOLD_MS = SHOW_MS - 2 * FADE_MS // a word complete on show: "component" for this long, then its first fade out
 const SETTLE_MS = 1200  // the rotation stops this long after the second line is in
 const SEEN = 'csc-home-tagline-seen' // sessionStorage: the animation ran to the end in this tab
 
@@ -132,7 +132,7 @@ export default function HomeTagline() {
     const step = () => {
       if (cancelled) return
       if (settleAt !== null && Date.now() >= settleAt) {
-        // settle on "thing": the word on show has just faded out, so "thing" fades in whether or not it is the same word
+        // settle on "component": the word on show has just faded out, so "component" fades in whether or not it is the same word
         current = WORD
         setWord(WORD)
         setShown(true)
@@ -147,7 +147,7 @@ export default function HomeTagline() {
     }
     const startRotation = () => {
       rotating = true
-      // "thing" is on show complete (its box is made with opacity 1) for one hold, then it fades out and the next follows
+      // "component" is on show complete (its box is made with opacity 1) for one hold, then it fades out and the next follows
       later(() => {
         setShown(false)
         later(step, FADE_MS)

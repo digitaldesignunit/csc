@@ -1,7 +1,7 @@
 # PLY reading and writing with numpy (decision 8.92). Pure: no Rhino import.
 #
 # Part of the package csc_gh (decision 8.111).
-# Python 3.9 compatible (Rhino 8 CPython).
+# Python 3.9 compatible (Rhino 8; Rhino 9 runs it on 3.13).
 
 import numpy as np  # NOQA
 

@@ -22,7 +22,7 @@
       <chunks count="6">
         <chunk name="DocumentHeader">
           <items count="5">
-            <item name="DocumentID" type_name="gh_guid" type_code="9">b92c30dd-8d63-4132-b124-f0d16b66688e</item>
+            <item name="DocumentID" type_name="gh_guid" type_code="9">ef2bb315-80f5-4372-9572-56ca64bd5dd2</item>
             <item name="Preview" type_name="gh_string" type_code="10">Shaded</item>
             <item name="PreviewMeshType" type_name="gh_int32" type_code="3">1</item>
             <item name="PreviewNormal" type_name="gh_drawing_color" type_code="36">
@@ -35,7 +35,7 @@
         </chunk>
         <chunk name="DefinitionProperties">
           <items count="4">
-            <item name="Date" type_name="gh_date" type_code="8">639293002889558564</item>
+            <item name="Date" type_name="gh_date" type_code="8">639331069306702134</item>
             <item name="Description" type_name="gh_string" type_code="10"></item>
             <item name="KeepOpen" type_name="gh_bool" type_code="1">false</item>
             <item name="Name" type_name="gh_string" type_code="10"></item>
@@ -70,7 +70,7 @@
         <chunk name="Author">
           <items count="3">
             <item name="Company" type_name="gh_string" type_code="10">DDU Digital Design Unit, TU Darmstadt</item>
-            <item name="Copyright" type_name="gh_string" type_code="10">2025</item>
+            <item name="Copyright" type_name="gh_string" type_code="10">2026</item>
             <item name="Name" type_name="gh_string" type_code="10">Max Benjamin Eschenbach</item>
           </items>
         </chunk>
@@ -84,7 +84,7 @@
                 <item name="Author" type_name="gh_string" type_code="10">Robert McNeel &amp; Associates</item>
                 <item name="Id" type_name="gh_guid" type_code="9">00000000-0000-0000-0000-000000000000</item>
                 <item name="Name" type_name="gh_string" type_code="10">Grasshopper</item>
-                <item name="Version" type_name="gh_string" type_code="10">8.35.26251.13001</item>
+                <item name="Version" type_name="gh_string" type_code="10">8.38.26343.13001</item>
               </items>
             </chunk>
           </chunks>
@@ -107,7 +107,7 @@
                     <item name="IconOverride" type_name="gh_drawing_bitmap" type_code="37">
                       <bitmap length="421">iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAE6SURBVEhL7ZW9SsRAFIWDpRaKPoCPEOccBwMiCpLY7E9AtNhyfQItRBS0dn0E8wI2wq4g2G+p+CBCsvoCKwObkL3kZ7bYLh8cprjn3MvAZcZxGhYFgEfyjeTngnrVWu/IfnNorbdITkjGBQ0qBeAXwA/Jddk3A0BAcgrgXNbqANAzWZK+rGUopdrGZE5Zq8Mqm5qOdw9Ok24UfvhPawBOSJ4VydQcx1nJZ60GvATXgySMpu/B3f3s2lXaz2etBpgbxJ2oM2o9rC7lBpWmEqyyqWlw1L+Kw+h75N+2AYzlSuZWc6yU2s5nrQY8Hl5cxt3nr2Fw01rKgEpTCVbZ1NSsqeybYWUqwSqbe+x6slaHeSBn2UDWMlzX3TBPLoA/uZIWSow8z9uUfecwn4b5PAoaVArAEMCe7NdQyz/+Ni1lBIBd3QAAAABJRU5ErkJggg==</bitmap>
                     </item>
-                    <item name="InstanceGuid" type_name="gh_guid" type_code="9">baf3608b-2ef5-48a2-9481-b8364639b0c4</item>
+                    <item name="InstanceGuid" type_name="gh_guid" type_code="9">cb6a2c18-a5a6-4c15-867e-1a11d14c7161</item>
                     <item name="MarshGuids" type_name="gh_bool" type_code="1">true</item>
                     <item name="MarshInputs" type_name="gh_bool" type_code="1">true</item>
                     <item name="MarshOutputs" type_name="gh_bool" type_code="1">true</item>
@@ -148,7 +148,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">No conversion</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">552f1f53-6363-4a8a-b7c6-0508418ebfc8</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">2ca07ed3-f226-4ae0-9693-4cdb39191d5c</item>
                             <item name="Name" type_name="gh_string" type_code="10">Input</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Input</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -182,7 +182,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">false</item>
                             <item name="Description" type_name="gh_string" type_code="10">No conversion</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">11ff1c68-6374-4b9a-9ce2-139b64d0abb7</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">19d872b3-f3f5-4946-89f1-64a111dd6b47</item>
                             <item name="Name" type_name="gh_string" type_code="10">SnapshotID</item>
                             <item name="NickName" type_name="gh_string" type_code="10">SnapshotID</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">false</item>
@@ -216,7 +216,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">false</item>
                             <item name="Description" type_name="gh_string" type_code="10">No conversion</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">07854390-2d00-4f1d-93fe-0ab2158bd544</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">2ee49ec7-bf83-474c-a189-042e2a56c01b</item>
                             <item name="Name" type_name="gh_string" type_code="10">SnapshotName</item>
                             <item name="NickName" type_name="gh_string" type_code="10">SnapshotName</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">false</item>

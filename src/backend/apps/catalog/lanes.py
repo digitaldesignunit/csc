@@ -27,11 +27,16 @@ _ORDER = {'origin': 0, 'version': 1, 'evidence': 2, 'evidence_group': 2,
 _DAY = {'year': 4, 'month': 7, 'day': 10}
 
 
-def _sort_key(event: Dict[str, Any]) -> Tuple:
+def _sort_key(event: Dict[str, Any], places: Dict[str, Tuple]) -> Tuple:
     at = event.get('at')
     # an undated event comes first (it starts its section, 8.140 d)
     moment = parse_ts(at).timestamp() if at else float('-inf')
-    return (moment, _ORDER.get(event['kind'], 5), event.get('id') or '')
+    # versions of one moment by their place in the version order, then by
+    # their own number: a correction follows what it corrects (8.214 b)
+    place = places.get(event.get('id'), (0, 0)) \
+        if event['kind'] == 'version' else (0, 0)
+    return (moment, _ORDER.get(event['kind'], 5), place,
+            event.get('id') or '')
 
 
 def _event(kind: str, at: Optional[str], **fields: Any) -> Dict[str, Any]:
@@ -80,13 +85,15 @@ def lane_events(identity: Dict[str, Any],
         events.append(_event('withdrawal', withdrawn.get('at')))
 
     by_id = {s['_id']: s for s in snapshots}
+    places = {s['_id']: (chain_position(s, by_id), s.get('version') or 0)
+              for s in snapshots}
     for snap in snapshots:
         events.append(_event(
             'version', snap.get('effective_from'), id=snap['_id'],
             precision=snap.get('effective_from_precision'),
-            version=chain_position(snap, by_id), status=snap.get('status'),
+            version=snap.get('version'), status=snap.get('status'),
             name=snap.get('name'),
-            # a correction shows as the version it corrects (8.123 b)
+            # a correction has its own number and says so (8.214 a)
             corrected=True if snap.get('superseded_by') else None,
             corrects=snap.get('supersedes'),
             withdrawn=True if snap.get('status') == 'withdrawn' else None))
@@ -117,7 +124,7 @@ def lane_events(identity: Dict[str, Any],
                 ids=[r['_id'] for r in records],
                 statuses=sorted({r.get('status') for r in records
                                  if r.get('status')})))
-    events.sort(key=_sort_key)
+    events.sort(key=lambda event: _sort_key(event, places))
     return events
 
 

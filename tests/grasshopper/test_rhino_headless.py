@@ -1,6 +1,7 @@
-"""The Rhino-bound helpers (csc_rhino) in a headless Rhino 8.
+"""The Rhino-bound helpers (csc_rhino) in a headless Rhino 8, or inside
+Rhino 8 or Rhino 9 through ``run_in_rhino.py``.
 
-Runs only with ``CSC_TEST_RHINO=1`` and ``rhinoinside`` importable, in the
+Headless: only with ``CSC_TEST_RHINO=1`` and ``rhinoinside`` importable, in the
 Python 3.9 stack of Rhino 8 (numpy 2.0.2, scipy 1.13.1, trimesh 4.12.2). No
 test installs anything into a user environment: use a scratch venv.
 """
@@ -320,8 +321,8 @@ def test_the_blit_assumes_the_byte_sizes_it_writes():
     """Point3d is 3 doubles = 24 bytes, so the numpy block must be float64;
     a float32 block (12 bytes a point) corrupts every vertex."""
     marshal = System.Runtime.InteropServices.Marshal
-    assert marshal.SizeOf(Rhino.Geometry.Point3d) == 24
-    assert marshal.SizeOf(Rhino.Geometry.MeshFace) == 16
+    assert marshal.SizeOf[Rhino.Geometry.Point3d]() == 24
+    assert marshal.SizeOf[Rhino.Geometry.MeshFace]() == 16
     assert np.dtype(np.float64).itemsize * 3 == 24
     assert NS['blit_works']() is True
 

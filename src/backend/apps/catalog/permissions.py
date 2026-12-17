@@ -365,8 +365,9 @@ RULES: Dict[str, Rule] = {
     # invitations (8.14): into D by moderator(D); without a dataset admin
     'invite': _role('moderator'),
     'revoke_invitation': _revoke_invitation,
+    # any verified account, not only admins (8.139)
+    'create_dataset': _any_signed_in,
     # admin only (the admin shortcut in `can` grants them)
-    'create_dataset': _any_signed_in,         # 8.139: verified accounts
     'purge': _nobody,
     'redact_actor': _nobody,
     'manage_users': _nobody,

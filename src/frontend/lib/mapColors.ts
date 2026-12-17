@@ -14,21 +14,20 @@ export const COLOR_BY_OPTIONS: { value: ColorBy; label: string }[] = [
   { value: 'circulation', label: 'In place or not' },
 ]
 
-/** Distinguishable on a light and on a dark ground; the CI blue and magenta first. */
-export const PALETTE = [
-  '#2563eb', // blue
-  '#d6146f', // magenta
-  '#16a34a', // green
-  '#f59e0b', // amber
-  '#7c3aed', // violet
-  '#0891b2', // cyan
-  '#dc2626', // red
-  '#65a30d', // lime
-  '#c2410c', // orange
-  '#4b5563', // grey
-]
+/** The mode the page shows (System resolved). */
+export type ColorMode = 'light' | 'dark'
+
+/**
+ * Eight colours per mode, with the same hue at the same place in both (decision
+ * 8.215): every pair stays apart for protanopia and deuteranopia too, which
+ * `mapColors.test.ts` checks. Both colour schemes use these sets.
+ */
+export const PALETTES: Record<ColorMode, readonly string[]> = {
+  light: ['#3687fa', '#a98504', '#8c006b', '#086b16', '#3b31bf', '#c446bd', '#06997e', '#d01840'],
+  dark: ['#2cb2fe', '#c79512', '#fd69be', '#1ae88d', '#575ae8', '#b030aa', '#129a75', '#db2e1e'],
+}
 /** Everything after the palette and the points without a value. */
-export const OTHER_COLOR = '#9ca3af'
+export const OTHER_COLORS: Record<ColorMode, string> = { light: '#9ca3af', dark: '#6b7280' }
 const NONE_KEY = ''
 
 type PointLike = {
@@ -73,14 +72,17 @@ export function keyLabel(
 
 /**
  * The legend of a colouring, the most frequent value first: each of the first
- * ten values has its own colour, the rest share one ("Other"); points without
+ * eight values has its own colour, the rest share one ("Other"); points without
  * a value are "Not stated". Circulation has two fixed colours.
  */
 export function legendOf(
   points: PointLike[],
   by: ColorBy,
+  mode: ColorMode,
   labels: { material?: (id: string) => string } = {},
 ): LegendEntry[] {
+  const palette = PALETTES[mode]
+  const other = OTHER_COLORS[mode]
   const counts = new Map<string, number>()
   for (const p of points) {
     const key = colorKey(p, by)
@@ -92,23 +94,23 @@ export function legendOf(
       .map((key) => ({
         key,
         label: keyLabel(by, key),
-        color: key === 'in_place' ? PALETTE[0] : PALETTE[3],
+        color: key === 'in_place' ? palette[0] : palette[1],
         count: counts.get(key) ?? 0,
       }))
   }
   const ordered = [...counts.entries()]
     .filter(([key]) => key !== NONE_KEY)
     .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
-  const entries: LegendEntry[] = ordered.slice(0, PALETTE.length).map(([key, count], index) => ({
+  const entries: LegendEntry[] = ordered.slice(0, palette.length).map(([key, count], index) => ({
     key,
     label: keyLabel(by, key, labels),
-    color: PALETTE[index],
+    color: palette[index],
     count,
   }))
-  const rest = ordered.slice(PALETTE.length).reduce((sum, [, count]) => sum + count, 0)
-  if (rest > 0) entries.push({ key: '__other__', label: 'Other', color: OTHER_COLOR, count: rest })
+  const rest = ordered.slice(palette.length).reduce((sum, [, count]) => sum + count, 0)
+  if (rest > 0) entries.push({ key: '__other__', label: 'Other', color: other, count: rest })
   if (counts.has(NONE_KEY)) {
-    entries.push({ key: NONE_KEY, label: 'Not stated', color: OTHER_COLOR, count: counts.get(NONE_KEY) ?? 0 })
+    entries.push({ key: NONE_KEY, label: 'Not stated', color: other, count: counts.get(NONE_KEY) ?? 0 })
   }
   return entries
 }
@@ -117,12 +119,13 @@ export function legendOf(
 export function colorMap(
   points: (PointLike & { id: string })[],
   by: ColorBy,
+  mode: ColorMode,
 ): Map<string, string> {
-  const legend = legendOf(points, by)
+  const legend = legendOf(points, by, mode)
   const byKey = new Map(legend.map((entry) => [entry.key, entry.color]))
   const out = new Map<string, string>()
   for (const p of points) {
-    out.set(p.id, byKey.get(colorKey(p, by)) ?? OTHER_COLOR)
+    out.set(p.id, byKey.get(colorKey(p, by)) ?? OTHER_COLORS[mode])
   }
   return out
 }

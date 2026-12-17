@@ -2,7 +2,8 @@
 of a component file (decision 8.95 3; the library itself is the package
 ``csc_gh`` since decision 8.111, nothing is embedded any more).
 
-``envs.json`` holds one pinned list; ``invoke gh-headers`` writes the header
+``envs.json`` holds one list for Rhino 8 and Rhino 9 (decision 8.213);
+``invoke gh-headers`` writes the header
 lines of every component listed there (``--check`` only reports) and
 ``tests/grasshopper/test_headers.py`` fails when a header differs. The updater
 reads the first ``Version:`` line of a component: ``check_version_line`` keeps
@@ -55,6 +56,23 @@ def envs():
     return json.loads(ENVS_FILE.read_text(encoding='utf-8'))
 
 
+def requirement_line(need, value):
+    """The ``# r:`` line of one package. A value that starts with an operator
+    (``<2.3``) is written unchanged, any other is an exact version, an empty
+    one writes the bare name. A comma or a semicolon is refused: Rhino 8 leaves
+    a broken environment at a comma, Rhino 9 drops a line with a marker."""
+    if ',' in value or ';' in value:
+        raise ValueError(
+            "envs.json: %s: %r holds a ',' or a ';'. One limit for each "
+            'package and no marker: Rhino 8 leaves a broken environment at a '
+            'comma, Rhino 9 drops a line with a marker.' % (need, value))
+    if not value:
+        return '# r: %s' % need
+    if value[0] in '<>=!~':
+        return '# r: %s%s' % (need, value)
+    return '# r: %s==%s' % (need, value)
+
+
 def header_lines(component_name):
     """``# venv:`` and ``# r:`` lines of a component from ``envs.json``."""
     table = envs()
@@ -65,9 +83,7 @@ def header_lines(component_name):
     pins.update(table['envs'][spec['env']])
     lines = ['# venv: %s' % spec['env']]
     for need in spec['needs']:
-        # an empty pin is a bare name (charset_normalizer)
-        lines.append('# r: %s==%s' % (need, pins[need]) if pins[need]
-                     else '# r: %s' % need)
+        lines.append(requirement_line(need, pins[need]))
     return lines
 
 
@@ -104,6 +120,16 @@ def check_header(text, component_name):
     return []
 
 
+def check_requirement_lines(text, label='component'):
+    """No ``# r:`` line holds a comma or a semicolon, also not in a component
+    that keeps its own header (decision 8.213 b): Rhino 8 leaves a broken
+    environment at a comma, Rhino 9 drops a line with a marker."""
+    return ['%s: line %d (%r) holds a \',\' or a \';\': one limit for each '
+            'package and no marker' % (label, number, line.strip())
+            for number, line in enumerate(text.splitlines(), 1)
+            if line.startswith('# r:') and (',' in line or ';' in line)]
+
+
 def sync(write=True):
     """Set the header of every component; returns the changed file names
     (and writes them unless ``write`` is False)."""
@@ -128,6 +154,7 @@ def check():
         name = path.stem[len('DDU_CSC_'):]
         problems += check_version_line(text, path.name)
         problems += check_header(text, name)
+        problems += check_requirement_lines(text, path.name)
     return problems
 
 

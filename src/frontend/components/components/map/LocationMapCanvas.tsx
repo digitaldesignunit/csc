@@ -17,13 +17,15 @@ import type * as Leaflet from 'leaflet'
 
 import type { LocationPoint } from '@/generated/CatalogModels'
 import { ORIGINAL_FUNCTION_LABELS, vocabLabel } from '@/generated/Vocab'
-import { OTHER_COLOR } from '@/lib/mapColors'
+import { OTHER_COLORS, type ColorMode } from '@/lib/mapColors'
 import { TILE_ATTRIBUTION, TILE_URL, boundsOf, clickedPointText } from '@/lib/locationMap'
 
 type Props = {
   points: LocationPoint[]
   /** The colour of each point id (colour by, shared with the Similarity Map). */
   colors: Map<string, string>
+  /** Light or dark: the grey of a point without a colour. */
+  mode: ColorMode
   /** A click on a piece: the preview panel. */
   onPick: (id: string) => void
   /** The Browse link of "Search near here" for a clicked point. */
@@ -38,8 +40,8 @@ const DEFAULT_VIEW: [number, number] = [50.5, 10.5]
 const DEFAULT_ZOOM = 5
 const HEX = /^#[0-9a-f]{6}$/i
 
-function pinColor(value: string | undefined): string {
-  return value && HEX.test(value) ? value : OTHER_COLOR
+function pinColor(value: string | undefined, mode: ColorMode): string {
+  return value && HEX.test(value) ? value : OTHER_COLORS[mode]
 }
 
 /** What the hover label says of a piece, as an element (a name is text, never markup). */
@@ -60,7 +62,7 @@ function labelOf(point: LocationPoint): HTMLElement {
   return element
 }
 
-export default function LocationMapCanvas({ points, colors, onPick, searchLink, onGo, label }: Props) {
+export default function LocationMapCanvas({ points, colors, mode, onPick, searchLink, onGo, label }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const engine = useRef<{ L: typeof Leaflet; map: Leaflet.Map; cluster: Leaflet.MarkerClusterGroup } | null>(null)
   const [ready, setReady] = useState(false)
@@ -138,7 +140,7 @@ export default function LocationMapCanvas({ points, colors, onPick, searchLink, 
     cluster.clearLayers()
     const markers = points.map((point) => {
       const icon = L.divIcon({
-        html: `<span style="background-color:${pinColor(colors.get(point.id))}"></span>`,
+        html: `<span style="background-color:${pinColor(colors.get(point.id), mode)}"></span>`,
         className: 'csc-pin',
         iconSize: [20, 20],
       })
@@ -152,7 +154,7 @@ export default function LocationMapCanvas({ points, colors, onPick, searchLink, 
       return marker
     })
     cluster.addLayers(markers)
-  }, [ready, points, colors])
+  }, [ready, points, colors, mode])
 
   // the map fits the points when they change (a filter, the layer), not when only the colours do
   useEffect(() => {

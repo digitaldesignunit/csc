@@ -1,7 +1,8 @@
 """The script components in a headless Rhino 8 (``CSC_TEST_RHINO=1``): the
 Create components end to end into the Add components, the read-path
 components on real geometry, the frame components and the Session's mesh
-download. Run in the Python 3.9 stack of Rhino 8 (a scratch venv)."""
+download. Headless in the Python 3.9 stack of Rhino 8 (a scratch venv), or
+inside Rhino 8 or Rhino 9 through ``run_in_rhino.py``."""
 
 from __future__ import annotations
 

@@ -286,10 +286,13 @@ def test_a_correction_of_v0_publishes_while_v1_stays_current(story):
     assert _snap(db, v0)['superseded_by'] == fixed
     assert _current(db) == v1                       # v1 was current, stays
     assert _violations_i3(db) == []
-    # the timeline shows it as v0, which it corrects
+    # the timeline shows its own number, after v0, which it corrects
+    # (decision 8.214 a)
     events = api.get(f'/identities/{BEAM}/timeline', headers=m).json()['events']
-    shown = {e['record_id']: e for e in events if e['kind'] == 'snapshot'}
-    assert shown[fixed]['version'] == 0 and shown[fixed]['corrects'] == v0
+    snapshots = [e for e in events if e['kind'] == 'snapshot']
+    assert [e['record_id'] for e in snapshots] == [v0, fixed, v1]
+    shown = {e['record_id']: e for e in snapshots}
+    assert shown[fixed]['version'] == 2 and shown[fixed]['corrects'] == v0
     assert shown[v0]['corrected'] is True and shown[v1]['version'] == 1
 
 
@@ -315,6 +318,23 @@ def test_the_order_check_still_refuses_a_date_that_breaks_it(story):
                        headers=m)
     assert broken.status_code == 409 and 'I3' in broken.text
     assert _snap(db, v1)['effective_from'] == later
+
+
+def test_the_order_check_names_a_correction_by_its_number(story):
+    api = story['api']
+    c, m = story['contributor'], story['moderator']
+    v0, v1 = sid('beam', 0), sid('beam', 1)
+    fixed = api.post(f'/snapshots/{v0}/supersede',
+                     json={'geometry': story['geometry']},
+                     headers=c).json()['_id']
+    api.post(f'/snapshots/{fixed}/submit', headers=c)
+    api.post(f'/snapshots/{fixed}/publish', headers=m)
+    broken = api.patch(f'/snapshots/{v1}',
+                       json={'effective_from': '2000-01-01T00:00:00Z'},
+                       headers=m)
+    assert broken.status_code == 409, broken.text
+    # the correction has the place of v0 and its own number (8.214 a)
+    assert 'breaks the order with v2 (' in broken.json()['detail']
 
 
 def test_an_empty_capture_field_is_filled_once_by_a_moderator(story):

@@ -23,8 +23,8 @@ import {
   TriangleAlert,
   Users,
   Waypoints,
-  Workflow,
 } from 'lucide-react'
+import GrasshopperIcon from '@/components/brand/GrasshopperIcon'
 
 /** Who is looking: drives which entries show. */
 export type NavViewer = {
@@ -101,7 +101,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   { id: 'mailtemplates', label: 'Mail templates', href: '/admin/mail-templates', icon: Mail, group: 'admin', visible: (v) => v.isAdmin },
   { id: 'access-tokens', label: 'Access tokens', href: '/admin/access-tokens', icon: KeyRound, group: 'admin', visible: (v) => v.isAdmin },
   { id: 'logs', label: 'Backend logs', href: '/admin/logs', icon: ScrollText, group: 'admin', visible: (v) => v.isAdmin },
-  { id: 'gh', label: 'Grasshopper', href: '/gh-interface', icon: Workflow, group: 'tools', visible: anyone },
+  { id: 'gh', label: 'Grasshopper', href: '/gh-interface', icon: GrasshopperIcon, group: 'tools', visible: anyone },
   { id: 'reference', label: 'Data Model', href: '/reference', icon: Network, group: 'tools', visible: anyone },
   {
     id: 'api-docs',

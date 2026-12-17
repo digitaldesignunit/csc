@@ -252,13 +252,59 @@ def test_a_rename_keeps_the_parameter_object(grasshopper):
     assert comp.created == []                    # renamed, not created
 
 
-def test_too_many_outputs_are_removed_and_out_is_left_alone(grasshopper):
+@pytest.mark.parametrize('present', [
+    ('out', 'IdentityID', 'Name', 'Geometry', 'mine'),
+    ('out', 'IdentityID', 'mine', 'Name', 'Geometry'),
+    ('mine', 'IdentityID', 'Name', 'Geometry', 'more')])
+def test_an_output_that_is_not_declared_stays(grasshopper, present):
+    doc = FakeDocument()
+    comp = FakeComponent(present, doc)
+    status = ports.ensure_outputs(comp, OUTS)
+    assert status.ready and status.remark is None
+    assert doc.scheduled == [] and names(comp) == list(present)
+    described = {p.Name: p.Description for p in comp.Params.Output}
+    assert described['Name'] == 'the name' and described['mine'] == ''
+
+
+def test_outputs_are_renamed_by_position_but_none_is_removed(grasshopper):
     doc = FakeDocument()
     comp = FakeComponent(('out', 'a', 'b', 'c', 'd'), doc)
     ports.ensure_outputs(comp, OUTS[:2])
     doc.run()
-    assert names(comp) == ['out', 'IdentityID', 'Name']
-    assert comp.Params.unregistered == ['d', 'c']
+    assert names(comp) == ['out', 'IdentityID', 'Name', 'c', 'd']
+    assert comp.Params.unregistered == []
+    assert ports.ensure_outputs(comp, OUTS[:2]).ready
+
+
+@pytest.mark.parametrize('present, result', [
+    (['IdentityID', 'mine', 'Name'], ['IdentityID', 'mine', 'Name', 'Geometry']),
+    (['IdentityID', 'Geometry'], ['IdentityID', 'Name', 'Geometry']),
+    (['mine', 'Name', 'Geometry'], ['IdentityID', 'Name', 'Geometry']),
+    (['IdentityID', 'Geometry', 'Name', 'mine'], ['IdentityID', 'Name', 'Geometry', 'mine']),
+    ([], ['IdentityID', 'Name', 'Geometry'])])
+def test_an_output_with_a_declared_name_keeps_its_wires(grasshopper, present, result):
+    doc = FakeDocument()
+    comp = FakeComponent(('out', *present), doc)
+    before = {p.Name: p for p in comp.Params.Output}
+    ports.ensure_outputs(comp, OUTS)
+    doc.run()
+    after = {p.Name: p for p in comp.Params.Output}
+    moved = {'Name', 'Geometry'} if 'mine' == (present or [''])[-1] else set()
+    assert names(comp) == ['out', *result]
+    for name in set(before) & set(after) - moved:
+        assert after[name] is before[name], name
+    assert after['Geometry'].Description == 'the geometry'
+    assert ports.ensure_outputs(comp, OUTS).ready
+
+
+def test_a_new_declared_output_takes_the_one_added_by_hand(grasshopper):
+    doc = FakeDocument()
+    comp = FakeComponent(('out', 'IdentityID', 'Name', 'mine'), doc)
+    keep = comp.Params.Output[3]
+    ports.ensure_outputs(comp, OUTS)
+    doc.run()
+    assert names(comp) == ['out', 'IdentityID', 'Name', 'Geometry']
+    assert comp.Params.Output[3] is keep and comp.created == []
 
 
 def test_without_the_own_out_output_the_indices_start_at_zero(grasshopper):

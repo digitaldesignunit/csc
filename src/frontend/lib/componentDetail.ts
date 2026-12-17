@@ -531,7 +531,7 @@ export function snapshotEventNotes(e: {
 }): string {
   const notes: string[] = []
   if (e.status && e.status !== 'published') notes.push(e.status)
-  if (e.corrected) notes.push('corrected')
+  if (e.corrected) notes.push('replaced by a correction')
   if (e.corrects) notes.push('a correction')
   if (e.withdrawn && e.status !== 'withdrawn') notes.push('withdrawn')
   return notes.map((note) => `, ${note}`).join('')

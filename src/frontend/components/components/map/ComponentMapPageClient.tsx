@@ -24,6 +24,7 @@ import type {
 } from '@/generated/catalogExtras'
 import { cn, formatDay } from '@/lib/utils'
 import { COLOR_BY_OPTIONS, colorMap, legendOf, type ColorBy } from '@/lib/mapColors'
+import { useColorMode } from '@/hooks/useColorMode'
 import { useMaterials } from '@/lib/lineage'
 import { mapBasisOptions } from '@/lib/mapBases'
 import { ORIGINAL_FUNCTION_LABELS, vocabLabel } from '@/generated/Vocab'
@@ -33,8 +34,8 @@ const PAD_MOBILE = 16
 const DOT_R = 5.5
 const DOT_HIT_R = 12
 const DOT_HIT_R_MOBILE = 16
-const POINT_STROKE_ACCENT = 1
-const POINT_STROKE_INNER = 0.5
+/** The neutral border of a dot (8.215 b). */
+const POINT_BORDER = 1.1
 const MIN_ZOOM = 0.35
 const MAX_ZOOM = 12
 const TRANSITION_MS = 700
@@ -234,8 +235,9 @@ function ComponentMapCanvas({
       ctx.lineCap = 'round'
 
       const cam = cameraRef.current
-      const accent = cssColor(container, '--ring', '#888888')
-      const background = cssColor(container, '--background', '#ffffff')
+      // white in light, black in dark (8.215 b); the hovered dot takes --foreground
+      const border = document.documentElement.classList.contains('dark') ? '#000000' : '#ffffff'
+      const foreground = cssColor(container, '--foreground', border)
       const primary = cssColor(container, '--primary', '#888888')
       const hover = hoverIdRef.current
 
@@ -244,20 +246,13 @@ function ComponentMapCanvas({
         if (alpha <= 0) return
         const { cx, cy } = project(p.x, p.y, cam)
 
-        ctx.globalAlpha = alpha * (active ? 1 : 0.9)
-        ctx.beginPath()
-        ctx.arc(cx, cy, active ? DOT_R + 3 : DOT_R + 1.5, 0, Math.PI * 2)
-        ctx.strokeStyle = accent
-        ctx.lineWidth = active ? POINT_STROKE_ACCENT + 0.5 : POINT_STROKE_ACCENT
-        ctx.stroke()
-
         ctx.globalAlpha = alpha
         ctx.beginPath()
         ctx.arc(cx, cy, active ? DOT_R + 2 : DOT_R, 0, Math.PI * 2)
         ctx.fillStyle = colorsRef.current.get(p.id) || rgbFromPoint(p.meta) || primary
         ctx.fill()
-        ctx.strokeStyle = background
-        ctx.lineWidth = POINT_STROKE_INNER
+        ctx.strokeStyle = active ? foreground : border
+        ctx.lineWidth = POINT_BORDER
         ctx.stroke()
       }
 
@@ -660,6 +655,7 @@ export default function ComponentMapPageClient() {
   const [method, setMethod] = useState<ComponentMapMethod>('umap')
   const [colorBy, setColorBy] = useState<ColorBy>('shape_class')
   const materials = useMaterials(true)
+  const mode = useColorMode()
   const [data, setData] = useState<ComponentMapResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -733,8 +729,11 @@ export default function ComponentMapPageClient() {
     [materials],
   )
   const points = useMemo(() => data?.points ?? [], [data])
-  const legend = useMemo(() => legendOf(points, colorBy, { material: materialLabel }), [points, colorBy, materialLabel])
-  const colors = useMemo(() => colorMap(points, colorBy), [points, colorBy])
+  const legend = useMemo(
+    () => legendOf(points, colorBy, mode, { material: materialLabel }),
+    [points, colorBy, mode, materialLabel],
+  )
+  const colors = useMemo(() => colorMap(points, colorBy, mode), [points, colorBy, mode])
 
   const count = data ? data.displayed : 0
   const countText = data ? `${count} ${count === 1 ? 'component' : 'components'}` : ''

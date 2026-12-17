@@ -1,4 +1,5 @@
-"""Bake and read-back in a headless Rhino 8 (``CSC_TEST_RHINO=1``): the
+"""Bake and read-back in a headless Rhino 8 (``CSC_TEST_RHINO=1``) or inside
+Rhino 8 or Rhino 9 (``run_in_rhino.py``): the
 built-in path (BakeComponents -> move in the document -> SyncWithRhinoDoc),
 the D2P path (PassportToD2P -> commit -> move -> ReadFromD2P) and the two read
 by each other, with a rotated and translated placement (P8 part B, decision

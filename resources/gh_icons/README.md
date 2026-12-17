@@ -196,7 +196,6 @@ To verify PNG exports after SVG changes: `conda run -n csc python resources/gh_i
 | `AddComponentIdentity` | yes | POSTs a new component with its first state (a draft) from `CreateComponentIdentity` JSON, uploads the staged PLY files; the state stays a draft, submitted in the web (8.127); may consume a pending transmitted ID. |
 | `AddComponentSnapshot` | yes | POSTs a new state of an existing component, or with `Supersedes` a correction, from `CreateComponentSnapshot` JSON; uploads the staged PLY files; the state stays a draft, submitted in the web (8.127). |
 | `AddEvidence` | yes | POSTs evidence records (e.g. a `ReinforcementLayout`) with `/evidence/bulk`, all or none; always drafts, submitted in the web (8.127). |
-| `FetchAllComponents` | yes | GET `/identities` --- fetches all identities joined with current snapshots as passport JSON `{identity, snapshots[]}`; cached. |
 | `FetchAllSnapshots` | yes | Fetches passport JSON with every snapshot for one identity (`{identity, snapshots[]}`); input can be a UUID or passport JSON. |
 | `FetchComponents` | yes | Fetches specific catalog components by identity ID; handles missing IDs; supports cache. |
 | `FetchFilteredComponents` | yes | Server-side filtered catalog query (original function, material, dataset, complexity, dimensions, reservation status, shape class, material class, circulation, the dimension search and the near search) with the match and the distance per result. |

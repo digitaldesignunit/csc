@@ -5,8 +5,9 @@ Shared fixtures in tests/fixtures/frame_parity are written by the server's
 * ``test_fixtures_are_current`` (needs the backend stack) fails when a fixture
   no longer matches the server -- also when FRAME_VERSION moved;
 * ``test_client_reproduces_the_server`` runs anywhere the client libraries
-  import (the Rhino 8 pins numpy 2.0.2 / scipy 1.13.1 / trimesh 4.12.2 as well
-  as the server's stack): axes, signs, extents and origin must agree.
+  import (what Rhino 8 gets, numpy 2.0.2 / scipy 1.13.1 / trimesh 4.12.2, what
+  Rhino 9 gets and the server's stack): axes, signs, extents and origin must
+  agree.
 """
 
 from __future__ import annotations

@@ -151,8 +151,8 @@
   --ring: #002cff;
 
   /* charts (derived, accessible on light) */
-  --chart-1: #ef509c;  /* pink */
-  --chart-2: #002cff;  /* DDU blue */
+  --chart-1: #002cff;  /* DDU blue: the bars and the line of Analytics (8.215 c) */
+  --chart-2: #ef509c;  /* pink */
   --chart-3: #8a8a8a;  /* gray */
   --chart-4: #00c2ff;  /* cyan-ish for variety */
   --chart-5: #ffa600;  /* amber */
@@ -259,8 +259,8 @@
   --ring: #6c86ff;
 
   /* charts (tuned for dark contrast) */
-  --chart-1: #ef509c;
-  --chart-2: #5aa0ff;
+  --chart-1: #5aa0ff;
+  --chart-2: #ef509c;
   --chart-3: #a6a6a6;
   --chart-4: #00d2ff;
   --chart-5: #ffb347;

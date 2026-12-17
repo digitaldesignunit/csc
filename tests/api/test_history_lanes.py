@@ -235,7 +235,7 @@ def test_events_come_in_time_order_with_the_undated_first(world):
     assert events[2]['cycle'] == 0 and events[3]['cycle'] == 0
 
 
-def test_a_correction_shows_as_the_version_it_corrects(world):
+def test_a_correction_shows_its_own_number_after_what_it_corrects(world):
     w = world
     w['db']['component_snapshots'].update_one(
         {'_id': sn(ROOT, 0)}, {'$set': {'superseded_by': sn(ROOT, 1)}})
@@ -245,11 +245,33 @@ def test_a_correction_shows_as_the_version_it_corrects(world):
     events = [e for e in lane(history(w, headers=w['c']).json(), ROOT)['events']
               if e['kind'] == 'version']
     assert [(e['version'], e.get('corrected'), e.get('corrects')) for e in events] \
-        == [(0, True, None), (0, None, sn(ROOT, 0)), (2, None, None)]
+        == [(0, True, None), (1, None, sn(ROOT, 0)), (2, None, None)]
     # the link starts at the first version, the corrected one
     link = next(item for item in history(w, headers=w['c']).json()['links']
                 if item['to'] == ROOT)
     assert link['version_id'] in (sn(ROOT, 0), sn(ROOT, 1))
+
+
+def test_a_correction_with_the_smaller_id_still_follows(world):
+    # ids are random: the sort does not rely on them (8.214 b)
+    w = world
+    low = uid(1).replace('bbbbbbbb', 'aaaaaaaa')
+    assert low < sn(ROOT, 0)
+    w['db']['component_snapshots'].update_one(
+        {'_id': sn(ROOT, 0)}, {'$set': {'superseded_by': low}})
+    w['version'](ROOT, 1, '2021-01-01T00:00:00Z', name='Corrected',
+                 supersedes=sn(ROOT, 0))
+    w['db']['component_snapshots'].delete_one({'_id': sn(ROOT, 1)})
+    w['db']['component_snapshots'].insert_one({
+        '_id': low, 'identity_id': ROOT, 'version': 1, 'status': 'published',
+        'effective_from': '2021-01-01T00:00:00Z',
+        'effective_from_precision': 'day', 'name': 'Corrected',
+        'supersedes': sn(ROOT, 0), 'superseded_by': None,
+        'added_by_user_id': w['cid'], 'created': '2021-01-01T00:00:00Z'})
+    events = [e for e in lane(history(w, headers=w['c']).json(), ROOT)['events']
+              if e['kind'] == 'version']
+    assert [(e['version'], e['id']) for e in events] \
+        == [(0, sn(ROOT, 0)), (1, low)]
 
 
 # THE CAP ---------------------------------------------------------------------

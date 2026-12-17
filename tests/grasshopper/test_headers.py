@@ -1,15 +1,16 @@
 """The script components and the package ``csc_gh`` (invoke gh-headers).
 
-A component is one file for Rhino 8 (CPython 3.9): these tests keep its
-environment header in step with ``envs.json`` and every file, the components
-and the modules of the library, to what Python 3.9, the updater and the
-ASCII rule accept.
+A component is one file for Rhino 8 (CPython 3.9) and Rhino 9 (CPython 3.13),
+and every file stays valid Python 3.9: these tests keep its environment header
+in step with ``envs.json`` and every file, the components and the modules of
+the library, to what Python 3.9, the updater and the ASCII rule accept.
 """
 
 from __future__ import annotations
 
 import ast
 import re
+from pathlib import Path
 
 import pytest
 
@@ -85,6 +86,80 @@ def test_envs_json_is_consistent():
         pins.update(table['envs'][spec['env']])
         for need in spec['needs']:
             assert need in pins, '%s needs unpinned %s' % (name, need)
+
+
+@pytest.mark.parametrize('value, line', [
+    ('2.32.5', '# r: numpy==2.32.5'),
+    ('<2.3', '# r: numpy<2.3'),
+    ('<=2.3', '# r: numpy<=2.3'),
+    ('>=2.0', '# r: numpy>=2.0'),
+    ('==2.0.2', '# r: numpy==2.0.2'),
+    ('!=2.1.0', '# r: numpy!=2.1.0'),
+    ('~=2.0', '# r: numpy~=2.0'),
+    ('', '# r: numpy'),
+])
+def test_a_requirement_is_exact_limited_or_bare(value, line):
+    assert headers.requirement_line('numpy', value) == line
+
+
+@pytest.mark.parametrize('value', [
+    '>=2.0,<2.3', '2.0.2; python_version < "3.10"'])
+def test_a_comma_or_a_marker_is_refused(value, monkeypatch):
+    table = headers.envs()
+    table['envs']['DDU_CSC']['numpy'] = value
+    monkeypatch.setattr(headers, 'envs', lambda: table)
+    with pytest.raises(ValueError, match="numpy.*',' or a ';'"):
+        headers.header_lines('Session')
+
+
+@pytest.mark.parametrize('line', [
+    '# r: numpy>=2.0,<2.3', '# r: numpy==2.0.2; python_version < "3.10"'])
+def test_an_own_header_takes_no_comma_and_no_marker(line, tmp_path,
+                                                    monkeypatch):
+    component = tmp_path / 'DDU_CSC_OwnHeader.py'
+    component.write_text(
+        '#! python3\n# venv: DDU_CSC\n%s\n"""\nVersion: 261216\n"""\n'
+        % line, encoding='utf-8')
+    monkeypatch.setattr(headers, 'component_files', lambda: [component])
+    [problem] = headers.check()
+    assert problem.startswith('DDU_CSC_OwnHeader.py: line 3 ')
+    assert "',' or a ';'" in problem
+
+
+def test_the_limits_hold_in_both_rhinos():
+    """One header for Rhino 8 (CPython 3.9) and Rhino 9 (decision 8.213):
+    numpy and scipy carry an upper limit, the rest stays exact."""
+    table = headers.envs()
+    for env in table['envs'].values():
+        for need, value in env.items():
+            if need == 'numpy':
+                assert value == '<2.3'
+            elif need == 'scipy':
+                assert value == '<1.17'
+            else:
+                assert value[:1].isdigit(), '%s is not exact' % need
+
+
+def test_the_in_rhino_runner_takes_the_limits_of_envs_json():
+    """``run_in_rhino.py`` tests what a user gets: every package of
+    ``envs.json`` with the same value, in an environment of its own, and one
+    exact pytest (decision 8.213)."""
+    source = (Path(__file__).resolve().parent / 'run_in_rhino.py').read_text(
+        encoding='utf-8')
+    table = headers.envs()
+    pins = dict(table['extras'])
+    for env in table['envs'].values():
+        pins.update(env)
+    declared = re.findall(r'^# r: .*$', source, re.M)
+    pytest_lines = [line for line in declared
+                    if line.startswith('# r: pytest')]
+    assert len(pytest_lines) == 1
+    assert re.match(r'# r: pytest==\d+\.\d+\.\d+$', pytest_lines[0])
+    assert sorted(set(declared) - set(pytest_lines)) == sorted(
+        headers.requirement_line(need, value)
+        for need, value in pins.items())
+    [environment] = re.findall(r'^# venv: (\S+)$', source, re.M)
+    assert environment not in table['envs']
 
 
 PACKAGE_DIR = headers.LIB_DIR / 'csc_gh'

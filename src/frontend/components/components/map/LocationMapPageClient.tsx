@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { LocationMap } from '@/generated/CatalogModels'
+import { useColorMode } from '@/hooks/useColorMode'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import {
   CIRCULATION_GROUPS,
@@ -70,6 +71,7 @@ export default function LocationMapPageClient() {
   const pathname = usePathname()
   const search = useSearchParams()
   const materials = useMaterials(true)
+  const mode = useColorMode()
   const [colorBy, setColorBy] = useState<ColorBy>('shape_class')
   const [data, setData] = useState<LocationMap | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -120,8 +122,11 @@ export default function LocationMapPageClient() {
     return (id: string) => byId.get(id) ?? id
   }, [materials])
   const points = useMemo(() => data?.points ?? [], [data])
-  const legend = useMemo(() => legendOf(points, colorBy, { material: materialLabel }), [points, colorBy, materialLabel])
-  const colors = useMemo(() => colorMap(points, colorBy), [points, colorBy])
+  const legend = useMemo(
+    () => legendOf(points, colorBy, mode, { material: materialLabel }),
+    [points, colorBy, mode, materialLabel],
+  )
+  const colors = useMemo(() => colorMap(points, colorBy, mode), [points, colorBy, mode])
   const previewItems = useMemo(
     () => points.map((p) => ({ id: p.id, name: p.name, number: p.catalog_number, dataset: p.dataset })),
     [points],
@@ -268,6 +273,7 @@ export default function LocationMapPageClient() {
           <MapWithPreview
             points={points}
             colors={colors}
+            mode={mode}
             searchLink={(lat, lon) => searchNearHereLink(search, lat, lon, showLayer)}
             onGo={(href) => router.push(href)}
             label={`Location map, ${MAP_LAYER_LABELS[showLayer].toLowerCase()} locations`}

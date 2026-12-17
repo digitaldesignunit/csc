@@ -56,7 +56,7 @@ test('a withdrawn snapshot names its status once in the History list (8.203)', (
   assert.equal(snapshotEventNotes({ status: 'published', withdrawn: true }), ', withdrawn')
   assert.equal(snapshotEventNotes({ status: 'published' }), '')
   assert.equal(snapshotEventNotes({ status: 'pending', corrects: true }), ', pending, a correction')
-  assert.equal(snapshotEventNotes({ status: 'withdrawn', withdrawn: true, corrected: true }), ', withdrawn, corrected')
+  assert.equal(snapshotEventNotes({ status: 'withdrawn', withdrawn: true, corrected: true }), ', withdrawn, replaced by a correction')
 })
 
 test('the circulation chip: in place, recovered, in circulation, the exit', () => {

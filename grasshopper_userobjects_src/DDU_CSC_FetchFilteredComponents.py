@@ -3,7 +3,7 @@
 # venv: DDU_CSC
 # r: charset_normalizer
 # r: requests==2.32.5
-# r: numpy==2.0.2
+# r: numpy<2.3
 print('ENV OK!')
 
 # PYTHON STANDARD LIBRARY IMPORTS ---------------------------------------------
@@ -85,7 +85,7 @@ class CSC_FetchFilteredComponents(Grasshopper.Kernel.GH_ScriptInstance):
     """
     Author: Max Benjamin Eschenbach
     License: MIT License
-    Version: 261102
+    Version: 261217
     """
 
     _outputs_ready = True       # set by BeforeRunScript (8.112)
@@ -375,7 +375,7 @@ class CSC_FetchFilteredComponents(Grasshopper.Kernel.GH_ScriptInstance):
 
 
             # Unified catalog cache (same identity/snapshot store as
-            # FetchAllComponents and FetchComponents).
+            # FetchComponents).
             # a list with a fit or a distance is read from the server each
             # time: the cache keeps the pieces, not the match of this query
             if searched:

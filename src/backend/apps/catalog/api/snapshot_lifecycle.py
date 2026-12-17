@@ -193,7 +193,7 @@ def _ensure_monotonic(snapshot: dict, snapshots: List[dict]) -> None:
             raise HTTPException(
                 status_code=409,
                 detail=f'effective_from {snapshot["effective_from"]} breaks '
-                       f'the order with v{there} '
+                       f'the order with v{other["version"]} '
                        f'({other["effective_from"]}); adjust it first (I3).')
 
 
