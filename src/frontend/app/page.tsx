@@ -2,9 +2,10 @@
 
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Globe, Workflow } from 'lucide-react'
+import { Braces, Globe, Plug } from 'lucide-react'
 
 import BackgroundMesh from '@/components/components/BackgroundMesh'
+import GrasshopperIcon from '@/components/brand/GrasshopperIcon'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import HomeLogo, { StillDiceNoscript } from '@/components/brand/HomeLogo'
@@ -68,9 +69,23 @@ export default function Home() {
                 components and evidence from a phone.</p>
             </div>
             <div className="space-y-1">
-              <p className="flex items-center gap-2 font-medium"><Workflow className="h-4 w-4 text-muted-foreground" aria-hidden />In Grasshopper</p>
+              <p className="flex items-center gap-2 font-medium"><GrasshopperIcon className="h-4 w-4 text-muted-foreground" aria-hidden />In Grasshopper</p>
               <p>Components for Rhino read and write the same catalog for design and documentation.
                 See <Link href="/gh-interface" className="text-link underline underline-offset-4">Grasshopper</Link>.</p>
+            </div>
+            <div className="space-y-1">
+              <p className="flex items-center gap-2 font-medium"><Braces className="h-4 w-4 text-muted-foreground" aria-hidden />Over the REST API</p>
+              <p>Scripts and other software read and write the same catalog over HTTP.
+                See <a href="https://api.2ndchances.build/docs#/" target="_blank" rel="noopener noreferrer"
+                  className="text-link underline underline-offset-4">API docs</a>.</p>
+            </div>
+            <div className="space-y-1 opacity-60">
+              <p className="flex items-center gap-2 font-medium">
+                <Plug className="h-4 w-4 text-muted-foreground" aria-hidden />With Claude
+                <span className="rounded-full border px-2 py-0.5 text-xs font-normal">Early access</span>
+              </p>
+              <p>An MCP server lets Claude read the catalog after you sign in and allow it. For now only some
+                accounts can connect.</p>
             </div>
           </CardContent>
         </Card>

@@ -18,6 +18,8 @@ switch off every `Run` and `Bake`, then press F5 in Grasshopper, or save, close 
 - **Rhino 9:** one set of user objects installs and runs in Rhino 8 (Python 3.9) and Rhino 9 (Python 3.13). In a
   definition saved earlier, update the placed components with `CSC_Update` before you use them in Rhino 9.
 - **Tests inside Rhino:** `tests/grasshopper/run_in_rhino.py` runs the tests that need Rhino inside Rhino 8 and Rhino 9.
+- **Home page:** "How it is used" also names the REST API, with a link to the API docs, and the MCP server for Claude,
+  marked "Early access".
 
 ### Changed
 
@@ -28,6 +30,7 @@ switch off every `Run` and `Bake`, then press F5 in Grasshopper, or save, close 
   and a black one in dark.
 - **Analytics:** all charts use one colour of the colour scheme, blue in DDU and petrol in CSC. The original function is
   shown as horizontal bars with numbers in place of the ring.
+- **Grasshopper icon:** the sidebar and the home page show the Grasshopper mark in place of a generic icon.
 - **History of a component:** a correction shows its own version number and comes after the snapshot it corrects, which
   is marked "replaced by a correction".
 - **Outputs you add to a CSC component** stay until `CSC_Update` replaces its source. Before, the next run removed every
