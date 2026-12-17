@@ -64,28 +64,26 @@ export default function Home() {
           <CardHeader className="pb-2"><CardTitle className="text-base">How it is used</CardTitle></CardHeader>
           <CardContent className="grid gap-4 text-sm leading-relaxed sm:grid-cols-2">
             <div className="space-y-1">
-              <p className="flex items-center gap-2 font-medium"><Globe className="h-4 w-4 text-muted-foreground" aria-hidden />On the web</p>
-              <p>Browse and filter components, open a component with its geometry and records, and on site record
-                components and evidence from a phone.</p>
+              <p className="flex items-center gap-2 font-medium"><Globe className="h-4 w-4 text-muted-foreground" aria-hidden />In your Browser</p>
+              <p>Browse and filter components, inspect geometry and records. Or record components and evidence on site.</p>
             </div>
             <div className="space-y-1">
               <p className="flex items-center gap-2 font-medium"><GrasshopperIcon className="h-4 w-4 text-muted-foreground" aria-hidden />In Grasshopper</p>
-              <p>Components for Rhino read and write the same catalog for design and documentation.
+              <p>Embed components directly into your designs in CAD with UserObjects for Grasshopper.
                 See <Link href="/gh-interface" className="text-link underline underline-offset-4">Grasshopper</Link>.</p>
             </div>
             <div className="space-y-1">
               <p className="flex items-center gap-2 font-medium"><Braces className="h-4 w-4 text-muted-foreground" aria-hidden />Over the REST API</p>
-              <p>Scripts and other software read and write the same catalog over HTTP.
+              <p>Connect your custom Scripts and Software to the catalog through the REST API.
                 See <a href="https://api.2ndchances.build/docs#/" target="_blank" rel="noopener noreferrer"
                   className="text-link underline underline-offset-4">API docs</a>.</p>
             </div>
             <div className="space-y-1 opacity-60">
               <p className="flex items-center gap-2 font-medium">
-                <Plug className="h-4 w-4 text-muted-foreground" aria-hidden />With Claude
-                <span className="rounded-full border px-2 py-0.5 text-xs font-normal">Early access</span>
+                <Plug className="h-4 w-4 text-muted-foreground" aria-hidden />Via MCP
+                <span className="rounded-full border px-2 py-0.5 text-xs font-normal">Early Access</span>
               </p>
-              <p>An MCP server lets Claude read the catalog after you sign in and allow it. For now only some
-                accounts can connect.</p>
+              <p>Connect you favorite AI assistant, ask questions about the catalog and search for specific components in natural language.</p>
             </div>
           </CardContent>
         </Card>
@@ -96,7 +94,7 @@ export default function Home() {
             <p>
               The <i>Catalog of Second Chances</i> is a research and teaching repository of digitised building
               components that promotes reuse and circularity in architecture. It is developed as a case study
-              of a doctoral thesis; <Link href="/credits" className="text-link underline underline-offset-4">Credits</Link> has
+              of a doctoral thesis. See <Link href="/credits" className="text-link underline underline-offset-4">Credits</Link> for
               the details.
             </p>
           </CardContent>
