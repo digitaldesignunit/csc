@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.6.4.13] - unreleased
+## [0.6.4.13] - 2026-12-17
 
 The Grasshopper interface works in Rhino 8 and Rhino 9, and the maps and charts have colours that stay apart under
 colour blindness. This release changes the Grasshopper interface: run `CSC_Update` once in each Rhino you use. In
@@ -18,8 +18,8 @@ switch off every `Run` and `Bake`, then press F5 in Grasshopper, or save, close 
 - **Rhino 9:** one set of user objects installs and runs in Rhino 8 (Python 3.9) and Rhino 9 (Python 3.13). In a
   definition saved earlier, update the placed components with `CSC_Update` before you use them in Rhino 9.
 - **Tests inside Rhino:** `tests/grasshopper/run_in_rhino.py` runs the tests that need Rhino inside Rhino 8 and Rhino 9.
-- **Home page:** "How it is used" also names the REST API, with a link to the API docs, and the MCP server for Claude,
-  marked "Early access".
+- **Home page:** "How it is used" also names the REST API, with a link to the API docs, and the MCP server, marked
+  "Early Access".
 
 ### Changed
 
@@ -31,6 +31,8 @@ switch off every `Run` and `Bake`, then press F5 in Grasshopper, or save, close 
 - **Analytics:** all charts use one colour of the colour scheme, blue in DDU and petrol in CSC. The original function is
   shown as horizontal bars with numbers in place of the ring.
 - **Grasshopper icon:** the sidebar and the home page show the Grasshopper mark in place of a generic icon.
+- **Home page:** the tagline reads "We believe that every component deserves a second chance.", and the four ways of
+  using CSC have new descriptions.
 - **History of a component:** a correction shows its own version number and comes after the snapshot it corrects, which
   is marked "replaced by a correction".
 - **Outputs you add to a CSC component** stay until `CSC_Update` replaces its source. Before, the next run removed every

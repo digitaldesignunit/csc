@@ -1,6 +1,6 @@
 # Roadmap
 
-Open work only, as of 2026-12-16 (production runs 0.6.4.12). What shipped is in `CHANGELOG.md`, why in
+Open work only, as of 2026-12-17 (production runs 0.6.4.13). What shipped is in `CHANGELOG.md`, why in
 `DESIGN_DECISIONS.md`. Loose ideas without a decision are in `FUTURE.md`. The phased plan of 0.6.0.0 to 0.6.4.11 is
 kept in `archive/IMPLEMENTATION_PLAN_0.6.md`; a decision that names "the plan" means that file.
 
@@ -8,23 +8,11 @@ Each release is grilled before it is built. An item leaves this file when it shi
 
 ## Next releases
 
-**0.6.4.13 --- leftovers of 0.6.4.11 and Rhino 9 (8.211 to 8.215):** grilled, to build. With (e) it is a `--gh` release.
-- (a) Dependabot #64, `actions/setup-node` 7.2.0 (from 2026-12-16).
-- (b) `shadcn` 4.24.1 (from 2026-12-18, `npm install --before`), which pulls `ts-morph` 28 and `@ts-morph/common`
+**0.6.4.14 --- hardening (8.217):** web only, `bump-version` without `--gh`; prepared 2026-12-17, released 2026-12-18.
+- (a) `shadcn` 4.24.1 (from 2026-12-18, `npm install --before`), which pulls `ts-morph` 28 and `@ts-morph/common`
   0.29.1.
-- (c) The analytics and map colours of 8.215, checked for colour blindness: 8 map colours with a set for light and one
-  for dark, a neutral border for the dots of the component map, one bar colour per colour scheme on Analytics, and
-  horizontal bars for the original function.
-- (d) Remove `src/frontend/tailwind.config.ts`, which Tailwind 4 does not read.
-- (e) The Grasshopper user objects in Rhino 9 (Python 3.13) beside Rhino 8 (Python 3.9), decided in 8.213: one set of
-  user objects, one header with `numpy<2.3` and `scipy<1.17`, one `csc_gh` per Rhino version. To build: the limits in
-  `envs.json` and `headers.py`, `scripts_folder()` in `CSC_Update`, `Marshal.SizeOf` and the coloured
-  `PointCloud.AddRange` (fails inside the real Rhino 8.38) in `csc_gh/rhino.py`, the script that runs the Rhino-bound
-  tests inside both Rhinos, the texts that say "Rhino 8", and the export of 31 user objects by hand. About one day of
-  work and one day of tests in both Rhinos. To check first: the update of an existing Rhino 8 environment, a full
-  `CSC_Update` in Rhino 9, and a saved definition with the old header.
-- (f) A correction in the History card shows its own version number and comes after the snapshot it corrects, in the
-  graph, the list and the exports (8.214): `lanes.py` and `timeline.py` with tests, and the spec sections 3.2.2 and 7.1.
+- (b) Next.js 16.4.6 with `@next/eslint-plugin-next` and `eslint-config-next` 16.4.6: the bug fixes backported to the
+  16.4 line. Next.js 16.5 follows in a later release, tested on its own, once its newest patch is two weeks old.
 
 **0.6.5 --- reinforcement from Grasshopper (about 6--8 days):** a `--gh` release.
 - (a) Units: every Grasshopper component scales by the document unit, all of them together (today stored millimetres
