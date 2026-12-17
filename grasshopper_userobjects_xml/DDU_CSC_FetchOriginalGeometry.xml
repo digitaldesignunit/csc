@@ -22,7 +22,7 @@
       <chunks count="6">
         <chunk name="DocumentHeader">
           <items count="5">
-            <item name="DocumentID" type_name="gh_guid" type_code="9">0c7f4d00-9a9e-41bf-b62e-f8bfc35876e8</item>
+            <item name="DocumentID" type_name="gh_guid" type_code="9">614c4d85-4a26-4a31-9f99-6bec2d5eddba</item>
             <item name="Preview" type_name="gh_string" type_code="10">Shaded</item>
             <item name="PreviewMeshType" type_name="gh_int32" type_code="3">1</item>
             <item name="PreviewNormal" type_name="gh_drawing_color" type_code="36">
@@ -35,7 +35,7 @@
         </chunk>
         <chunk name="DefinitionProperties">
           <items count="4">
-            <item name="Date" type_name="gh_date" type_code="8">639330955814589626</item>
+            <item name="Date" type_name="gh_date" type_code="8">639331069308702420</item>
             <item name="Description" type_name="gh_string" type_code="10"></item>
             <item name="KeepOpen" type_name="gh_bool" type_code="1">false</item>
             <item name="Name" type_name="gh_string" type_code="10"></item>
@@ -115,7 +115,7 @@ Falls back to the reduced PLY, then to the inline snapshot geometry (preview mes
                     <item name="IconOverride" type_name="gh_drawing_bitmap" type_code="37">
                       <bitmap length="487">iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAF8SURBVEhL7ZSxSgNBEIbPxl7BF1AQCQRv/383xCD4BOYugo1ob+cr+BpyJwTBRizEB1AC2onPkMLKJJdgISokkZFbCKsm0Vy6fDDM7MzsDMzcrefN8DyvsXOy1g7iO9FuLBNaQbTXDuO+aDeWCVNrkATRdhJGN81yfCQNRMtZ/G7uv2iXTytJGPWSIG5IA9FyFr+bO4o5rfW5iNiDgVYYH34VlQZh1JPzYHwkuVxuHsAZyb6I2OIbzGlVouMkiLuiB/0jKRaLiwBuSb4BeCT5AOAVwL3v+0tu/p8wxvgkO0qpjtZ6i+S1iFJqA0ATwIsxRrv3xiIt0gDwQbJNctM2SG3xvQNIpLl7fygkd+0YjDGrJGsyIpJPqYhd01ov2/FprQ/cOj9Cspousw7gkuQFgCuSXbtksVOfxCSnnvqrbr1vTL2BMO6ISqXSih2RUmrfrTMUWTLJ56ks2VIoFNaHfKatiT5TSz6fX7BjIJntj2YZ56nIgl8fuxkT8wmJivpYobXfvwAAAABJRU5ErkJggg==</bitmap>
                     </item>
-                    <item name="InstanceGuid" type_name="gh_guid" type_code="9">08383d09-01f1-430b-80af-4adf2c2ccd4f</item>
+                    <item name="InstanceGuid" type_name="gh_guid" type_code="9">ed41445b-5a23-4f65-aee8-0e12d4bdafdb</item>
                     <item name="MarshGuids" type_name="gh_bool" type_code="1">true</item>
                     <item name="MarshInputs" type_name="gh_bool" type_code="1">true</item>
                     <item name="MarshOutputs" type_name="gh_bool" type_code="1">true</item>
@@ -132,8 +132,8 @@ Falls back to the reduced PLY, then to the inline snapshot geometry (preview mes
                     <chunk name="Attributes">
                       <items count="2">
                         <item name="Bounds" type_name="gh_drawing_rectanglef" type_code="35">
-                          <X>4484</X>
-                          <Y>26282</Y>
+                          <X>5006</X>
+                          <Y>26923</Y>
                           <W>158</W>
                           <H>164</H>
                         </item>
@@ -157,7 +157,7 @@ Falls back to the reduced PLY, then to the inline snapshot geometry (preview mes
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">No conversion</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">5bd5c576-7ed3-4cde-97cd-84cad3da973f</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">c4a50a05-a8cc-497a-b405-a31e4d8ff703</item>
                             <item name="Name" type_name="gh_string" type_code="10">Input</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Input</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -191,7 +191,7 @@ Falls back to the reduced PLY, then to the inline snapshot geometry (preview mes
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">false</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of generic geometry</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">b65db226-a8b0-48e4-93cb-3cb1da48873a</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">5c0e68f1-d3ea-4f45-bf80-90d60e5c3675</item>
                             <item name="Name" type_name="gh_string" type_code="10">GeometryData</item>
                             <item name="NickName" type_name="gh_string" type_code="10">GeometryData</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">false</item>
@@ -225,7 +225,7 @@ Falls back to the reduced PLY, then to the inline snapshot geometry (preview mes
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">false</item>
                             <item name="Description" type_name="gh_string" type_code="10">rhinoscriptsyntax geometry</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">e00a1c98-aaa1-4a0a-9a9d-0bd55754a6e0</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">5b3a36cf-5846-4c27-be62-2d50af55a85c</item>
                             <item name="Name" type_name="gh_string" type_code="10">GeometrySource</item>
                             <item name="NickName" type_name="gh_string" type_code="10">GeometrySource</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">false</item>
@@ -259,7 +259,7 @@ Falls back to the reduced PLY, then to the inline snapshot geometry (preview mes
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">false</item>
                             <item name="Description" type_name="gh_string" type_code="10">rhinoscriptsyntax geometry</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">0227dacb-768e-4599-b087-4f97d4ee7874</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">c31e3bd4-9775-473a-a667-c72e6f310899</item>
                             <item name="Name" type_name="gh_string" type_code="10">SnapshotID</item>
                             <item name="NickName" type_name="gh_string" type_code="10">SnapshotID</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">false</item>

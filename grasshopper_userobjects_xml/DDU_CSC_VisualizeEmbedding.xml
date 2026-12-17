@@ -22,7 +22,7 @@
       <chunks count="6">
         <chunk name="DocumentHeader">
           <items count="5">
-            <item name="DocumentID" type_name="gh_guid" type_code="9">566b074c-6749-4ffa-a2e6-4e724e294809</item>
+            <item name="DocumentID" type_name="gh_guid" type_code="9">54dc8cbf-d40c-4b11-92c6-023322902b6f</item>
             <item name="Preview" type_name="gh_string" type_code="10">Shaded</item>
             <item name="PreviewMeshType" type_name="gh_int32" type_code="3">1</item>
             <item name="PreviewNormal" type_name="gh_drawing_color" type_code="36">
@@ -35,7 +35,7 @@
         </chunk>
         <chunk name="DefinitionProperties">
           <items count="4">
-            <item name="Date" type_name="gh_date" type_code="8">639330955792938202</item>
+            <item name="Date" type_name="gh_date" type_code="8">639331069301046595</item>
             <item name="Description" type_name="gh_string" type_code="10"></item>
             <item name="KeepOpen" type_name="gh_bool" type_code="1">false</item>
             <item name="Name" type_name="gh_string" type_code="10"></item>
@@ -107,7 +107,7 @@
                     <item name="IconOverride" type_name="gh_drawing_bitmap" type_code="37">
                       <bitmap length="317">iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAADSSURBVEhL7ZRBDoIwEEW5ja7/sKc3kLuwNvQAHKFH8gx6A1kQtq35URMygUJN1Q0vmXyYafmZoWlR7KQC4MzQ+WyIyIWh89lINSjL8gCgoeraLKkGAK4iEqi6NsvfDO616/rajdRpPtuI+pMb+toFqq4lsWSw1EEySwZTqjYcjfU3Bp91PcoWA2N9Y2wIz/CNrkeZGgDoAIzU6ZpsHYjIwCNI5XvV+q6yfqTqfZuJdWCsH15j+fwkxf5B9g6+Aj/OsbyNUmP1qucCvSklVg12fs4DZLO8bxzc1ZkAAAAASUVORK5CYII=</bitmap>
                     </item>
-                    <item name="InstanceGuid" type_name="gh_guid" type_code="9">2dbbcf38-d791-4c26-a54e-6f46886e25e7</item>
+                    <item name="InstanceGuid" type_name="gh_guid" type_code="9">52cf950f-5d0d-4ac3-9d65-f8e69ac2d078</item>
                     <item name="MarshGuids" type_name="gh_bool" type_code="1">true</item>
                     <item name="MarshInputs" type_name="gh_bool" type_code="1">true</item>
                     <item name="MarshOutputs" type_name="gh_bool" type_code="1">true</item>
@@ -153,7 +153,7 @@
                             <item name="Access" type_name="gh_int32" type_code="3">2</item>
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of floating point numbers</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">24aa64d7-88bc-4e78-9b22-36a4336c663b</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">6a910401-72af-4266-bca7-88ea244b82d8</item>
                             <item name="Name" type_name="gh_string" type_code="10">EmbeddedData</item>
                             <item name="NickName" type_name="gh_string" type_code="10">EmbeddedData</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -188,7 +188,7 @@
                             <item name="Access" type_name="gh_int32" type_code="3">2</item>
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">No conversion</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">c41ada7f-0567-4f01-b0ac-5085a4203d43</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">057d2f87-269d-4a3c-934e-660189ecc7d3</item>
                             <item name="Name" type_name="gh_string" type_code="10">Geometry</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Geometry</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -222,7 +222,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of floating point numbers</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">62d33abd-8d2f-40bd-b3eb-243dc4729e26</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">a24dce55-8259-4a25-9ec6-34a38226287d</item>
                             <item name="Name" type_name="gh_string" type_code="10">ScaleFactor</item>
                             <item name="NickName" type_name="gh_string" type_code="10">ScaleFactor</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -256,7 +256,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">false</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of generic geometry</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">1855a353-df9d-4524-82e8-0d1301828ee4</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">6f8e5c37-cfcd-437d-bee4-b22fc2a2bb95</item>
                             <item name="Name" type_name="gh_string" type_code="10">LayoutGeometry</item>
                             <item name="NickName" type_name="gh_string" type_code="10">LayoutGeometry</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">false</item>
@@ -290,7 +290,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">false</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of three-dimensional points</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">909df825-de5f-411a-bddc-09103c457181</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">74f6fb15-837b-4e13-974f-8bd7d3abd63e</item>
                             <item name="Name" type_name="gh_string" type_code="10">LayoutPoints</item>
                             <item name="NickName" type_name="gh_string" type_code="10">LayoutPoints</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">false</item>
@@ -324,7 +324,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">false</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of RGB colours</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">22fb6f4b-e687-481a-8921-9bd6f41a6ab5</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">89d64ee0-1bee-4d6b-a5c5-463f1c71285e</item>
                             <item name="Name" type_name="gh_string" type_code="10">Colors</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Colors</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">false</item>
@@ -358,7 +358,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">false</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of three-dimensional transformations</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">0585b868-34ee-4861-92ba-c6a441599d6c</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">6e7f9e09-abb9-4ebb-92b7-a07337650d09</item>
                             <item name="Name" type_name="gh_string" type_code="10">XForm</item>
                             <item name="NickName" type_name="gh_string" type_code="10">XForm</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">false</item>
@@ -410,10 +410,10 @@
                     <chunk name="ScriptEditor">
                       <items count="1">
                         <item name="StartBounds" type_name="gh_drawing_rectangle" type_code="34">
-                          <X>832</X>
-                          <Y>-919</Y>
+                          <X>672</X>
+                          <Y>0</Y>
                           <W>671</W>
-                          <H>1082</H>
+                          <H>1032</H>
                         </item>
                       </items>
                     </chunk>

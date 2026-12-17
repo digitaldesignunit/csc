@@ -65,7 +65,7 @@ class CSC_FilterComponents(Grasshopper.Kernel.GH_ScriptInstance):
     """
     Author: Max Benjamin Eschenbach
     License: MIT License
-    Version: 261216
+    Version: 261217
     """
 
     _outputs_ready = True       # set by BeforeRunScript (8.112)
@@ -140,8 +140,7 @@ class CSC_FilterComponents(Grasshopper.Kernel.GH_ScriptInstance):
             'composite',
             'Material class filter, a List of Waste code (e.g. 17 01 01)',
             'Component passport JSON strings to filter ({identity, snapshots[]}), '
-            'e.g. from FetchAllComponents, FetchComponents, or '
-            'FetchFilteredComponents',
+            'e.g. from FetchComponents or FetchFilteredComponents',
         ]
         for index, text_ in enumerate(descriptions):
             if index < len(self.InputParams):

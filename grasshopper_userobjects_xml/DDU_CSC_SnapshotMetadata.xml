@@ -22,7 +22,7 @@
       <chunks count="6">
         <chunk name="DocumentHeader">
           <items count="5">
-            <item name="DocumentID" type_name="gh_guid" type_code="9">09c836f4-ae1c-4ca9-903c-40fda67142f2</item>
+            <item name="DocumentID" type_name="gh_guid" type_code="9">0132bef7-526c-40e0-849d-7e93c18ce533</item>
             <item name="Preview" type_name="gh_string" type_code="10">Shaded</item>
             <item name="PreviewMeshType" type_name="gh_int32" type_code="3">1</item>
             <item name="PreviewNormal" type_name="gh_drawing_color" type_code="36">
@@ -35,7 +35,7 @@
         </chunk>
         <chunk name="DefinitionProperties">
           <items count="4">
-            <item name="Date" type_name="gh_date" type_code="8">639330955801718863</item>
+            <item name="Date" type_name="gh_date" type_code="8">639331069304570270</item>
             <item name="Description" type_name="gh_string" type_code="10"></item>
             <item name="KeepOpen" type_name="gh_bool" type_code="1">false</item>
             <item name="Name" type_name="gh_string" type_code="10"></item>
@@ -107,7 +107,7 @@
                     <item name="IconOverride" type_name="gh_drawing_bitmap" type_code="37">
                       <bitmap length="554">iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAG/SURBVEhL5VSxShxRFJ1EUoSITao0bgipd9lz3i6LWywEJI0w48LU1in8hLCYKlgGmzhP8BPCgo1bxiqIYL/5AGWdsUixROKEs74J4yjqrKbywIHLuefd++6898bzHiXipa/zp8s2zDNZ3nyXeumToncqJH70PQlsWmTsR+tF71SIA7sf+9HPSxMEdmfSJIhWiv7SmDQI7H5eOwo3ZpPAHsa+/R0HW518rjSua3Chb3XcFINirhSua/DwE9z3DIwxdZLbouJ87l63iOQigF2SKYAz0cXSFuWZ6h24wgcqRvIXgC+1Wu21qFiaayTPpFEpkOy74uck16rV6ossp1iay8nTj7u2kvh2LzvwjBOtayuXq3ue12q1ngP4AGDodjoC8Mlx5LShPPKWbkByvl6vvw3DcIZkCOCH260KKw6Vk0fe4vpbAWBA8g+AbyTb0owxC6JiaS4nzyDt9Z6e+pvv8wetwy/W/QdjzBsAluTY7XqPpC+6WNOM5ZH3pBu1r1zTm14wyWcigFcAPpNMsk+kWJpyma/0BO4WHQP42Gg0XjabzTmSq6JiacrJI29x/a347+8gw11e8oPgpn/R48JfeLd7+5bSa0EAAAAASUVORK5CYII=</bitmap>
                     </item>
-                    <item name="InstanceGuid" type_name="gh_guid" type_code="9">f3233f75-2b5d-4cb9-8452-5e7096e2187e</item>
+                    <item name="InstanceGuid" type_name="gh_guid" type_code="9">cc8e784f-a82b-4e61-8035-fe69ba63d287</item>
                     <item name="MarshGuids" type_name="gh_bool" type_code="1">true</item>
                     <item name="MarshInputs" type_name="gh_bool" type_code="1">true</item>
                     <item name="MarshOutputs" type_name="gh_bool" type_code="1">true</item>
@@ -156,7 +156,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of text fragments</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">0c6308c1-1dc3-4f97-9999-f3bf1dcd8416</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">021081d6-7ad3-44f6-bb84-0ea94f1a3b81</item>
                             <item name="Name" type_name="gh_string" type_code="10">Name</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Name</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -190,7 +190,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of boolean values</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">ca3f2922-28d9-4dda-b969-b76400c62ece</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">7d83bcad-6fa2-42da-a5cf-aa8e7c3db235</item>
                             <item name="Name" type_name="gh_string" type_code="10">Fragment</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Fragment</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -224,7 +224,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of integer numbers</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">17464220-c34d-45eb-b4e5-92f5339e2908</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">7073a596-977e-4013-947b-2cf33b040673</item>
                             <item name="Name" type_name="gh_string" type_code="10">Quantity</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Quantity</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -258,7 +258,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of RGB colours</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">6e3ac9a6-f7ff-429d-b697-38ef42b4bdd6</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">712776fc-997f-4f0e-83f6-a3ff5f0da707</item>
                             <item name="Name" type_name="gh_string" type_code="10">Color</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Color</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -292,7 +292,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of three-dimensional vectors</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">7b3f74b1-5918-44b1-a670-5240e1c79d76</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">0651cdb7-adb9-4ac8-a1a0-bd29e1d59f60</item>
                             <item name="Name" type_name="gh_string" type_code="10">Location</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Location</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -326,7 +326,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of text fragments</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">289e742d-8a89-47d7-b06f-f3124aac3bdc</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">289c9dca-5855-4ba1-a728-41ccdda330fc</item>
                             <item name="Name" type_name="gh_string" type_code="10">Notes</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Notes</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -360,7 +360,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of text fragments</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">26daaab2-6263-413e-80b8-cd000a0195b2</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">bc9e256f-dd78-4c4b-8399-bd970f75ff4c</item>
                             <item name="Name" type_name="gh_string" type_code="10">EffectiveFrom</item>
                             <item name="NickName" type_name="gh_string" type_code="10">EffectiveFrom</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -394,7 +394,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of text fragments</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">599723f8-3786-437f-b943-d24a128b4cf3</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">8a77b3cd-62a2-4c7e-8983-cd73ffe37e0f</item>
                             <item name="Name" type_name="gh_string" type_code="10">ShapeClass</item>
                             <item name="NickName" type_name="gh_string" type_code="10">ShapeClass</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -428,7 +428,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of integer numbers</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">2353debb-9a7f-463d-90b1-43ea3e117d10</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">29b5e234-1daf-44f0-a3c5-153a9d50abe6</item>
                             <item name="Name" type_name="gh_string" type_code="10">Complexity</item>
                             <item name="NickName" type_name="gh_string" type_code="10">Complexity</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -462,7 +462,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">true</item>
                             <item name="Description" type_name="gh_string" type_code="10">Converts to collection of text fragments</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">cd1d70f0-d1f6-455c-895e-770a998161c8</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">c4f6a48c-d492-4ef9-a410-c09beb2fdf28</item>
                             <item name="Name" type_name="gh_string" type_code="10">EffectiveFromPrecision</item>
                             <item name="NickName" type_name="gh_string" type_code="10">EffectiveFromPrecision</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">true</item>
@@ -496,7 +496,7 @@
                           <items count="12">
                             <item name="AllowTreeAccess" type_name="gh_bool" type_code="1">false</item>
                             <item name="Description" type_name="gh_string" type_code="10">No conversion</item>
-                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">dd5939b3-0f57-4638-8ca0-7d81128c3e53</item>
+                            <item name="InstanceGuid" type_name="gh_guid" type_code="9">8014b992-35c7-42f0-9c4f-c39b59ee5bac</item>
                             <item name="Name" type_name="gh_string" type_code="10">SnapshotMetadata</item>
                             <item name="NickName" type_name="gh_string" type_code="10">SnapshotMetadata</item>
                             <item name="Optional" type_name="gh_bool" type_code="1">false</item>

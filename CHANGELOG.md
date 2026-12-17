@@ -33,6 +33,11 @@ switch off every `Run` and `Bake`, then press F5 in Grasshopper, or save, close 
 - **Outputs you add to a CSC component** stay until `CSC_Update` replaces its source. Before, the next run removed every
   output that the source does not list in `OUTPUTS`.
 
+### Removed
+
+- **`FetchAllComponents`:** the catalog is too large to fetch at once. Use `FetchFilteredComponents`. `CSC_Update`
+  deletes its user object and names a placed copy, which stays on the canvas until you delete it.
+
 ### Fixed
 
 - **`CSC_Update`** leaves no red components with a read-only script editor behind. It rebuilds each component after the

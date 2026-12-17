@@ -82,6 +82,8 @@ REMOVED_COMPONENTS = {
     'CreateDesign': 'removed in 0.6: designs are not part of CSC',
     'AddDesign': 'removed in 0.6: designs are not part of CSC',
     'FetchDesign': 'removed in 0.6: designs are not part of CSC',
+    'FetchAllComponents': 'removed in 0.6.4.13: the catalog is too large to '
+                          'fetch at once; use FetchFilteredComponents',
 }
 
 # THE SHARED LIBRARY csc_gh (decision 8.111) ------------------------------------
@@ -511,7 +513,7 @@ class CSC_Update(Grasshopper.Kernel.GH_ScriptInstance):
     """
     Author: Max Benjamin Eschenbach
     License: MIT License
-    Version: 261216a
+    Version: 261217
     """
 
     def __init__(self):
