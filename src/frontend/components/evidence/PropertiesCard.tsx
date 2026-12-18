@@ -5,9 +5,10 @@
  * the evidence supports, how many records stand behind it, the source tier
  * that won and the confidence; inherited values name their parents. The
  * records a stronger source outranked are listed on demand ("an archival
- * claim outranked by a core test"), which is not the same as corrected.
+ * claim outranked by a core test"), which is not the same as corrected; a
+ * property without any says so in muted text.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, ChevronRight, Info } from 'lucide-react'
 
@@ -23,6 +24,7 @@ import {
   type FoldedProperty,
 } from '@/lib/evidence/format'
 import { loadProperties } from '@/lib/evidence/api'
+import { outrankedOf, type Outranked } from '@/lib/evidence/outranked'
 import { propertiesEmptyState } from '@/lib/propertiesEmpty'
 import { formatDateAtPrecision } from '@/components/components/componentDetailShared'
 
@@ -32,17 +34,16 @@ function PropertyRow({
   identityId,
   outranked,
   records,
-  loadOutranked,
 }: {
   quantity: string
   property: FoldedProperty
   identityId: string
-  outranked: string[] | null
+  outranked: Outranked
   records: Map<string, EvidenceView>
-  loadOutranked: () => void
 }) {
   const [open, setOpen] = useState(false)
   const inherited = property.source === 'inherited'
+  const direct = !inherited && !!property.evidence_ids && property.evidence_ids.length > 0
   return (
     <li className="space-y-1 rounded-md border border-border p-2.5 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -66,39 +67,40 @@ function PropertyRow({
           {' '}(weaker than a direct measurement).
         </p>
       )}
-      {!inherited && property.evidence_ids && property.evidence_ids.length > 0 && (
+      {direct && outranked.kind === 'loading' && (
+        <p className="text-xs text-muted-foreground" aria-hidden="true">...</p>
+      )}
+      {direct && outranked.kind === 'failed' && (
+        <p className="text-xs text-muted-foreground">Could not load the outranked evidence.</p>
+      )}
+      {direct && outranked.kind === 'none' && (
+        <p className="text-xs text-muted-foreground">No outranked evidence</p>
+      )}
+      {direct && outranked.kind === 'some' && (
         <button type="button" className="inline-flex items-center gap-1 text-xs text-link underline-offset-4 hover:underline"
           aria-expanded={open}
-          onClick={() => { setOpen((v) => !v); loadOutranked() }}>
+          onClick={() => setOpen((v) => !v)}>
           {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
           Outranked evidence
         </button>
       )}
-      {open && (
+      {open && direct && outranked.kind === 'some' && (
         <div className="space-y-1 text-xs">
-          {outranked === null ? (
-            <p className="text-muted-foreground">Loading...</p>
-          ) : outranked.length === 0 ? (
-            <p className="text-muted-foreground">No records of a lower source for this property.</p>
-          ) : (
-            <>
-              <p className="text-muted-foreground">
-                Not used: a stronger source stands for {quantityLabel(quantity).toLowerCase()}.
-              </p>
-              <ul className="space-y-0.5">
-                {outranked.map((id) => {
-                  const record = records.get(id)
-                  return (
-                    <li key={id}>
-                      {record
-                        ? `${vocabLabel(EVIDENCE_METHOD_LABELS, record.method)}, ${tierLabel(record.source_tier)}: ${formatResult(record.summary)} (${formatDateAtPrecision(record.observed_at, record.observed_at_precision)})`
-                        : <Link href={`/components/${identityId}`} className="font-mono">{id.slice(0, 8)}</Link>}
-                    </li>
-                  )
-                })}
-              </ul>
-            </>
-          )}
+          <p className="text-muted-foreground">
+            Not used: a stronger source stands for {quantityLabel(quantity).toLowerCase()}.
+          </p>
+          <ul className="space-y-0.5">
+            {outranked.ids.map((id) => {
+              const record = records.get(id)
+              return (
+                <li key={id}>
+                  {record
+                    ? `${vocabLabel(EVIDENCE_METHOD_LABELS, record.method)}, ${tierLabel(record.source_tier)}: ${formatResult(record.summary)} (${formatDateAtPrecision(record.observed_at, record.observed_at_precision)})`
+                    : <Link href={`/components/${identityId}`} className="font-mono">{id.slice(0, 8)}</Link>}
+                </li>
+              )
+            })}
+          </ul>
         </div>
       )}
     </li>
@@ -129,14 +131,20 @@ export default function PropertiesCard({
   versionLabel: string
   records: EvidenceView[]
 }) {
-  const [view, setView] = useState<PropertiesView | null>(null)
+  const [view, setView] = useState<PropertiesView | 'failed' | null>(null)
   const byId = new Map(records.map((r) => [r._id, r]))
-  const request = () => {
-    if (view) return
-    loadProperties(identityId).then(setView).catch(() => setView({
-      identity_id: identityId, properties: {}, outranked_evidence_ids: {},
-    }))
-  }
+  // the page brings the properties without the outranked records: ask for them
+  // only when a quantity of the component has records of its own
+  const hasDirect = Object.values((properties ?? {}) as Record<string, FoldedProperty>)
+    .some((property) => property.source !== 'inherited' && (property.evidence_ids?.length ?? 0) > 0)
+  useEffect(() => {
+    if (!hasDirect) return
+    let current = true
+    loadProperties(identityId)
+      .then((loaded) => { if (current) setView(loaded) })
+      .catch(() => { if (current) setView('failed') })
+    return () => { current = false }
+  }, [identityId, properties, hasDirect])
   // the condition grade first, then the quantities of the piece, then those of this version
   const versionEntries = Object.entries((versionProperties ?? {}) as Record<string, FoldedProperty>)
   const blocks: { title: string; entries: [string, FoldedProperty][]; outrankedFor: boolean }[] = [
@@ -193,9 +201,11 @@ export default function PropertiesCard({
                 quantity={quantity}
                 property={property}
                 identityId={identityId}
-                outranked={block.outrankedFor ? (view ? (view.outranked_evidence_ids[quantity] as string[] | undefined) ?? [] : null) : []}
+                outranked={block.outrankedFor
+                  ? outrankedOf(quantity, view)
+                  // a condition grade has one kind of source only: nothing can outrank it
+                  : { kind: quantity === 'condition_grade' ? 'none' : 'unknown' }}
                 records={byId}
-                loadOutranked={request}
               />
             ))}
           </ul>

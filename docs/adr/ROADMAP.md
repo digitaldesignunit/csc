@@ -13,6 +13,8 @@ Each release is grilled before it is built. An item leaves this file when it shi
   0.29.1.
 - (b) Next.js 16.4.6 with `@next/eslint-plugin-next` and `eslint-config-next` 16.4.6: the bug fixes backported to the
   16.4 line. Next.js 16.5 follows in a later release, tested on its own, once its newest patch is two weeks old.
+- (c) Web: in the properties card, "Outranked evidence" is a link only when there are outranked records; otherwise it
+  reads "No outranked evidence", muted.
 
 **0.6.5 --- reinforcement from Grasshopper (about 6--8 days):** a `--gh` release.
 - (a) Units: every Grasshopper component scales by the document unit, all of them together (today stored millimetres
@@ -25,9 +27,6 @@ Each release is grilled before it is built. An item leaves this file when it shi
 - (e) Two leftovers of 0.6.4.4 (8.189): `Actor` can still shift slots when a needed input depends on another item's
   value; the unreachable return of `ApplyFrame`.
 - (f) The Grasshopper descriptions follow the terms of 8.183 and 8.196 ("component", "snapshot", "My Work").
-- (g) Web: in the properties card, "Outranked evidence" is a link even when nothing is outranked, and says so only
-  after a click. With nothing outranked it reads "No outranked evidence", muted and not a link. The outranked records
-  load on the click today, so the card needs to know beforehand whether there are any.
 
 **0.6.6 --- interoperability (about 5--7 days):** the IFC export (`compose?format=ifc`): first the `ifcopenshell` wheel
 check for the server, then IFC4 or IFC4x3, and single component or selection. The timeline as PROV-O, JSON-LD and
