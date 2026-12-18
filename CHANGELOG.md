@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4.14] - 2026-12-18
+
+A small hardening release: package updates and one correction in the web app. No Grasshopper change: `CSC_Update` is
+not needed for this release.
+
+### Changed
+
+- **Web packages:** Next.js 16.4.6, with `@next/eslint-plugin-next` and `eslint-config-next` 16.4.6: the bug fixes
+  of the 16.4 line. Next.js 16.5 follows in a later release.
+- **Development tools of the web app:** `shadcn` 4.24.1 with `ts-morph` 28 and `@ts-morph/common` 0.29.1. The running
+  site does not contain them.
+
+### Fixed
+
+- **Properties of a component:** "Outranked evidence" is a link only when there are outranked records. Without any, the
+  card says "No outranked evidence" in muted text. Properties of a single snapshot no longer show the link, which never
+  listed anything there.
+
 ## [0.6.4.13] - 2026-12-17
 
 The Grasshopper interface works in Rhino 8 and Rhino 9, and the maps and charts have colours that stay apart under
