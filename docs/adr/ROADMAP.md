@@ -1,20 +1,12 @@
 # Roadmap
 
-Open work only, as of 2026-12-17 (production runs 0.6.4.13). What shipped is in `CHANGELOG.md`, why in
+Open work only, as of 2026-12-18 (production runs 0.6.4.14). What shipped is in `CHANGELOG.md`, why in
 `DESIGN_DECISIONS.md`. Loose ideas without a decision are in `FUTURE.md`. The phased plan of 0.6.0.0 to 0.6.4.11 is
 kept in `archive/IMPLEMENTATION_PLAN_0.6.md`; a decision that names "the plan" means that file.
 
 Each release is grilled before it is built. An item leaves this file when it ships or is dropped.
 
 ## Next releases
-
-**0.6.4.14 --- hardening (8.217):** web only, `bump-version` without `--gh`; prepared 2026-12-17, released 2026-12-18.
-- (a) `shadcn` 4.24.1 (from 2026-12-18, `npm install --before`), which pulls `ts-morph` 28 and `@ts-morph/common`
-  0.29.1.
-- (b) Next.js 16.4.6 with `@next/eslint-plugin-next` and `eslint-config-next` 16.4.6: the bug fixes backported to the
-  16.4 line. Next.js 16.5 follows in a later release, tested on its own, once its newest patch is two weeks old.
-- (c) Web: in the properties card, "Outranked evidence" is a link only when there are outranked records; otherwise it
-  reads "No outranked evidence", muted.
 
 **0.6.5 --- reinforcement from Grasshopper (about 6--8 days):** a `--gh` release.
 - (a) Units: every Grasshopper component scales by the document unit, all of them together (today stored millimetres
@@ -39,6 +31,8 @@ once its licence has arrived.
 
 ## Later, not scheduled
 
+- **Next.js 16.5 (8.217):** in a release with tests of its own, once its newest patch is two weeks
+  old (16.5.3: from 2026-12-31).
 - **Modular Grasshopper components:** small components in place of the large ones, `FetchFilteredComponents` first (about
   twenty inputs): one per filter group, each with a filter object as output, and one fetch component that takes any
   number of them. To grill: the split, how filters combine, how existing definitions keep working. With it a check
